@@ -48,7 +48,7 @@ Non-negotiables yang berlaku di setiap hunt:
 
 **DeepAI Code (tambahan lokal):** `skills/_shared/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/_shared/scripts/probe_audit.py` (pemeriksa deterministik).
 
-- 36 skill (detail + routing: `skills/_shared/resources/bughunting-map.md`; atribusi:
+- 37 skill (detail + routing: `skills/_shared/resources/bughunting-map.md`; atribusi:
   `skills/_shared/THIRD-PARTY-NOTICE.md`):
   - inti/metode: `bug-bounty`, `bb-methodology`, `hunt-checklist` (matriks probe
     anti-miss M1-M16 per endpoint/host/fitur, HowToHunt; dimuat tiap mulai hunt +
@@ -68,12 +68,12 @@ Non-negotiables yang berlaku di setiap hunt:
   - source code: `source-audit` (dataflow taint source→sink→endpoint→PoC,
     Semgrep/Joern/CodeQL)
   - crypto: `web3-audit`, `meme-coin-audit`
-- 11 agent: `autopilot`, `chain-builder`, `credential-hunter`, `recon-agent`,
-  `recon-ranker`, `report-writer`, `token-auditor`, `validator`,
-  `web3-auditor` (+ `explore`, `general`)
-- 46 command: `skills/_shared/commands/` (8, alur Indonesia — canonical, termasuk
-  `bughunting`) + `skills/_shared/commands/` (38, toolkit Agentic-Bug-Hunter,
-  script-based, CWD = `~/Tools/Agentic-Bug-Hunter`)
+- 11 agent (definisi sisi harness/opencode — tidak di-bundle di repo ini): `autopilot`,
+  `chain-builder`, `credential-hunter`, `recon-agent`, `recon-ranker`,
+  `report-writer`, `token-auditor`, `validator`, `web3-auditor` (+ `explore`, `general`)
+- 11 shortcut prompt alur Indonesia (`prompts/` — canonical, termasuk `bughunting`;
+  `/hunt-full` ≡ `/hunt-all auto`) + 38 command toolkit Agentic-Bug-Hunter
+  (`skills/_shared/commands/`, legacy script-based, CWD = `~/Tools/Agentic-Bug-Hunter`)
 - resources: `hunt-core.md` (normative) · `principal-engineer.md` (overlay
   Phase 0–5, gate 401/403, coverage + residual risk) · `flow-abuse-and-source-first.md`
   (BTF-12 / INJECTION-MAP / negative space — inline) · `sast.md` (Semgrep/

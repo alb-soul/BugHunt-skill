@@ -18,8 +18,8 @@ BugHunt-skill/
 │       │                 flaresolverr, hunt-news, scripting-conventions
 │       ├── templates/    surface, PROBES, INJECTION-MAP, RECON-NOTES, NEXT, DEADENDS,
 │       │                 RADAR, HUNT_LOG, PHASE0-INVENTORY
-│       ├── commands/     prosedur per fase (clientside/serverside 1–14, hunt-all,
-│       │                 bughunting, account, mapping, bypass-403, chain, triage, …)
+│       ├── commands/     38 command toolkit Agentic-Bug-Hunter (legacy, script-based;
+│       │                 butuh ~/Tools/Agentic-Bug-Hunter)
 │       ├── scripts/      probe_audit.py (pemeriksa ledger OPEN/coverage)
 │       ├── opencode-ops-agents.md
 │       └── THIRD-PARTY-NOTICE.md

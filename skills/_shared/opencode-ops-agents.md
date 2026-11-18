@@ -41,7 +41,7 @@ Non-negotiables yang berlaku di setiap hunt:
 
 ## Stack global
 
-- 36 skill (detail + routing: `resources/bughunting-map.md`; atribusi:
+- 37 skill (detail + routing: `resources/bughunting-map.md`; atribusi:
   `skills/_shared/THIRD-PARTY-NOTICE.md`):
   - inti/metode: `bug-bounty`, `bb-methodology`, `hunt-checklist` (matriks probe
     anti-miss M1-M16 per endpoint/host/fitur, HowToHunt; dimuat tiap mulai hunt +
@@ -61,12 +61,12 @@ Non-negotiables yang berlaku di setiap hunt:
   - source code: `source-audit` (dataflow taint source→sink→endpoint→PoC,
     Semgrep/Joern/CodeQL)
   - crypto: `web3-audit`, `meme-coin-audit`
-- 11 agent: `autopilot`, `chain-builder`, `credential-hunter`, `recon-agent`,
-  `recon-ranker`, `report-writer`, `token-auditor`, `validator`,
-  `web3-auditor` (+ `explore`, `general`)
-- 46 command: `command/` (8, alur Indonesia — canonical, termasuk
-  `/update-bughunting-skills`) + `commands/` (38, toolkit Agentic-Bug-Hunter,
-  script-based, CWD = `~/Tools/Agentic-Bug-Hunter`)
+- 11 agent (definisi sisi opencode — tidak di-bundle di repo ini): `autopilot`,
+  `chain-builder`, `credential-hunter`, `recon-agent`, `recon-ranker`,
+  `report-writer`, `token-auditor`, `validator`, `web3-auditor` (+ `explore`, `general`)
+- 11 shortcut prompt alur Indonesia (`command/` — canonical, termasuk
+  `/update-bughunting-skills`) + 38 command toolkit Agentic-Bug-Hunter
+  (`commands/`, legacy script-based, CWD = `~/Tools/Agentic-Bug-Hunter`)
 - resources: `hunt-core.md` (normative) · `principal-engineer.md` (overlay
   Phase 0–5, gate 401/403, coverage + residual risk) · `flow-abuse-and-source-first.md`
   (BTF-12 / INJECTION-MAP / negative space — inline) · `sast.md` (Semgrep/
