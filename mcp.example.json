@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "email-bridge": {
+      "command": "node",
+      "args": [
+        "{{HOME}}/.config/opencode/mcp-email/server.mjs"
+      ],
+      "description": "Provisioning akun uji & verifikasi email/OTP (last resort setelah UNAUTH_EXHAUSTED)"
+    },
+    "burp": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "{{HOME}}/mcp-proxy-all.jar",
+        "--sse-url",
+        "http://127.0.0.1:9876"
+      ],
+      "description": "Intersepsi / replay request lewat Burp MCP proxy"
+    },
+    "jsmon": {
+      "url": "https://mcp.jsmon.sh/mcp",
+      "description": "Analisis JS: secret, endpoint bocor token, attack-surface diff"
+    }
+  }
+}

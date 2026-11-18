@@ -1,0 +1,15 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+# artefak hunt lokal (jangan pernah commit bukti target)
+poc-*
+evidence/
+findings/
+recon/
+*.log
+*.har
+.env
+# python
+__pycache__/
+*.pyc

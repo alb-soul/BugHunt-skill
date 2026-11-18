@@ -1,0 +1,16 @@
+# surface — <target>
+# Format : TYPE<TAB>VALUE<TAB>SUMBER<TAB>TANGGAL<TAB>STATUS
+# TYPE   : host | url | endpoint | param | js | secret | cname | port
+# SUMBER : base | katana | gau | wayback | js | manual | crt.sh | nuclei
+# STATUS : new | tested | blocked | dead
+#
+# Aturan (hunt-core §0E):
+# - Bangun dari base recon user, JANGAN recon ulang dari nol.
+# - Jangan hapus baris lama; tandai `dead` (000/DNS) bila mati.
+# - Provenance + tanggal wajib untuk tiap entri baru.
+
+host	app.target.com	base	TANGGAL	new
+url	https://app.target.com/login	base	TANGGAL	new
+endpoint	https://app.target.com/api/v1/users/{id}	js	TANGGAL	new
+param	https://app.target.com/search?q=	manual	TANGGAL	new
+js	https://app.target.com/static/app.js	base	TANGGAL	new
