@@ -1,0 +1,9 @@
+# portabilitas lintas OS
+* text=auto
+*.sh   text eol=lf
+*.py   text eol=lf
+*.ts   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.txt  text eol=lf
+install.sh text eol=lf
