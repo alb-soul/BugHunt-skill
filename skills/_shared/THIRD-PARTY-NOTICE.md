@@ -94,3 +94,24 @@ Catatan: skill lokal adalah **satu-satunya sumber kebenaran** untuk aturan
 operasional (gate `UNAUTH_EXHAUSTED`, write-guard `poc-`, state file, severity
 filter). Skill ported tidak boleh menimpa aturan itu — lihat
 `resources/hunt-core.md` dan `opencode-ops-agents.md`.
+
+## 4. Field tips 2026-11 (thread X)
+
+ merangkum tips/teknik dari
+thread publik X. Ringkasan faktual + sitasi per sumber; bukan reproduksi penuh.
+
+| Penulis | Topik | URL |
+|---|---|---|
+| Mehul Panchal (@CyberMehul) | SSTI recon -> RCE | https://x.com/CyberMehul/status/2123749699052327394 |
+| A_Wa3r (@A_Wa3r) | WAF evasion (backslash/ 	
+/hex/wildcard) | https://x.com/A_Wa3r/status/2123600884080980257 |
+| aacle_ (@aacle_) | WAF detection-side normalization | https://x.com/aacle_/status/2123409665841418568 |
+| Intigriti (@intigriti) | OTP lockout via email normalization | https://x.com/intigriti/status/2123357627925094670 |
+| taylorjacqhawk (@taylorjacqhawk) | Static-extension 401 bypass | https://x.com/taylorjacqhawk/status/2122884620316475827 |
+| BRuteLogic (@BRuteLogic) | Server-side prototype pollution polyglot | https://x.com/BRuteLogic/status/2122692483754979435 |
+| SirBagoza (@SirBagoza) | Dot-ampersand path traversal | https://x.com/SirBagoza/status/2122866976183710164 |
+| darkshadow2bd (@darkshadow2bd) | RCE via PDF metadata | https://x.com/darkshadow2bd/status/2122229634125426943 |
+| Bugcrowd / bsysop (@Bugcrowd) | Google Tag Manager recon | https://x.com/Bugcrowd/status/2121578654031380504 |
+
+Konten asli milik penulis masing-masing; dipakai sebagai rujukan teknis dengan
+atribusi. Tidak ada klaim kepemilikan.

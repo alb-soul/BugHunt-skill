@@ -253,6 +253,31 @@ curl -s "https://$TARGET/static/js/main.*.js" | \
 done
 ```
 
+## Phase 8 — Google Tag Manager (GTM) & third-party tag analysis
+
+GTM sering jadi “JS management” tersembunyi dan terlewat saat code review.
+
+```bash
+# 1. Temukan GTM ID di HTML (GTM-XXXXXXX)
+curl -s https://$TARGET/ | grep -oE 'GTM-[A-Z0-9]+' | sort -u
+
+# 2. Fetch container
+curl -s "https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX" -o gtm.js
+
+# 3. Ekstrak hidden subdomain, URL sensitif, path, secret
+grep -oE 'https?://[a-zA-Z0-9._/-]+' gtm.js | sort -u
+grep -oE '[a-zA-Z0-9.-]+\.(com|net|io|co|id)' gtm.js | sort -u
+grep -iE 'secret|token|key|password|api' gtm.js
+```
+
+- GTM container bisa memuat regex/path internal (`/products/...`,
+  `/solutions/...`), subdomain tersembunyi, endpoint analytics, dan kadang
+  secret.
+- Lanjutkan ke subdomain/endpoint yang ditemukan (baseline + 1 vuln class).
+- Jangan klaim secret tanpa validasi; redaksi.
+- Sumber: @Bugcrowd/@bsysop (2026-11-14),
+  `../_shared/resources/field-tips-2026-11.md` §9.
+
 ---
 
 ## Chain Table
@@ -265,6 +290,7 @@ done
 | .git exposed | Full source history → all past secrets | Critical |
 | build-info with git hash | CVE targeting exact version | High |
 | .env with DB_PASSWORD | Direct database access | Critical |
+| GTM container | Hidden subdomain/URL/secret → new attack surface | Medium-High |
 
 ---
 

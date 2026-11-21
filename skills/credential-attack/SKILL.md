@@ -158,6 +158,14 @@ A spray with default delay tries 1 password per user per 30 min — keeps every 
 
 **`--aggressive` (60s/10s) is fast spray:** use ONLY with explicit program permission. Against O365, it almost certainly triggers smart lockout.
 
+### Identity normalization can reset the counter (OTP/reset, not password spray)
+
+If the lockout counter keys on the raw email/phone string while lookup
+normalizes, variants can give fresh attempts: `victim+1@`, `victim(1)@`,
+`VICTIM@`, `v.i.c.t.i.m@`; phone `+1`/`001`/spaces/dashes/leading zero. This is
+a rate-limit bypass, not a license to brute-force — bounded proof only.
+Detail: `hunt-parser-bypass` §4, `web2-vuln-classes` §19.
+
 ### Spray order — why pass[i] × all_users, NOT brute per-user
 
 ```

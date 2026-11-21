@@ -205,6 +205,26 @@ python3 ~/tools/LinkFinder/linkfinder.py -i "https://target.com" -d -o cli
 deactivate
 ```
 
+### Google Tag Manager (GTM) — hidden subdomain/URL/secret
+
+```bash
+# 1. Cari GTM ID di HTML
+curl -s https://target.com/ | grep -oE 'GTM-[A-Z0-9]+' | sort -u
+
+# 2. Fetch container (bisa berisi regex/path internal, subdomain, endpoint)
+curl -s "https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX" -o /tmp/gtm.js
+
+# 3. Ekstrak
+grep -oE 'https?://[a-zA-Z0-9._/-]+' /tmp/gtm.js | sort -u
+grep -oE '[a-zA-Z0-9.-]+\.(com|net|io|co|id)' /tmp/gtm.js | sort -u
+grep -iE 'secret|token|key|password|api' /tmp/gtm.js
+```
+
+- Container GTM sering memuat hidden subdomain, path internal, dan endpoint
+  analytics.
+- Masukkan hasil ke `surface.txt` + baseline + 1 vuln class.
+- Detail: `hunt-source-leak` Phase 8; sumber @Bugcrowd/@bsysop.
+
 ### SAST + secret scan (Semgrep/gitleaks/trufflehog)
 
 Setelah JS/source map terkumpul, jalankan SAST dan secret scan **sebelum**

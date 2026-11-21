@@ -50,6 +50,32 @@ Untuk param `X`, uji semua sumbu ini. Baseline dulu (`<nilai valid>`), lalu vary
 | 11 | **Field name** | `is_admin` vs `isAdmin` vs `IS_ADMIN` vs `is-admin` vs `isadmin` | backend baca satu nama, attacker kirim yang lain |
 | 12 | **Content-Type** | JSON vs form vs XML vs multipart vs text, param sama | parser differential, param jadiignored |
 
+### 1b. Normalization identity (email/phone)
+
+Rate limiter dan account lookup bisa memakai representasi berbeda:
+
+```
+victim(1)@example.com   victim(x9)@example.com   victim+1@example.com
+v.i.c.t.i.m@example.com   VICTIM@example.com
++1 555..., 001 555..., spasi/dash/leading zero (SMS)
+```
+
+Yang dicari: counter rate-limit terpisah untuk akun yang sama (OTP/reset/
+signup). Bounded; buktikan counter terpisah, bukan brute-force massal.
+Detail: `hunt-parser-bypass` §4.
+
+### 1c. File metadata / description / filename
+
+Jangan hanya uji ekstensi. Field `filename`, `description`, `alt_text`,
+EXIF, PDF metadata, SVG/DOCX XML, dan `Content-Disposition` bisa masuk ke
+PDF engine/template. Uji error-based + blind OOB. Detail:
+`hunt-parser-bypass` §6, `web2-vuln-classes` §9.
+
+### 1d. Serialization keys (prototype pollution)
+
+Field `__proto__`, `constructor.prototype`, `prototype` di JSON/form/query;
+lihat `hunt-parser-bypass` §5 dan `hunt-nodejs` Phase 2–3.
+
 ---
 
 ## 2. Sumbu ID — format confusion (WAJIB untuk IDOR)

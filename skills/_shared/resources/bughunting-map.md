@@ -10,8 +10,9 @@
 AGENTS.md          kontrak global — auto-load tiap sesi (di mana pun CWD)
    │
    ▼
-command/ (8)       entry point Indonesia, canonical — /bughunting, /hunt-clientside,
-   │               /hunt-serverside, /hunt-all, /hunt-full, /account, /mapping,
+command/ (11)      entry point Indonesia, canonical — /bughunting, /hunt-clientside,
+   │               /hunt-serverside, /hunt-all, /hunt-full, /hunt-init,
+   │               /hunt-resume, /hunt-verify, /account, /mapping,
    │               /update-bughunting-skills
    ▼
 hunt-core.md       fondasi normative (§0 legal · §0B mode · §0D anti-berhenti ·
@@ -21,7 +22,7 @@ hunt-core.md       fondasi normative (§0 legal · §0B mode · §0D anti-berhen
 principal-engineer.md  overlay Phase 0–5 (inventory, 401/403 gate, chain,
    │                   coverage + residual risk) — additive, bukan pengganti
    ▼
-skills/ (36)       spesialis — dimuat on-demand per fase (tool `skill`)
+skills/ (39)       spesialis — dimuat on-demand per fase (tool `skill`)
    │
    ▼
 agents/ (11)       pekerja lepas — dipanggil via tool `task` (validator, chain-builder, …)
@@ -56,7 +57,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `fokus <kelas>` (di `/hunt-full`) | pin 1 vuln class + satelit rule (lihat bawah) | Surface completion boleh dipinjam |
 | `lanjut dari <path>` (di `/hunt-full`) | resume dari file state (NEXT/RADAR/DEADENDS) | Lanjut sesi lama |
 
-## Skills (36) — ringkasan 1 baris
+## Skills (39) — ringkasan 1 baris
 
 > 19 di antaranya ditambahkan 2026-11-12: 17 diport dari Claude-BugHunter
 > (commit `4a2d93e`) + 2 original (`source-audit`, `account-provisioning`).
@@ -70,7 +71,9 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `web2-vuln-classes` | 27 kelas web2: IDOR, SSRF, XSS, LLM/ASI01-10, SSTI, LFI→RCE, deserialisasi, dependency confusion |
 | `security-arsenal` | Payload, bypass table, wordlist, always-rejected list |
 | `input-validation` | 12 sumbu uji input (type/coercion/boundary/encoding/…) — WAJIB tiap uji nilai |
-| `hunt-checklist` | Matriks probe anti-miss M1–M16 (HowToHunt) + gate bypass 401/403 + flow abuse BTF + coverage matrix → PROBES.md |
+| `hunt-checklist` | Matriks probe anti-miss M1–M17 (HowToHunt) + gate bypass 401/403 + flow abuse BTF + coverage matrix → PROBES.md |
+| `hunt-ssti` ★ | SSTI recon→RCE: high-value sink, polyglot/fingerprint, blind OOB, RCE matrix, Jinja2 WAF bypass |
+| `hunt-parser-bypass` ★ | Parser/normalization differential: static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot |
 | `triage-validation` | 7-Question Gate + 4 pre-submit gate + intent research |
 | `report-writing` | Laporan H1/Bugcrowd/Intigriti/Immunefi, CVSS 3.1, human tone |
 | `argus` | Scanner JSON API: CORS, CRLF, NoSQLi, JWT, blind OOB, LLM red-team |
@@ -118,7 +121,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `explore` | Explore codebase cepat |
 | `general` | Tugas umum multi-langkah |
 
-## Commands canonical (`command/`, 8) — Indonesia
+## Commands canonical (`command/`, 11) — Indonesia
 
 | Command | Fungsi singkat |
 |---|---|
@@ -127,6 +130,9 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `/hunt-serverside [t] [auto]` | 14 fase sisi server (SSRF→unauth→IDOR→SQLi→smuggling→race→…) |
 | `/hunt-all [auto] [t]` | Kedua sisi sekaligus; `auto` = penuh otonom |
 | `/hunt-full [t]` | ≡ `/hunt-all auto` — **entry point utama** |
+| `/hunt-init <dir>` | Scaffold ledger hunt (NEXT/PROBES/INJECTION-MAP/RADAR) |
+| `/hunt-resume <dir>` | Lanjut sesi lama dari file state |
+| `/hunt-verify <path>` | Verifikasi temuan + 4-rung proof |
 | `/account [t]` | Akun test (last resort) via email-bridge + skill `account-provisioning`; prasyarat gate §0B-3 |
 | `/mapping <path>` | AI mapping hasil recon-wild (INDEX.md + secrets/tech playbook) |
 | `/update-bughunting-skills` | Update knowledge: HowToHunt + nuclei-templates + teknik/CVE terbaru → `resources/hunt-news.md` |
@@ -160,6 +166,8 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `resources/flaresolverr.md` | Solver Cloudflare challenge (Docker :8191) |
 | `resources/scripting-conventions.md` | Bakuan python-first + pola shell rusak yang dilarang |
 | `resources/hunt-news.md` | Feed knowledge update (diisi `/update-bughunting-skills`) |
+| `resources/field-tips-2026-11.md` | Tips lapangan X 2026-11 + peta fase + sitasi |
+| `resources/mdpsec-field-lessons.md` | 4-rung proof, So-What, gate rate-limit/SSRF, M17 |
 | `templates/` | `surface.txt` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` · `HUNT_LOG.md` · `PROBES.md` |
 
 ## Decision table — "saya mau X → pakai apa"
@@ -179,6 +187,8 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | Tulis laporan akhir | `report-writing` → `report-writer` (`/report`) |
 | Update knowledge internet | `/update-bughunting-skills` |
 | Buntu metodologi | `bb-methodology` |
+| SSTI di email/PDF/webhook/AI template | `hunt-ssti` |
+| 401/403, WAF block, OTP lock, parser differential | `hunt-parser-bypass` |
 
 ## Fokus kelas & satelit rule (anti-tunnel-vision)
 

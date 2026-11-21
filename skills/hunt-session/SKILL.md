@@ -269,6 +269,23 @@ curl -s -L -H "Cookie: $A" "https://$TARGET/api/me" -w '\n[%{http_code}]'
 ```
 Hand OAuth `state`/`redirect_uri`/code-injection to `hunt-oauth`; this phase only covers the *session-layer* binding.
 
+### Phase 9 — OTP / verification identity normalization (ATO surface)
+
+Rate limiter bisa menghitung identifier mentah, sedangkan account lookup
+menormalkan. Uji `victim+1@`, `victim(1)@`, `VICTIM@`, `v.i.c.t.i.m@`,
+`victim(x9)@`; untuk SMS: `+1`, `001`, spasi, dash, leading zero. Bounded —
+buktikan counter terpisah, bukan brute-force massal. Matrix lengkap:
+`hunt-parser-bypass` §4. Chain: OTP lockout bypass → brute-force 6 digit →
+ATO.
+
+### Phase 10 — Prototype-pollution session forgery (Node)
+
+Jika app menyimpan session di plain object (`sessions[token]`), token tak
+dikenal bisa jatuh ke prototype, bukan key asli. Pollute prototype dengan
+object session (`{"__proto__":{"session":{...}}}` atau polyglot di
+`hunt-parser-bypass` §5), lalu replay token. Wajib ada control token yang
+harus gagal. Detail: `hunt-nodejs` Phase 2–3.
+
 ---
 
 ## Chain Table
@@ -282,6 +299,8 @@ Hand OAuth `state`/`redirect_uri`/code-injection to `hunt-oauth`; this phase onl
 | JWT no `exp`/`jti` | Stolen token, no server revocation | Permanent access |
 | DBSC downgrade accepted | Steal plain cookie despite device-binding | Defeats the only theft mitigation |
 | Predictable ID | Compute/brute another user's session | Cross-user ATO |
+| OTP lockout normalization | Fresh quota per email/phone variant → brute 6-digit OTP | ATO (High/Critical) |
+| Prototype-polluted session store | Forge `sessions[token]` via `__proto__` | ATO (Critical) |
 
 ---
 

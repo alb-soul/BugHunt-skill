@@ -63,6 +63,18 @@ Pakai untuk vendor yang menjalankan sensor JS (`_abck`, `x-kpsdk-*`, `datadome`)
 
 **L5 — CAPTCHA solver (paling akhir).** Layanan pihak ketiga berbayar atau model lokal. Periksa dulu apakah CAPTCHA-nya benar-benar memblokir endpoint yang jadi target, atau hanya di halaman signup yang bisa dilewati.
 
+## §2b WAF normalization & parser differential (bukan bot-management)
+
+Kadang yang memblokir bukan bot-management, melainkan WAF signature. Sebelum
+naik ke solver/browser, coba differential encoding:
+
+- Command injection: `e\c\h\o$IFS-e$IFS'\x63...'|/???/\b**\h` →
+  `echo -e 'cat /etc/passwd' | /bin/bash` (detail: `hunt-parser-bypass` §3).
+- Static-extension auth: `?refID=1/.css`; dot-segment: `/.&./.&./`.
+- Decode berulang sampai stabil; WAF yang hanya match raw string akan lolos.
+- Ganti UA saja bukan solusi — normalisasi/encoding adalah sumbu berbeda.
+- Catat layer yang menolak (WAF vs auth vs app) dan payload yang lolos.
+
 ## §3 Playbook per vendor (ringkas)
 
 | Vendor | Yang biasanya bekerja | Catatan |
@@ -97,6 +109,6 @@ Pakai untuk vendor yang menjalankan sensor JS (`_abck`, `x-kpsdk-*`, `datadome`)
 |---|---|
 | Cloudflare challenge | `_shared/resources/flaresolverr.md` |
 | Reverse JS/token/sensor | `client-reverse` |
-| Bypass 401/403 (bukan bot) | `hunt-checklist` M12 + `security-arsenal` |
+| Bypass 401/403 (bukan bot) | `hunt-checklist` M12 + `hunt-parser-bypass` + `security-arsenal` |
 | Endpoint di balik bot | `web2-vuln-classes`, `input-validation`, `hunt-shadow-api` |
 | Rotasi IP | `iprotate-helper` (lihat `flaresolverr.md`) |

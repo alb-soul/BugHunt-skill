@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v1.0.0-stable — kontrak portabel.
+<!-- BugHunt-skill v1.1.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/_shared/...). Tidak ada path absolut mesin.
      Shell: sesuaikan dengan harness (bash/Git Bash/PowerShell); tool recon lewat WSL
@@ -46,18 +46,20 @@ Non-negotiables yang berlaku di setiap hunt:
 
 ## Stack global
 
-**DeepAI Code (tambahan lokal):** `skills/_shared/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/_shared/scripts/probe_audit.py` (pemeriksa deterministik).
+**DeepAI Code (tambahan lokal):** `skills/_shared/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/_shared/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/_shared/scripts/probe_audit.py` (pemeriksa deterministik).
 
-- 37 skill (detail + routing: `skills/_shared/resources/bughunting-map.md`; atribusi:
+- 39 skill (detail + routing: `skills/_shared/resources/bughunting-map.md`; atribusi:
   `skills/_shared/THIRD-PARTY-NOTICE.md`):
   - inti/metode: `bug-bounty`, `bb-methodology`, `hunt-checklist` (matriks probe
-    anti-miss M1-M16 per endpoint/host/fitur, HowToHunt; dimuat tiap mulai hunt +
+    anti-miss M1-M17 per endpoint/host/fitur, HowToHunt; dimuat tiap mulai hunt +
     sebelum klaim exhausted), `input-validation`, `triage-validation`,
     `report-writing`, `evidence-hygiene`, `security-arsenal`
   - recon & surface: `web2-recon`, `hunt-source-leak`, `hunt-spa-api`,
     `hunt-shadow-api`
   - kelas web: `web2-vuln-classes`, `hunt-session`, `hunt-dom`,
-    `hunt-host-header`, `hunt-websocket`, `hunt-exceptional-conditions`
+    `hunt-host-header`, `hunt-websocket`, `hunt-exceptional-conditions`,
+    `hunt-ssti` (recon→RCE), `hunt-parser-bypass` (path/encoding/normalization
+    differential + WAF/OTP bypass)
   - framework: `hunt-nextjs`, `hunt-nodejs`, `hunt-springboot`,
     `hunt-laravel`, `hunt-aspnet`
   - API/LLM: `graphql-audit`, `argus`
@@ -80,7 +82,9 @@ Non-negotiables yang berlaku di setiap hunt:
   gitleaks/trufflehog, source/JS/APK/CI-CD) · `email-bridge.md` ·
   `flaresolverr.md` · `bughunting-map.md` (peta global + alias — non-normative) ·
   `scripting-conventions.md` (python-first, WAJIB sebelum nulis script) ·
-  `hunt-news.md` (feed knowledge update)
+  `hunt-news.md` (feed knowledge update) · `mdpsec-field-lessons.md` (4-rung
+  proof, So-What, gate rate-limit/SSRF, M17) · `field-tips-2026-11.md` (tips
+  lapangan X 2026-11 + peta fase)
 - templates: `surface.txt` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` ·
   `HUNT_LOG.md` · `PROBES.md` (matriks probe per unit surface) ·
   `PHASE0-INVENTORY.md` (living inventory + prioritization + coverage + residual) ·

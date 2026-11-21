@@ -4,7 +4,7 @@ argument-hint: "[direktori-target] [daftar-surface]"
 ---
 Buat kerangka state hunt di `${1:-direktori kerja saat ini}`, untuk surface `${2:-turunan dari recon yang ada}`.
 
-**Kenapa ini wajib lebih dulu:** kontrak `hunt-core` §0D dan `hunt-checklist` M1–M16 hanya bisa ditegakkan kalau ledger-nya ada. Extension `hunt-gate` membaca `PROBES.md` / `INJECTION-MAP.md` / `NEXT.md`; tanpa file itu, tidak ada yang bisa memblokir klaim "selesai".
+**Kenapa ini wajib lebih dulu:** kontrak `hunt-core` §0D dan `hunt-checklist` M1–M17 hanya bisa ditegakkan kalau ledger-nya ada. Extension `hunt-gate` membaca `PROBES.md` / `INJECTION-MAP.md` / `NEXT.md`; tanpa file itu, tidak ada yang bisa memblokir klaim "selesai".
 
 **Langkah**
 1. Tentukan direktori target. Kalau belum ada, buat. Jangan menimpa file yang sudah ada — kalau ada, lanjutkan dengan `/hunt-resume` dan beri tahu saya.

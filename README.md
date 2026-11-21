@@ -1,21 +1,22 @@
 # BugHunt-skill
 
-**Status: STABLE — v1.0.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: STABLE — v1.1.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-37 skills + shared resources/templates/commands + prompt shortcuts + one enforcement extension. Satu sumber kebenaran, bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, atau harness lain yang mendukung format skill `SKILL.md` (Agent Skills).
+39 skills + shared resources/templates/commands + prompt shortcuts + one enforcement extension. Satu sumber kebenaran, bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, atau harness lain yang mendukung format skill `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak global (tanpa path absolut mesin)
-├── VERSION               1.0.0-stable
+├── VERSION               1.1.0
 ├── install.sh            pemasang multi-harness
 ├── mcp.example.json      contoh MCP (email-bridge, burp, jsmon) — ganti {{HOME}}
 ├── skills/
-│   ├── <37 skill>/SKILL.md   (+ references/, scripts/ bila ada)
+│   ├── <39 skill>/SKILL.md   (+ references/, scripts/ bila ada)
 │   └── _shared/
 │       ├── resources/    hunt-core, principal-engineer, flow-abuse-and-source-first,
-│       │                 mdpsec-field-lessons, sast, bughunting-map, email-bridge,
-│       │                 flaresolverr, hunt-news, scripting-conventions
+│       │                 mdpsec-field-lessons, field-tips-2026-11, sast,
+│       │                 bughunting-map, email-bridge, flaresolverr, hunt-news,
+│       │                 scripting-conventions
 │       ├── templates/    surface, PROBES, INJECTION-MAP, RECON-NOTES, NEXT, DEADENDS,
 │       │                 RADAR, HUNT_LOG, PHASE0-INVENTORY
 │       ├── commands/     38 command toolkit Agentic-Bug-Hunter (legacy, script-based;
@@ -34,6 +35,7 @@ BugHunt-skill/
 - **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak.
 - **Anti-miss.** Matriks M1–M17 (bypass 401/403 7 kategori, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
 - **Anti-overclaim.** 4-rung proof (R1 reach → R2 primitive → R3 impact → **R4 delivery**), So-What test, bucket DIG/CANDIDATE/NA/MERGED, gate rate-limit & SSRF, dedupe/material contribution.
+- **Field-proven 2026-11.** `hunt-ssti` (SSTI recon→RCE) dan `hunt-parser-bypass` (static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot) + `field-tips-2026-11.md` dengan sitasi thread X.
 - **Portabel.** Semua rujukan relatif terhadap direktori skill (`../_shared/...`). Tidak ada path absolut mesin di dalam skill.
 
 ## Instalasi
@@ -88,7 +90,7 @@ Skill aktif dibaca saat harness start; setelah menyalin ulang, mulai sesi baru (
 
 ## Atribusi & lisensi
 
-Sebagian skill diturunkan dari koleksi publik; lihat `skills/_shared/THIRD-PARTY-NOTICE.md` untuk daftar upstream, padanan nama, dan catatan routing. Materi field-proven diringkas di `skills/_shared/resources/mdpsec-field-lessons.md` dengan atribusi ke `github.com/mdpsec/bug-bounty-hunting-prompts` (MIT) dan `blackboxarena.ai`.
+Sebagian skill diturunkan dari koleksi publik; lihat `skills/_shared/THIRD-PARTY-NOTICE.md` untuk daftar upstream, padanan nama, dan catatan routing. Materi field-proven diringkas di `skills/_shared/resources/mdpsec-field-lessons.md` dengan atribusi ke `github.com/mdpsec/bug-bounty-hunting-prompts` (MIT) dan `blackboxarena.ai`. Tips lapangan 2026-11 diringkas di `skills/_shared/resources/field-tips-2026-11.md` dengan atribusi ke thread X masing-masing penulis (lihat tabel sumber di file).
 
 ## Penggunaan yang sah
 

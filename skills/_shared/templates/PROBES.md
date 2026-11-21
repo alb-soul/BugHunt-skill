@@ -2,7 +2,7 @@
 
 Salin satu seksi di bawah ini ke `PROBES.md` di direktori target **per unit
 surface** (satu endpoint / satu host / satu fitur). Isi baris dari matriks
-§2 `hunt-checklist` (M1–M16) yang applicable. Unit dinyatakan exhausted hanya
+§2 `hunt-checklist` (M1–M17) yang applicable. Unit dinyatakan exhausted hanya
 bila semua baris berstatus HIT/DEAD/N-A.
 
 ## <unit surface> — <tanggal>
