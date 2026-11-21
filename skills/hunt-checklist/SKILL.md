@@ -88,7 +88,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 - [ ] Skema Enum param URL (url/redirect/next/image/proxy/q/path/callback — daftar HTH) → Route: `security-arsenal` → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md), [blind-ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/blind_ssrf.md)
 - [ ] OOB confirm via collaborator/interactsh DULU sebelum klaim → Route: `argus`
-- [ ] Localhost bypass ladder: 127.0.0.1 → [::] → desimal (2130706433) → oktal → IPv6-embed → 0/127.1 → URL-encode → userinfo `@`/`#` trick → DNS rebinding → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md)
+- [ ] Localhost bypass ladder: 127.0.0.1 → [::] → desimal (`2130706433`) → oktal dotted (`0177.0.0.1`) **dan packed** (`017700000001`) → hex dotted/packed (`0x7f000001`) → `127.1` / `127.0.0.0` → IPv6-embed → URL-encode → userinfo `@`/`#` → DNS rebinding → wildcard DNS `*.nip.io` / `sslip.io` (`127.0.0.1.nip.io`, `169.254.169.254.nip.io`) → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md)
 - [ ] Cloud metadata (169.254.169.254 AWS/GCP/Azure/Oracle/Alibaba + 100.100.100.200) + file:// + dict/gopher bila didukung → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md)
 - [ ] Open redirect: skema `?url=evil`, bypass regex via `target.evil.com`, backslash, `@`, `#`, `//`, parameter pollution → Route: `security-arsenal` → HTH: [openredirect-trick](https://kathan19.gitbook.io/howtohunt/open-redirection/find_openredirect_trick.md), [openredirect-bypass](https://kathan19.gitbook.io/howtohunt/open-redirection/open_redirection_bypass.md)
 - [ ] Upload-dari-URL / SVG image xlink:href → SSRF/XXE (lihat M7) → HTH: [file-upload](https://kathan19.gitbook.io/howtohunt/file-upload-bypass/file_upload.md)
@@ -101,6 +101,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 - [ ] SAML bila ada: XSW, comment injection, signature stripping → Route: `web2-vuln-classes`
 - [ ] GraphQL: introspection, clairvoyance, batching, aliasing-IDOR, depth bomb (bounded) → Route: `graphql-audit` → HTH: [graphql](https://kathan19.gitbook.io/howtohunt/graphql/graphql.md)
 - [ ] API key: scope check (pola Algolia: attributesToRetrieve `*`, filter/facet atribut internal, index kedua, dev key di source map) → Route: `web2-vuln-classes`
+- [ ] Google `AIza` key: jangan langsung Low — probe Identity Toolkit `accounts:signUp` / `signInWithPassword` (akun sendiri, `poc-security-*`); bila app percaya domain email tanpa verifikasi → unauth registration / internal access → Route: `hunt-source-leak` Phase 9, `hunt-spa-api`
 
 ### M7 — File upload (per fungsi upload)
 
@@ -138,7 +139,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 - [ ] Secret di JS/bundle/docs: uji RELEVANSI (aktifkan? restricted? by-design publik?) sebelum klaim → Route: `web2-recon`
 - [ ] Mobile (APK/IPA): proxy traffic → decompile → secret/endpoint → deeplink/intent → pinning bypass bila perlu → Route: `mobile-pentest`
-- [ ] LLM/chatbot/agent: prompt injection, jailbreak, system leak, indirect injection, exfil channel → Route: `argus`
+- [ ] LLM/chatbot/agent: prompt injection, jailbreak, system leak, indirect injection, exfil channel, **generated-file XSS** (JSON/URL → PPT/HTML) → Route: `argus`, `web2-vuln-classes` §11
 - [ ] Kredensial: hanya via pipeline breach-check; spray butuh go/no-go manusia → Agent: `credential-hunter` + Route: `credential-attack`
 
 ### M12 — 401/403 / access-denied bypass (per endpoint restricted)

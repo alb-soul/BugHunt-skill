@@ -278,6 +278,38 @@ grep -iE 'secret|token|key|password|api' gtm.js
 - Sumber: @Bugcrowd/@bsysop (2026-11-14),
   `../_shared/resources/field-tips-2026-11.md` §9.
 
+## Phase 9 — Google API key (`AIza`) impact check (jangan langsung Low)
+
+Key di JS/APK/source map sering ditandai Informational. **Cek dulu apa yang
+bisa dilakukan.** Pola Firebase / Google Identity Toolkit (GodfatherOrwa,
+P1 Auth Bypass, salah satunya $4,500):
+
+```bash
+# Hanya akun/email yang kamu kontrol. Prefix poc-security-<ts>.
+# Jangan pakai email karyawan nyata.
+
+curl -sk -X POST \
+  "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIza..." \
+  -H "Content-Type: application/json" \
+  -d '{"email":"poc-security-<ts>@YOURDOMAIN","password":"Test12345!","returnSecureToken":true}'
+
+# Varian
+# accounts:signInWithPassword
+# accounts:sendOobCode  (reset / verify)
+```
+
+| Respons | Artinya |
+|---|---|
+| `CONFIGURATION_NOT_FOUND` / `API_KEY_INVALID` | Maps/analytics / mati → Low/N-A |
+| `idToken` + `refreshToken` | Auth API hidup → lanjut |
+| App percaya `@target.com` **tanpa** verifikasi email | unauth registration → internal/admin = High/Critical |
+| Referrer/IP restriction | coba dari origin target; bila tetap blokir → Low |
+
+Write-guard: akun tes sendiri; jangan enumerasi karyawan. Kunci saja ≠ finding;
+token + akses internal yang dibuktikan = finding.
+
+Sumber: <https://x.com/GodfatherOrwa/status/2107789534251438481>
+
 ---
 
 ## Chain Table
@@ -291,6 +323,7 @@ grep -iE 'secret|token|key|password|api' gtm.js
 | build-info with git hash | CVE targeting exact version | High |
 | .env with DB_PASSWORD | Direct database access | Critical |
 | GTM container | Hidden subdomain/URL/secret → new attack surface | Medium-High |
+| Google `AIza` key | Identity Toolkit signUp + domain-trust tanpa verify → internal/admin | High/Critical (else Low) |
 
 ---
 

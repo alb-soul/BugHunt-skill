@@ -1,13 +1,13 @@
 # BugHunt-skill
 
-**Status: STABLE — v1.1.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: STABLE — v1.1.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 39 skills + shared resources/templates/commands + prompt shortcuts + one enforcement extension. Satu sumber kebenaran, bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, atau harness lain yang mendukung format skill `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak global (tanpa path absolut mesin)
-├── VERSION               1.1.0
+├── VERSION               1.1.1
 ├── install.sh            pemasang multi-harness
 ├── mcp.example.json      contoh MCP (email-bridge, burp, jsmon) — ganti {{HOME}}
 ├── skills/

@@ -97,14 +97,13 @@ filter). Skill ported tidak boleh menimpa aturan itu — lihat
 
 ## 4. Field tips 2026-11 (thread X)
 
- merangkum tips/teknik dari
+`skills/_shared/resources/field-tips-2026-11.md` merangkum tips/teknik dari
 thread publik X. Ringkasan faktual + sitasi per sumber; bukan reproduksi penuh.
 
 | Penulis | Topik | URL |
 |---|---|---|
 | Mehul Panchal (@CyberMehul) | SSTI recon -> RCE | https://x.com/CyberMehul/status/2123749699052327394 |
-| A_Wa3r (@A_Wa3r) | WAF evasion (backslash/ 	
-/hex/wildcard) | https://x.com/A_Wa3r/status/2123600884080980257 |
+| A_Wa3r (@A_Wa3r) | WAF evasion (backslash / IFS / hex / wildcard) | https://x.com/A_Wa3r/status/2123600884080980257 |
 | aacle_ (@aacle_) | WAF detection-side normalization | https://x.com/aacle_/status/2123409665841418568 |
 | Intigriti (@intigriti) | OTP lockout via email normalization | https://x.com/intigriti/status/2123357627925094670 |
 | taylorjacqhawk (@taylorjacqhawk) | Static-extension 401 bypass | https://x.com/taylorjacqhawk/status/2122884620316475827 |
@@ -112,6 +111,10 @@ thread publik X. Ringkasan faktual + sitasi per sumber; bukan reproduksi penuh.
 | SirBagoza (@SirBagoza) | Dot-ampersand path traversal | https://x.com/SirBagoza/status/2122866976183710164 |
 | darkshadow2bd (@darkshadow2bd) | RCE via PDF metadata | https://x.com/darkshadow2bd/status/2122229634125426943 |
 | Bugcrowd / bsysop (@Bugcrowd) | Google Tag Manager recon | https://x.com/Bugcrowd/status/2121578654031380504 |
+| Web Security Academy (@WebSecAcademy) | SSRF localhost encodings | https://x.com/WebSecAcademy/status/2119162980579344420 |
+| Luke Stephens (@hakluke) | nip.io wildcard DNS for SSRF | https://x.com/hakluke/status/2118664555114951019 |
+| p0psec (@p0psec) | Indirect prompt injection to XSS | https://x.com/p0psec/status/2118458397729473017 |
+| Godfather Orwa (@GodfatherOrwa) | Google API key impact (Identity Toolkit) | https://x.com/GodfatherOrwa/status/2107789534251438481 |
 
 Konten asli milik penulis masing-masing; dipakai sebagai rujukan teknis dengan
 atribusi. Tidak ada klaim kepemilikan.

@@ -113,6 +113,7 @@ The frontend login is theatre if the API doesn't independently validate the toke
 - **"Minified bundle, can't read it."** You don't need to read it — grep it for hosts/routes/secrets. 5 minutes.
 - **"`/api/v1/foo` returned 404, so no API here."** Wrong base or wrong method. Try `/api/`, `/api/v2/`, POST not GET, and the exact route strings from the bundle (Express's 404 echoes the path — use it to calibrate).
 - **"AIza key found → critical secret."** Validate first — most are Maps/analytics keys (`CONFIGURATION_NOT_FOUND` on identitytoolkit = not Auth-enabled). Don't over-claim.
+- **"AIza key = always Low."** Also wrong. Probe what the key **allows** (Identity Toolkit signUp/signIn, domain-trust without email verify). Key itself may be Low; impact behind it may be P1. Procedure: `hunt-source-leak` Phase 9.
 - **Dumping the whole dataset once you get a 200.** Stop at PoC. (`redteam-mindset`.)
 - **Account-creation / write endpoints as "proof".** Read endpoints prove the auth gap without creating state. Never POST a `create`/`signup`/`upload` to "demonstrate" — that's a destructive write needing explicit per-action authorization.
 

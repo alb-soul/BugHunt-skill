@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BugHunt-skill installer v1.1.0
+# BugHunt-skill installer v1.1.1
 # Pemakaian:
 #   ./install.sh pi|opencode|claude|<path-agent-dir> [--force] [--dry-run]
 set -euo pipefail
@@ -96,7 +96,7 @@ else
     mkdir -p "$(dirname "$AGENTS_PATH")"
     {
       [ -f "$AGENTS_PATH" ] && { echo; echo "---"; echo; }
-      echo "<!-- BugHunt-skill v1.1.0 (portable). Skills: $SKILLS_DIR . Kontrak lengkap ada di file ini juga: $SRC/AGENTS.md -->"
+      echo "<!-- BugHunt-skill v1.1.1 (portable). Skills: $SKILLS_DIR . Kontrak lengkap ada di file ini juga: $SRC/AGENTS.md -->"
       cat "$SRC/AGENTS.md"
     } >> "$AGENTS_PATH"
   fi

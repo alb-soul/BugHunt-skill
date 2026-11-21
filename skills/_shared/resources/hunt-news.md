@@ -20,6 +20,10 @@ Sumber lengkap + peta fase: `field-tips-2026-11.md`. Skill baru: `hunt-ssti`, `h
 7. **SS prototype pollution polyglot** — `{"__proto__":{...},"constructor":{"prototype":{...}}}` dengan `path` (cookie Path), junk key `brutepp`, `isAdmin`/`role`, `sessions[token]` forgery. Dua jalur tulis; filter biasanya hanya blokir satu. Detail: `hunt-parser-bypass` §5, `hunt-nodejs`.
 8. **RCE via PDF metadata** — validasi ekstensi saja; metadata/description/filename masuk PDF engine (Gotenberg). `n-Title":${PDFVersion};${_=qx(id)}` → `uid=1001(...)`. Error-based/blind OOB. Detail: `hunt-parser-bypass` §6.
 9. **GTM recon** — `GTM-XXXXXXX` di HTML → `googletagmanager.com/gtm.js?id=...` → hidden subdomain, path internal, endpoint, kadang secret. Detail: `web2-recon` (GTM), `hunt-source-leak` Phase 8.
+10. **SSRF localhost encodings** — selain dotted: packed `2130706433` / `017700000001` / `0x7f000001`, `127.1`, `127.0.0.0`. Detail: `web2-vuln-classes` §4, `hunt-parser-bypass` §6b.
+11. **nip.io wildcard DNS** — `<anything>.<IP>.nip.io` → IP. Hostname allowlist vs IP blocklist. Varian sslip.io/xip.io. Detail: `hunt-parser-bypass` §6b.
+12. **Indirect PI → generated-file XSS** — host JSON XSS → agent korban buat PPT → alert(). ASI09. Self-inject = N/A. Detail: `web2-vuln-classes` §11.
+13. **Google `AIza` key ≠ selalu Low** — Identity Toolkit `accounts:signUp`; bila app percaya domain email tanpa verify → unauth registration / internal (P1, contoh $4,500). Key Maps = Low. Detail: `hunt-source-leak` Phase 9.
 
 
 ## 2026-11-14 — Overlay flow-abuse / source-first (port dari DeepAI)

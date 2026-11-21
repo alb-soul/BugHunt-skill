@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v1.1.0 — kontrak portabel.
+<!-- BugHunt-skill v1.1.1 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/_shared/...). Tidak ada path absolut mesin.
      Shell: sesuaikan dengan harness (bash/Git Bash/PowerShell); tool recon lewat WSL

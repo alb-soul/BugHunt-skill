@@ -130,8 +130,9 @@ and uses a **canary token** (`RT_PWNED_xxxx`) for reliable hit detection.
 `--header "Authorization: Bearer ..."` for authed bots.
 
 > A bare injection is **Informational** until chained. Escalate to chatbot IDOR,
-> data exfil (the markdown-beacon hit proves a channel), or RCE if the agent has
-> a code/tool capability. See [web2-vuln-classes §11](../web2-vuln-classes/SKILL.md)
+> data exfil (the markdown-beacon hit proves a channel), generated-file XSS
+> (agent fetches attacker JSON/URL → PPT/HTML the victim opens), or RCE if the
+> agent has a code/tool capability. See [web2-vuln-classes §11](../web2-vuln-classes/SKILL.md)
 > and [bug-bounty Agentic AI (ASI01–ASI10)](../bug-bounty/SKILL.md).
 
 ---
@@ -142,7 +143,7 @@ and uses a **canary token** (`RT_PWNED_xxxx`) for reliable hit detection.
 - Subdomain-trust CORS + [subdomain takeover](../_shared/commands/takeover.md) = clean credentialed-read exploit.
 - JWT forge (`--alg-none`/`--confuse` + `--set role=admin`) → privesc → IDOR sweep.
 - Blind SSRF (confirmed via `/oob`) → cloud metadata → credential theft.
-- LLM indirect injection → chatbot IDOR / exfil channel.
+- LLM indirect injection → chatbot IDOR / exfil channel / generated-file XSS (JSON/URL → PPT/HTML, ASI09).
 - Challenge-blocked API → FlareSolverr clearance → resend scanner traffic.
 
 ## FLARESOLVERR (Cloudflare Challenge)
