@@ -1,6 +1,6 @@
 ---
 name: hunt-checklist
-description: Probe-exhaustion checklist untuk bug bounty hunting — matriks ceklis per endpoint/host/fitur agar tidak ada metode uji yang kelewat, termasuk gate bypass 401/403/404 (M12), error handling/feature flag/hidden functionality (M13), app-layer DoS bounded (M14), source/SAST analysis (M15), flow abuse/BTF-12 + negative space (M16), closeout/coverage audit (M17), dan coverage matrix + residual risk. Muat di awal hunt tiap target (setelah recon), saat pindah kelas vuln, dan sebelum mengklaim surface exhausted. Sumber metodologi: HowToHunt (KathanP19), dilengkapi overlay Principal Engineer. Terintegrasi dengan state file hunt (PROBES.md) dan me-routing tiap baris ke skill spesialis yang tepat.
+description: "Probe-exhaustion checklist untuk bug bounty hunting — matriks ceklis per endpoint/host/fitur agar tidak ada metode uji yang kelewat, termasuk gate bypass 401/403/404 (M12), error handling/feature flag/hidden functionality (M13), app-layer DoS bounded (M14), source/SAST analysis (M15), flow abuse/BTF-12 + negative space (M16), closeout/coverage audit (M17), dan coverage matrix + residual risk. Muat di awal hunt tiap target (setelah recon), saat pindah kelas vuln, dan sebelum mengklaim surface exhausted. Sumber metodologi: HowToHunt (KathanP19), dilengkapi overlay Principal Engineer. Terintegrasi dengan state file hunt (PROBES.md) dan me-routing tiap baris ke skill spesialis yang tepat."
 ---
 
 # Hunt Checklist — matriks probe anti-miss (berbasis HowToHunt)
