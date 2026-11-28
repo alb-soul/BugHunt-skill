@@ -1,0 +1,43 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Pack structure, links, contract sync
+        run: python3 scripts/validate_pack.py
+
+      - name: Unit tests (probe_audit)
+        run: python3 -m unittest discover -s skills/bughunt-core/scripts -p "test_*.py" -v
+
+      - name: Python syntax
+        run: python3 -m compileall -q scripts skills/bughunt-core/scripts
+
+      - name: Shell syntax
+        run: bash -n install.sh
+
+      - name: Installer dry-run (pi + hermes)
+        run: |
+          ./install.sh "$RUNNER_TEMP/pi-agent" --dry-run
+          ./install.sh "$RUNNER_TEMP/hermes-home" --dry-run
+
+      - name: Scope gate smoke test
+        run: |
+          mkdir -p "$RUNNER_TEMP/target"
+          cp skills/bughunt-core/templates/scope.json "$RUNNER_TEMP/target/scope.json"
+          python3 scripts/scope_check.py "$RUNNER_TEMP/target" example.com
+          ! python3 scripts/scope_check.py "$RUNNER_TEMP/target" out-of-scope.test

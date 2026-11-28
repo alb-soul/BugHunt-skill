@@ -9,8 +9,8 @@ description: Mapping surface hasil Recon-wild (AI-powered). Analisis INDEX.md + 
 ## Input
 - Argumen pertama adalah **path folder apex hasil recon** — contoh:
   - VPS: `~/Recon-wild/binu.ac.id` atau `~/Tools/Recon-wild/binu.ac.id`
-  - Lokal WSL (rsync mirror): `/home/alb-soul/LokalHunting/Other/Binus/binus.ac.id` atau `\\wsl.localhost\Arch\home\alb-soul\LokalHunting\Other\Binus\binus.ac.id`
-  - Windows: `C:\Users\xeama\OneDrive\...` (jika di-sync)
+  - Lokal WSL (rsync mirror): `$HOME/LokalHunting/Other/<Program>/<target>`
+  - Windows: `C:\Users\<user>\...` (jika di-sync)
 - Jika argumen kosong → tanya user path-nya, jangan tebak.
 
 ## Langkah eksekusi (wajib berurutan)
@@ -51,7 +51,7 @@ Berdasarkan evidence di atas, buat laporan terstruktur:
 - **Auth surface**: berapa host ada `login` (dari `all-2xx.txt` + `web-services.txt` title `Login`), berapa `admin/dashboard` — sebutkan 3 contoh host login paling menarik.
 
 #### B. Hints trigger (dari INDEX.md + rule grep, tapi perkaya dengan reasoning AI)
-- Kembangkan hint deterministik yang sudah ada di `INDEX.md` (SPA/upload/api/key/403) dengan konteks vuln chain — contoh Binus: `key leak react → upload di subdomain terpercaya → gateway internal → PII`. Jika ada `key/secret` di `all-secrets.txt`, cek apakah key masih valid format (firebase/aws/supabase) dan hint `craft curl` seperti kasus Binus.
+- Kembangkan hint deterministik yang sudah ada di `INDEX.md` (SPA/upload/api/key/403) dengan konteks vuln chain — contoh pola: `key leak react → upload di subdomain terpercaya → gateway internal → PII`. Jika ada `key/secret` di `all-secrets.txt`, cek apakah key masih valid format (firebase/aws/supabase) dan hint `craft curl`.
 - Prioritaskan: `upload > PII > key leak > CSPP > secrets` sesuai impact.
 
 #### C. Surface menarik (tabel prioritas, ada kolom Tech)
@@ -138,7 +138,7 @@ Untuk tiap tech dominan di inventory **+ body-marker mining**, cantumkan path se
 - `/phpinfo.php`, `/info.php`, `/__debug__/` (Django), `/rails/info` (dev), `/_profiler/` (Symfony), `/trace.axd`, `/elmah.axd` (.NET)
 
 #### D. Chain hypothesis
-Jika ada kombinasi (misal `secret + upload + gateway`), buat 1-2 hipotesis chain seperti kasus Binus: `leak source endpoint menyimpan data lain → gateway access`. Jelaskan flow yang bisa diuji.
+Jika ada kombinasi (misal `secret + upload + gateway`), buat 1-2 hipotesis chain: `leak source endpoint menyimpan data lain → gateway access`. Jelaskan flow yang bisa diuji.
 
 #### E. Rekomendasi fokus 15-30 menit (tech-specific)
 Berikan 3 langkah konkret selanjutnya (bukan generic): `curl` contoh, `Burp Repeater` check, atau `nuclei -t` tertentu. Sesuaikan dengan file yang ada — jangan sarankan file yang tidak ada. Tiap langkah sebut tech sasarannya (mis. `nuclei -t http/technologies + fuzzing untuk host WordPress`, `cspphunter lean untuk host React`).

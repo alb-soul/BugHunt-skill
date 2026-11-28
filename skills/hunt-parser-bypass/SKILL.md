@@ -349,4 +349,4 @@ Varian: `sslip.io`, `xip.io`. Control = string terlarang 403/blocked; exploit =
   2026-11-07 — <https://x.com/WebSecAcademy/status/2119162980579344420>
 - Luke Stephens (@hakluke), nip.io SSRF wildcard DNS, X, 2026-11-06 —
   <https://x.com/hakluke/status/2118664555114951019>
-- Ringkasan lengkap + gambar: `../_shared/resources/field-tips-2026-11.md`
+- Ringkasan lengkap + gambar: `../bughunt-core/resources/field-tips-2026-11.md`

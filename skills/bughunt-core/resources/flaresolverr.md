@@ -46,11 +46,13 @@ Cek kesehatan: `{"cmd":"sessions.list"}`.
 5. `request.get` halaman biasa biasanya tetap OK saat path API di-ban —
    ban-nya spesifik path, bukan host.
 
-## iprotate-helper (komplemen, bukan pengganti)
+## iprotate-helper (opsional, bukan pengganti)
 
-`~/Recon-wild/iprotate-helper` (butuh kredensial AWS): `enable <host>` membuat
+`<path-lokal>/iprotate-helper` (butuh kredensial AWS): `enable <host>` membuat
 API Gateway per region, `rewrite <url>` / `endpoint` memberi URL egress
-berganti. Fungsinya **rotasi IP terhadap rate-limit**, bukan bypass challenge.
+berganti. Fungsinya **rotasi IP terhadap rate-limit**, bukan bypass challenge —
+dan hanya jika `PROGRAM-RULES.md` mengizinkan. Jangan pakai untuk menghindari
+ban setelah melanggar rate limit.
 Dua bug yang pernah ditemui & cara verifikasi:
 
 - Race `create-resource` → `put-method` bisa gagal diam-diam: cek

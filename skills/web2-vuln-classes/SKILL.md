@@ -646,7 +646,7 @@ mempercayai output sendiri (ASI09). Pola lapangan (p0psec, 2026-11-05):
 Uji dulu di **sesi sendiri**. Cross-user = bagikan file/tautan hasil generate
 ke akun kedua. Sink lain: “summarize this URL into a doc”, export HTML/CSV/PDF,
 “create a dashboard from this JSON”. Payload canary: `poc-security-ai-xss_<ts>`.
-Self-inject tanpa korban = N/A. Detail: `../_shared/resources/field-tips-2026-11.md` §12.
+Self-inject tanpa korban = N/A. Detail: `../bughunt-core/resources/field-tips-2026-11.md` §12.
 
 ### IDOR via Chatbot (highest value AI bug)
 ```
@@ -2063,4 +2063,4 @@ Crypto oracle suspected but no working tamper/decrypt PoC                       
 > bukti cross-user/shared impact. Uji A heavy + B small dan TTFB sebelum lapor.
 
 ### FlareSolverr (applies to every class above)
-A 403 challenge page is not a verdict on ANY class: solve via FlareSolverr (`cf_clearance`) and re-test before claiming "blocked/hardened". UA spoofing never clears a managed challenge. Protocol + limits: `../_shared/resources/flaresolverr.md`.
+A 403 challenge page is not a verdict on ANY class: solve via FlareSolverr (`cf_clearance`) and re-test before claiming "blocked/hardened". UA spoofing never clears a managed challenge. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.

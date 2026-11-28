@@ -107,7 +107,7 @@ naik ke solver/browser, coba differential encoding:
 
 | Kebutuhan | Ke |
 |---|---|
-| Cloudflare challenge | `_shared/resources/flaresolverr.md` |
+| Cloudflare challenge | `../bughunt-core/resources/flaresolverr.md` |
 | Reverse JS/token/sensor | `client-reverse` |
 | Bypass 401/403 (bukan bot) | `hunt-checklist` M12 + `hunt-parser-bypass` + `security-arsenal` |
 | Endpoint di balik bot | `web2-vuln-classes`, `input-validation`, `hunt-shadow-api` |

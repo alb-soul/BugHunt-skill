@@ -1,13 +1,13 @@
 ---
 name: bug-bounty
-description: Complete bug bounty workflow — recon, pre-hunt learning, vulnerability hunting (IDOR, SSRF, XSS, auth bypass, SQLi, business logic, GraphQL, OAuth/OIDC, ATO, LLM/AI), A-to-B chaining, bypass tables, language-specific grep, and reporting (7-Question Gate, CVSS 3.1, PoC, submission checklist). Use for ANY bug bounty task — new target, recon, hunting a class, source audit, AI features, validating findings, or writing reports. 中文触发词：漏洞赏金、安全测试、渗透测试、漏洞挖掘、信息收集、XSS、SQL注入、SSRF、安全审计、漏洞报告
+description: Complete bug bounty workflow — recon, pre-hunt learning, vulnerability hunting (IDOR, SSRF, XSS, auth bypass, SQLi, business logic, GraphQL, OAuth/OIDC, ATO, LLM/AI), A-to-B chaining, bypass tables, language-specific grep, and reporting (Gate Q1–Q8, CVSS 3.1, PoC, submission checklist). Use for ANY bug bounty task — new target, recon, hunting a class, source audit, AI features, validating findings, or writing reports. 中文触发词：漏洞赏金、安全测试、渗透测试、漏洞挖掘、信息收集、XSS、SQL注入、SSRF、安全审计、漏洞报告
 ---
 
 # Bug Bounty Master Workflow
 
 Full pipeline: Recon -> Learn -> Hunt -> Validate -> Report. One skill for everything.
 
-> **Overlay wajib:** `../_shared/resources/principal-engineer.md` — Phase 0–5, gate
+> **Overlay wajib:** `../bughunt-core/resources/principal-engineer.md` — Phase 0–5, gate
 > 401/403 7-kategori, second-order impact/chaining, coverage matrix + residual
 > risk. File ini adalah referensi; overlay yang mengatur urutan gate.
 
@@ -41,7 +41,7 @@ Full pipeline: Recon -> Learn -> Hunt -> Validate -> Report. One skill for every
 
 1. **READ FULL SCOPE FIRST** -- verify every asset/domain is owned by the target org
 2. **NO THEORETICAL BUGS** -- "Can an attacker steal funds, leak PII, takeover account, or execute code RIGHT NOW?" If no, STOP.
-3. **KILL WEAK FINDINGS FAST** -- run the 7-Question Gate BEFORE writing any report
+3. **KILL WEAK FINDINGS FAST** -- run the Gate Q1–Q8 BEFORE writing any report
 4. **Validate before writing** -- check CHANGELOG, design docs, deployment scripts FIRST
 5. **One bug class at a time** -- go deep, don't spray
 6. **Verify data isn't already public** -- check web UI in incognito before reporting API "leaks"
@@ -56,7 +56,7 @@ Full pipeline: Recon -> Learn -> Hunt -> Validate -> Report. One skill for every
 15. **ONE-HOUR RULE** -- stuck on one target for an hour with no progress? SWITCH CONTEXT
 16. **TWO-EYE APPROACH** -- combine systematic testing (checklist) with anomaly detection (watch for unexpected behavior)
 17. **T-SHAPED KNOWLEDGE** -- go DEEP in one area and BROAD across everything else
-18. **LEAD BOARD — never lose a lead** -- after recon run `python3 tools/lead_board.py ingest <target>` + `show` + `next`. Route each signal to its skill ("GraphQL → hunt-graphql"). `touch` when starting/killing/reporting. Focus on one lead; the board remembers the rest. Surface stale high-priority leads unprompted.
+18. **LEAD BOARD — never lose a lead** -- after recon run `python3 tools/lead_board.py ingest <target>` + `show` + `next`. Route each signal to its skill ("GraphQL → `graphql-audit`"). `touch` when starting/killing/reporting. Focus on one lead; the board remembers the rest. Surface stale high-priority leads unprompted.
 19. **AUTO-SWITCH SURFACE (queue, don't camp)** -- don't fixate on one host. Finish (or stall out on) the host you're on, then switch to another live host/subdomain you already enumerated. A new host/subdomain/endpoint found mid-hunt is *queued* immediately (log + baseline + tag one vuln class) so it is never lost, but it does NOT preempt the host you're mid-way through. Never let one host consume the session.
 
 > **For the full hunting methodology** — 5-phase non-linear workflow, developer psychology framework, session discipline, tool routing by phase, and Wide/Deep route selection — see **`skills/bb-methodology/SKILL.md`**.
@@ -1404,30 +1404,24 @@ curl -s http://TARGET:2375/containers/json
 
 # PHASE 4: VALIDATE
 
-## The 7-Question Gate (Run BEFORE Writing ANY Report)
+## The Gate (Q1–Q8) — Run BEFORE Writing ANY Report
 
 All 7 must be YES. Any NO -> STOP.
 
-### Q1: Can I exploit this RIGHT NOW with a real PoC?
-Write the exact HTTP request. If you cannot produce a working request -> KILL IT.
+**Canonical gate:** gunakan `triage-validation` (Q1–Q8). Jangan menduplikasi
+definisi gate di sini — versi ini sebelumnya berbeda dan membuat agent memilih
+yang lebih longgar.
 
-### Q2: Does it affect a REAL user who took NO unusual actions?
-No "the user would need to..." with 5 preconditions. Victim did nothing special.
+Ringkas (detail + contoh di `triage-validation`):
+1. Bisa dieksploitasi sekarang dengan request nyata?
+2. Dampak konkret (uang/PII/ATO/RCE), bukan "technically possible"?
+3. Root cause di aset in-scope dan produksi?
+4. Tidak butuh akses privileged yang tidak realistis?
+5. Intent produk sudah diriset (5 sumber, kutipan)?
+6. Bukti dampak melampaui "possible" (data/aksi nyata)?
+7. Bukan kelas known-invalid tanpa chain?
+8. Identity check: sesi mana, dan apakah repro anonim/cross-identity/stale?
 
-### Q3: Is the impact concrete (money, PII, ATO, RCE)?
-"Technically possible" is not impact. "I read victim's SSN" is impact.
-
-### Q4: Is this in scope per the program policy?
-Check the exact domain/endpoint against the program's scope page.
-
-### Q5: Did I check Hacktivity/changelog for duplicates?
-Search the program's disclosed reports and recent changelog entries.
-
-### Q6: Is this NOT on the "always rejected" list?
-Check the list below. If it's there and you can't chain it -> KILL IT.
-
-### Q7: Would a triager reading this say "yes, that's a real bug"?
-Read your report as if you're a tired triager at 5pm on a Friday. Does it pass?
 
 ## 4 Pre-Submission Gates
 
@@ -1466,12 +1460,11 @@ Read your report as if you're a tired triager at 5pm on a Friday. Does it pass?
 
 ## CVSS 3.1 Quick Guide
 
-| Factor | Low (0-3.9) | Medium (4-6.9) | High (7-8.9) | Critical (9-10) |
-|--------|-------------|----------------|--------------|-----------------|
-| Attack Vector | Physical | Local | Adjacent | Network |
-| Privileges | High | Low | None | None |
-| User Interaction | Required | Required | None | None |
-| Impact | Partial | Partial | High | High (all 3) |
+CVSS bukan tangga "AV Physical→Low, Network→Critical". Skor dihitung dari
+kombinasi 8 metrik basis (AV/AC/PR/UI/S/C/I/A) dengan rumus resmi. Untuk
+referensi koefisien, rumus, dan contoh vector, lihat
+`report-writing` §CVSS 3.1 QUICK SCORING. Selalu tulis vector string lengkap,
+mis. `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N`, dan hitung dengan kalkulator FIRST.
 
 ### Typical Scores by Bug Class
 
@@ -1493,7 +1486,7 @@ Read your report as if you're a tired triager at 5pm on a Friday. Does it pass?
 
 Missing CSP/HSTS/security headers, missing SPF/DKIM/DMARC, GraphQL introspection alone, banner/version disclosure without working CVE exploit, clickjacking on non-sensitive pages, tabnabbing, CSV injection, CORS wildcard without credential exfil PoC, logout CSRF, self-XSS, open redirect alone, OAuth client_secret in mobile app, SSRF DNS-ping only, host header injection alone, no rate limit on non-critical forms, session not invalidated on logout, concurrent sessions, internal IP disclosure, mixed content, SSL weak ciphers, missing HttpOnly/Secure cookie flags alone, broken external links, pre-account takeover (usually), autocomplete on password fields.
 
-**N/A hurts your validity ratio. Informative is neutral. Only submit what passes the 7-Question Gate.**
+**N/A hurts your validity ratio. Informative is neutral. Only submit what passes the Gate Q1–Q8.**
 
 ## Conditionally Valid With Chain
 
@@ -1660,8 +1653,8 @@ When payout is being downgraded, use these counters:
 
 > **Tidak perlu instalasi ulang.** Skill ini sudah aktif di
 > `skills/bug-bounty/`; muat lewat tool `skill` atau biarkan
-> auto-load DeepAI Code. Untuk stack lengkap, lihat `../_shared/opencode-ops-agents.md`,
-> `../_shared/resources/bughunting-map.md`, dan `../_shared/resources/hunt-core.md`.
+> auto-load DeepAI Code. Untuk stack lengkap, lihat `../bughunt-core/contract.md`,
+> `../bughunt-core/resources/bughunting-map.md`, dan `../bughunt-core/resources/hunt-core.md`.
 
 ## FLARESOLVERR (Cloudflare Challenge bypass for testing)
-A 403 with `cf-mitigated: challenge` / `Just a moment...` is an edge fingerprint check, not a WAF verdict — don't file it as "blocked" and don't burn time rotating User-Agents (Chrome/Firefox spoofing never clears a managed challenge). Solve with FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA. Know the limits: clearance is IP-bound, AWS-WAF bot tokens aren't issued, sensitive paths (OTP) may IP-ban after repeats (cooldown, max 1 retry). Full protocol: `../_shared/resources/flaresolverr.md`.
+A 403 with `cf-mitigated: challenge` / `Just a moment...` is an edge fingerprint check, not a WAF verdict — don't file it as "blocked" and don't burn time rotating User-Agents (Chrome/Firefox spoofing never clears a managed challenge). Solve with FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA. Know the limits: clearance is IP-bound, AWS-WAF bot tokens aren't issued, sensitive paths (OTP) may IP-ban after repeats (cooldown, max 1 retry). Full protocol: `../bughunt-core/resources/flaresolverr.md`.

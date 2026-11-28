@@ -9,15 +9,15 @@ Dibaca & diikuti oleh: `/bughunting`, `/hunt-clientside`, `/hunt-serverside`, `/
 ### §0A — Legal & Program Context (WAJIB)
 Mode ini hanya untuk **pengujian keamanan yang sah & berizin**. Sebelum aksi jaringan apa pun:
 
-1. **Dasar legal** — otomatis sah (JANGAN tanya "izin pemilik") jika target masuk:
+1. **Dasar legal** — program publik (BBP/VDP) dianggap mengizinkan pengujian **hanya untuk aset yang tercantum di scope** dan **hanya sesuai policy** program. Jangan menyimpulkan "boleh semua" dari status publik.
    - **BBP** publik (HackerOne, Bugcrowd, YesWeHack, Intigriti, dll.)
    - **VDP** publik (`/security.txt`, `/vulnerability-disclosure-policy`)
    - **CSIRT / instansi gov** (tugas/kontrak/surat)
    - **Pentest berizin** (kontrak/SOW)
    - **CTF / lab resmi** (HackerOne CTF, PortSwigger, dsb.)
-   > Hanya target **non-program** (teman/client) yang perlu ditanya izin eksplisit pemilik.
-2. **Scope**: kerja hanya di dalam scope. Di luar scope tidak disentuh.
-3. **Rules of engagement**: no DoS jaringan/volumetrik (flooding, DDoS); no exfil massal, no brute-force berlebihan, no aksi merusak, hormati rate-limit & WAF. **App-layer DoS tetap IN SCOPE dan wajib diuji bounded** (§0J: 1–2 request per hipotesis, tanpa flooding).
+   > Target **non-program** (teman/client) butuh izin eksplisit pemilik. Untuk program publik, tetap baca policy dan isi `PROGRAM-RULES.md`.
+2. **Scope**: kerja hanya di dalam scope. Di luar scope tidak disentuh. Setiap host/endpoint baru wajib lolos `scope.json` sebelum probe (`scripts/scope_check.py`).
+3. **Rules of engagement**: no DoS jaringan/volumetrik (flooding, DDoS); no exfil massal, no brute-force berlebihan, no aksi merusak, hormati rate-limit & WAF. **App-layer DoS hanya diuji jika `PROGRAM-RULES.md` mengizinkan**, bounded (§0J: 1–2 request per hipotesis, tanpa flooding). Jika policy tidak menyebut → jangan lakukan.
 4. **Tolak** bila: target jelas di luar izin, tujuan merusak/ilegal, atau diminta aksi yang melanggar aturan.
 5. **Postur defensif**: hasil dipakai untuk perbaikan keamanan pemilik (laporan/remediation), bukan eksploitasi merugikan.
 
@@ -52,14 +52,14 @@ ACCESS_MODE: UNAUTH | alasan: registrasi butuh SMS, tidak ada nomor riset | kons
 
 | # | Pilar | Bukti minimum |
 |---|-------|---------------|
-| U1 | Surface inventory | semua host/endpoint/param/JS/subdomain/port masuk `surface.txt`; baseline per host (§0F-G); route oracle 7 verb (§0F-G2) |
+| U1 | Surface inventory | semua host/endpoint/param/JS/subdomain/port masuk `surface.txt`; **setiap host lolos `scope.json`**; baseline per host (§0F-G); route oracle 7 verb (§0F-G2) |
 | U2 | Source & secret | semua JS bundle, source map, robots/sitemap/`.well-known`, error response, APK/IPA, extension dianalisis; tiap kandidat secret diuji validitas + scope (bukan sekadar grep) |
-| U3 | Restricted bypass | setiap `401/403/405/406/429` dicoba ≥2 teknik berbeda (verb, normalisasi path, header/IP, content-type, method override, case/encoding, trailing) sebelum ditutup; catat di `PROBES.md` |
+| U3 | Restricted bypass | setiap `401/403/405/406/429` dicoba ≥2 teknik saat triage, lalu 7 kategori (§0I-2) sebelum status `FAILED`; catat `BYPASSED/FAILED/AUTH-BLOCKED` + bukti di `PROBES.md` |
 | U4 | Misconfig | object storage, debug/actuator/console/`.git`/`.env`/backup, CORS credentialed, cache poison/deception, SSRF/redirect, takeover |
 | U5 | Leak & PII | endpoint/response/error/API docs/GraphQL yang mengembalikan data tanpa auth; field over-fetching; objek ID tanpa auth |
-| U6 | Unauth action | apply/subscribe/contact/report/upload/reset/enum diuji sebatas write-guard (§0H) |
+| U6 | Unauth action | apply/subscribe/contact/report/upload/reset/enum diuji sebatas write-guard (§0H): non-destruktif, data sendiri, marker `poc-` bila memungkinkan |
 | U7 | Infra/network | DNS/CNAME/takeover, port non-web, CI/CD, mobile/extension statis |
-| U8 | Konvergensi | 2 expansion round berturut-turut 0 host/endpoint baru; 0 lead surface berstatus OPEN; 0 baris matriks kelas (di bawah) masih OPEN |
+| U8 | Konvergensi | 2 expansion round berturut-turut 0 host/endpoint baru; 0 lead surface OPEN yang **bisa diuji anonim**; baris khusus auth = `AUTH-BLOCKED` (bukan `N-A`) |
 
 **FASE U = HUNT AKTIF, bukan inventaris pasif.** Selama gate belum lulus, setiap unit surface wajib melewati matriks kelas yang applicable — probe dan buktikan, bukan hanya daftar/ping. Injeksi bisa muncul di mana saja (path, query, body, header, filename, redirect, search/sort, template, GraphQL args, bahkan endpoint tanpa auth), jadi hunt clientside + serverside + business logic berjalan **bersamaan** di fase ini:
 
@@ -68,7 +68,7 @@ ACCESS_MODE: UNAUTH | alasan: registrasi butuh SMS, tidak ada nomor riset | kons
 | **Client-side** | reflected/stored/DOM XSS, HTML injection, postMessage origin, prototype pollution, CSS injection, client open redirect, CSP bypass, source map, token storage |
 | **Server-side** | SQLi/NoSQLi, SSTi, command injection, XXE, SSRF, LFI/path traversal, deserialization, HTTP smuggling, host-header/cache |
 | **Input validation (12 sumbu)** | type/coercion, numeric edge, boundary, size, struktur, lebar array, encoding, whitespace/case, duplicate, nama field, Content-Type, mass assignment |
-| **App-layer DoS** | ReDoS/kompleksitas algoritma, array/pagination tanpa batas, deep nesting, type confusion/5xx, decompression/zip bomb, lock/queue/cache contention, export/report/processing mahal |
+| **App-layer DoS (hanya jika policy mengizinkan)** | ReDoS/kompleksitas algoritma, array/pagination tanpa batas, deep nesting, type confusion/5xx, decompression/zip bomb, lock/queue/cache contention, export/report/processing mahal |
 | **Source/SAST** | Semgrep (multi-language, custom sink), gitleaks/trufflehog (secret), source map/JS bundle, APK/IPA decompile, CI/CD/IaC |
 | **Business logic** | price/qty/discount/coupon, workflow skip, race/limit overrun, refund/credit, enum dengan downstream consumer, state machine |
 | **Auth flow (tanpa akun)** | OTP/recovery/reset abuse, session/token handling, response tampering, verification bypass, rate-limit bypass |
@@ -76,16 +76,17 @@ ACCESS_MODE: UNAUTH | alasan: registrasi butuh SMS, tidak ada nomor riset | kons
 
 Aturan eksekusi FASE U:
 - Tiap baris applicable dicatat di `PROBES.md`: `HIT/DEAD/N-A` + bukti (request/response). "DEAD" hanya setelah **≥2 teknik / 2 family payload**, bukan karena 1 payload ditolak.
-- Fokus payload **presisi dulu** (1–2 per hipotesis, bounded); ReDoS/depth/nesting/array-width wajib dibatasi (§1B/§0J). **App-layer DoS diuji, tetapi dilarang flooding/volumetrik atau menghabiskan resource sampai service down.**
+- Fokus payload **presisi dulu** (1–2 per hipotesis, bounded); ReDoS/depth/nesting/array-width wajib dibatasi (§1B/§0J) **dan hanya jika `PROGRAM-RULES.md` mengizinkan**. Dilarang flooding/volumetrik atau menghabiskan resource sampai service down.
 - Injeksi diuji pada **semua sink yang reachable tanpa auth**; jangan menunggu akun untuk menguji XSS/SQLi/SSTi/SSRF/redirect/ReDoS.
 - Business logic diuji pada flow anonim yang bisa dicapai (apply, report, subscribe, reset, claim, upload, checkout publik).
 - Klaim `UNAUTH_EXHAUSTED` **tidak sah** hanya karena endpoint sudah didaftar — wajib ada cakupan matriks per surface.
 
 **Gate registrasi — semua harus benar sebelum akun dibuat:**
-1. U1–U8 lulus dengan bukti tertulis di `NEXT.md`: `UNAUTH_EXHAUSTED: ya — bukti U1..U8`.
+1. U1–U8 lulus dengan bukti tertulis di `NEXT.md`: `UNAUTH_EXHAUSTED: ya — bukti U1..U8`. Baris `AUTH-BLOCKED` tidak dihitung closed, tetapi dikecualikan dari gate ini (justru itu alasan registrasi).
 2. Ada fitur/kelas yang **secara struktural mustahil** diuji tanpa sesi (mis. dashboard employer, cross-account IDOR, resume milik sendiri, workflow ber-state). Tulis satu baris: `AKUN_DIBUTUHKAN_KARENA: <alasan>`.
-3. Tidak ada blokir keras yang membuat registrasi sia-sia (SMS/KYC/undangan/admin-only). Jika ada → `needs-auth-manual`, lanjut surface anonim lain; jangan paksa.
-4. Hanya akun self-service (email/password). Akun berbayar/berperan admin butuh izin eksplisit user.
+3. `PROGRAM-RULES.md` menyatakan akun test/multi-akun diizinkan (atau tidak melarang). Jika policy melarang → jangan registrasi; catat `needs-auth-manual`.
+4. Tidak ada blokir keras yang membuat registrasi sia-sia (SMS/KYC/undangan/admin-only). Jika ada → `needs-auth-manual`, lanjut surface anonim lain; jangan paksa.
+5. Hanya akun self-service (email/password). Akun berbayar/berperan admin butuh izin eksplisit user.
 
 **Larangan tegas:**
 - DILARANG menempatkan registrasi di fase setup/Phase 0, atau mendaftar "supaya bisa crawl". Crawl anonim dulu.
@@ -100,7 +101,7 @@ Aturan eksekusi FASE U:
 2. **No surface → skip dengan bukti.** Jangan skip tanpa probing (§3).
 3. **Satu temuan bukan akhir.** Lanjut semua fase sampai tidak ada yang actionable.
 4. **Reuse recon.** Satu kali recon per target, pakai untuk semua fase.
-5. **CF block** → gunakan solver/cookie replay bila tersedia; **WAF block + ada IP origin** → coba via origin.
+5. **CF block** → gunakan solver/cookie replay bila tersedia; **WAF block + origin IP** → hanya coba via origin jika `PROGRAM-RULES.md` mengizinkan (banyak policy melarang bypass CDN/origin).
 6. **Fuzzing besar tetap perlu konfirmasi** — mode auto TIDAK memberi izin membabi-buta menjalankan wordlist besar. Ikuti §1B.
 
 ### §0D — Anti-Berhenti & Surface Completion Gate (WAJIB)
@@ -126,11 +127,13 @@ Aturan eksekusi FASE U:
 - [ ] 0 unit surface dengan baris `INJ-CLIENT` / `INJ-SERVER` / `IV-12` / `BIZLOGIC` / `REDOS` / `DOS-APP` yang applicable masih OPEN (matrix §0B-3)
 - [ ] tiap flow ber-state yang disentuh punya `BTF x/12` (minimal BTF-6/7/12 + 1 negative space; `N-A` beralasan) — §0L / checklist M16
 - [ ] 0 baris `INJECTION-MAP.md` `UNTESTED` untuk `Sanitizer TIDAK`/`TAK-YAKIN` (bila source/JS/spec ada)
-- [ ] 0 manual finding + 0 nuclei medium/high
-- [ ] `DEADENDS.md` berisi >=20 hipotesis mati **dengan bukti**
 - [ ] 0 respons 401/403/404 mencurigakan tanpa hasil bypass 7-kategori
-      (`BYPASSED`/`FAILED`/`NOT TESTED` + bukti)
+      (`BYPASSED`/`FAILED`/`AUTH-BLOCKED`/`NOT TESTED` + bukti)
+- [ ] 0 temuan manual tanpa triage/PoC; 0 nuclei medium/high tanpa review
+- [ ] semua hipotesis Tier-1 punya status + bukti (bukan target jumlah baris)
+- [ ] 0 host di `surface.txt` tanpa status scope (`in-scope`/`out-of-scope`)
 - [ ] 0 finding tanpa catatan second-order impact/chain
+- [ ] setiap finding sudah melewati re-triage setelah chain + independent verify
 - [ ] `PHASE0-INVENTORY.md` + coverage matrix + residual risk terisi
 - Jika belum lolos → **LANJUT. Jangan tanya.**
 - Saat mengklaim selesai: **tulis gate di atas + buktinya**, baru berhenti.
@@ -140,7 +143,7 @@ Aturan eksekusi FASE U:
 Kebiasaan user: menyediakan hasil recon sendiri di sebuah direktori, mis. `/home/.../LokalHunting/H1/<Program>/<target>/`. **Gunakan itu sebagai base — JANGAN recon ulang dari nol.**
 
 Alur wajib:
-1. **Inventory dulu.** Baca semua file di direktori base. Klasifikasi tiap file: host / url / endpoint / param / js / secrets / nuclei / cname / dll. Bangun `surface.txt` dari situ.
+1. **Inventory dulu.** Baca semua file di direktori base. Klasifikasi tiap file: host / url / endpoint / param / js / secrets / nuclei / cname / dll. Bangun `surface.txt` dari situ. **Setiap host dicek ke `scope.json`; yang tidak lolos ditandai `out-of-scope` dan tidak diprobe.**
 2. **Jangan buang data lama.** Host/URL lama tetap dipakai; hanya tandai yang mati (000/DNS) — jangan hapus.
 3. **Bangun delta (eksplor aktif lanjutan), bukan mengulang.** Dari base, lakukan:
    - **Isian endpoint:** semua endpoint terkumpul diuji (status per endpoint: 200/401/403/404/000).
@@ -153,7 +156,7 @@ Alur wajib:
 
 ### §0E-2 — Continuous Surface Expansion (WAJIB — loop sampai konvergen)
 
-> §0E-3 di atas itu **satu kali di awal**. Bagian terbesar dari temuan justru
+> §0E di awal itu **satu kali di awal**. Bagian terbesar dari temuan justru
 > muncul **setelah** probing berjalan: bundel JS yang di-baca, error yang
 > dibocorkan, response yang menyingkap host lain. Makanya eksplorasi surface
 > **bukan langkah sekali jalan — ia loop yang jalan sampai konvergen.**
@@ -178,21 +181,22 @@ yang boleh dijalankan tanpa ikut memanen surface baru darinya.
 #### (b) Intake wajib (1 siklus, tanpa menunda)
 
 Setiap item baru yang ditemukan **harus**, dalam siklus yang sama:
-1. masuk `surface.txt` **dengan provenance** (sumber + tanggal);
-2. dapat **baseline probe** (§0F-G) kalau itu host;
-3. dapat **minimal 1 vuln class** yang sesuai tipenya;
-4. masuk antrean hunt (`NEXT.md` atau radar surface terkait).
+1. **lolos scope check** (`scope.json`; host/URL yang tidak lolos → tandai `out-of-scope`, jangan probe);
+2. masuk `surface.txt` **dengan provenance** (sumber + tanggal);
+3. dapat **baseline probe** (§0F-G) kalau itu host;
+4. dapat **minimal 1 vuln class** yang sesuai tipenya;
+5. masuk antrean hunt (`NEXT.md` atau radar surface terkait).
 
-Baris baru yang hostname/IP/port → **treat sebagai host baru**: baseline dulu,
-lalu hunt. Jangan ever "nanti saja".
+Baris baru yang hostname/IP/port → **treat sebagai host baru**: scope check →
+baseline → hunt. Jangan ever "nanti saja".
 
 #### (c) Aturan rekursi
 
-- **Host baru** → baseline + minimal 1 vuln class + eksplor isinya (JS/endpoint/port).
+- **Host baru** → scope check → baseline + minimal 1 vuln class + eksplor isinya (JS/endpoint/port).
 - **Endpoint dengan param ID/objek** → IDOR + route-oracle sweep verb (§0F-G2).
 - **JS baru** → analyze penuh (bukan cuma grep) → hasilnya bisa jadi host/endpoint/API key baru.
 - **API key baru** → cek apakah valid & untuk scope mana; kalau valid untuk host/akun lain → surface baru.
-- **Subdomain baru** → resolve, cek liveness, kalibrasi baseline,masuk surface.
+- **Subdomain baru** → resolve, scope check, cek liveness, kalibrasi baseline, masuk surface.
 
 #### (d) Kapan loop berhenti (konvergensi)
 
@@ -203,7 +207,7 @@ Selama masih ada item baru → **LANJUT**, jangan buru-buru pindah ke penulisan 
 
 #### (e) Anti-pola yang dilarang
 
-- ❌ Recon sekali di awal lalu langsung nubung_target jadi "sudah explored".
+- ❌ Recon sekali di awal lalu langsung menyimpulkan target "sudah explored".
 - ❌ Hanya memakai endpoint milik base, mengabaikan host/endpoint yang baru ter-expose saat testing.
 - ❌ Menunda item baru ke "nanti" supaya alur terlihat rapi.
 - ❌ Menganggap recon "selesai" karena gate §0D lolos, padahal round terakhir masih menghasilkan surface baru.
@@ -242,7 +246,7 @@ Lalu **perbandingan wajib**:
 | 200 / HTML sama | 200 / HTML sama | **TIDAK ADA surface** — jangan lapor |
 | 502/503 seragam | 502/503 seragam | **Upstream mati** — DEAD, bukan temuan |
 | 404 | 404 | Route tidak ada — DEAD |
-| 404/502 | **200 / JSON / data** | **HIT — LISTIK** |
+| 404/502 | **200 / JSON / data** | **HIT** (verifikasi isi body, bukan status saja) |
 | 401/403 | **200 tanpa auth** | **HIT — unauth exposure** |
 | 405 | **200 dengan verb lain** | **HIT — route oracle, lihat §0F-G2** |
 
@@ -265,6 +269,8 @@ Banyak API hanya meng-expose sebagian verb lewat GET sweep. `405 Method Not Allo
 
 Sweep wajib di mode UNAUTH: `GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD` per endpoint. Catat `Allow` header di `surface.txt`. Ini yang menemukan kandidat `PATCH /v1/users/{id}` saat mode UNAUTH — DELETE/PUT/HTTP-verb-excluded endpoint tidak akan pernah terlihat di GET-only sweep.
 
+> **Keselamatan verb:** `OPTIONS`/`HEAD` dulu. Jangan kirim `DELETE`/`PUT`/`PATCH` ke route yang belum dipahami—bisa menghapus/mengubah state produksi. Untuk route ber-state, gunakan akun test sendiri + marker `poc-` (§0H), atau cukup catat `Allow` dan uji dengan ID milik sendiri.
+
 ---
 
 ## §0G — Skill & Agent Routing (WAJIB — auto, jangan tunggu user menyebut)
@@ -278,6 +284,10 @@ Muat resource sesuai fase. Gunakan tool `skill` untuk merutekan, `task` untuk ag
 | Endpoint ber-state (uang/identitas/role/kuota/upload/MFA) atau sink di kode/JS | resource `flow-abuse-and-source-first.md` + checklist M16 — BTF inline, bukan fase terpisah |
 | Awal hunt / Phase 0 inventory / coverage + residual risk / gate 401/403 | resource `principal-engineer.md` + skill `hunt-checklist` (M12/M13) |
 | Kelas vuln spesifik (IDOR/SSRF/XSS/SQLi/LFI/deserialisasi/dll.) | skill `web2-vuln-classes` (index/fallback; skill dedicated menang) |
+| Objek/ID/tenant/role/endpoint admin (IDOR, BOLA, BFLA) | skill `hunt-idor-bac` + `input-validation` |
+| Parameter/header yang di-fetch server (webhook/import/preview/AI tool) | skill `hunt-ssrf` + `argus` (OOB) |
+| Checkout/wallet/coupon/refund/limit/race/state machine | skill `hunt-business-logic` + `hunt-core` §0L |
+| OAuth/OIDC/SSO/social login/token | skill `hunt-oauth-oidc` + `hunt-session` |
 | Butuh payload / bypass table / wordlist | skill `security-arsenal` |
 | **Setiap kali menguji nilai input** (param/ID/body/header/path) | skill `input-validation` — WAJIB, 12 sumbu |
 | App-layer DoS (ReDoS, array/pagination, depth, type confusion, decompression, queue/lock) | skill `input-validation` §5 + `hunt-checklist` M14 + `web2-vuln-classes` §27 + gate `triage-validation` DoS |
@@ -293,6 +303,7 @@ Muat resource sesuai fase. Gunakan tool `skill` untuk merutekan, `task` untuk ag
 | Scope memuat mobile app (APK/IPA) | skill `mobile-pentest` |
 | Request bertanda tangan / anti-bot (sign/sig/hmac/X-Sensor) | skill `client-reverse` |
 | Repo publik / GitHub Actions / CI-CD | skill `cicd-security` |
+| 403 challenge bot-management (DataDome/Akamai/Kasada/PX/Imperva/AWS WAF/CAPTCHA/JA3) | skill `hunt-antibot` + `resources/flaresolverr.md` (Cloudflare) |
 | Buntu / butuh arah metodologi | skill `bb-methodology` |
 | Validasi temuan sebelum lapor | skill `triage-validation` + agent `validator` |
 | Perlu naik severity (chain) | agent `chain-builder` |
@@ -315,7 +326,8 @@ Aturan:
    bukan sumber utama. Contoh: session → `hunt-session`, DOM → `hunt-dom`,
    host-header → `hunt-host-header`, WebSocket → `hunt-websocket`,
    error/fail-open → `hunt-exceptional-conditions`, SPA/shadow API →
-   `hunt-spa-api`/`hunt-shadow-api`.
+   `hunt-spa-api`/`hunt-shadow-api`, IDOR/BAC → `hunt-idor-bac`, SSRF →
+   `hunt-ssrf`, business logic → `hunt-business-logic`, OAuth → `hunt-oauth-oidc`.
 6. **Jangan muat dua skill generalis sekaligus** (`web2-vuln-classes` +
    `bug-bounty`) kecuali butuh referensi silang; pilih yang paling dekat dengan
    fase saat ini untuk menghemat context.
@@ -385,7 +397,7 @@ Tech Lead" **tanpa mengganti** aturan di atas. Detail lengkap:
 ### §0I-2 — 401/403/access-denied gate
 Setiap 403/401/404 mencurigakan wajib melewati **7 kategori** sebelum ditandai
 "protected":
-1. **Path & encoding** — case (UPPER/lower/mixed per segmen, mis. `/api/v1` → `/API/v1/devices` — filter case-sensitive, router tidak, lihat evidence mdm.zoho.com), double-slash prefix `//path` & `//admin` & `path//` (prefix `//` sering jatuh ke SPA-fallback/rewrite berbeda layer — catat isi body 200-nya, jangan klaim HIT dari status saja), `/./`, `/../`, `..;/`, double encode, Unicode, null byte, trailing `%20/%09/%0a/#/?/;`.
+1. **Path & encoding** — case (UPPER/lower/mixed per segmen, mis. `/api/v1` → `/API/v1/devices` — filter case-sensitive, router tidak, lihat evidence vendor MDM), double-slash prefix `//path` & `//admin` & `path//` (prefix `//` sering jatuh ke SPA-fallback/rewrite berbeda layer — catat isi body 200-nya, jangan klaim HIT dari status saja), `/./`, `/../`, `..;/`, double encode, Unicode, null byte, trailing `%20/%09/%0a/#/?/;`.
 2. **Method** — verb tampering + `X-HTTP-Method-Override`/`X-Original-Method`.
 3. **Header** — `X-Original-URL`, `X-Rewrite-URL`, `X-Override-URL`,
    `X-Forwarded-For`, `X-Real-IP`, `X-Client-IP`, `True-Client-IP`,
@@ -431,8 +443,10 @@ sampai selesai; area tidak "done" tanpa multi-teknik + bypass attempt.
 
 Banyak program menolak "DoS" karena mengira semuanya flooding. Yang OOS adalah
 **network/transport-layer DoS** (volumetric, SYN flood, packet flood, layer 4).
-**Application-layer DoS tetap IN SCOPE**: satu atau beberapa request yang
-membuat aplikasi menghabiskan CPU/memori/koneksi/queue secara tidak proporsional.
+**Application-layer DoS hanya diuji jika `PROGRAM-RULES.md` mengizinkan**:
+satu atau beberapa request yang membuat aplikasi menghabiskan CPU/memori/
+koneksi/queue secara tidak proporsional. Jika policy tidak menyebut → jangan
+lakukan; catat `N-A (policy silent)`.
 
 Kelas minimum per surface input:
 - **ReDoS / algorithmic complexity** — regex/parser/sort/search pada field yang divalidasi server (email, URL, slug, keyword, filename).
@@ -491,7 +505,7 @@ Alur:
 ## §1 — Tools & Environment
 
 ### Burp Suite (MCP)
-- Ekstensi MCP Server terpasang (lihat `opencode.jsonc` → `mcp.burp`). Koneksi via SSE `http://127.0.0.1:9876`.
+- Ekstensi MCP Server terpasang (lihat config MCP harness; contoh `mcp.opencode.json` / `mcp.hermes.yaml` → `burp`). Koneksi via SSE `http://127.0.0.1:9876`.
 - Saat mode aktif: **cek koneksi sekali** (mis. ambil sedikit proxy history). Laporkan `terhubung` / `tidak`.
 - Jika tidak terhubung → peringatkan user buka Burp + jalankan MCP proxy, tapi **jangan** blokir kerja dengan curl/alat lain.
 - Gunakan Burp untuk: analisis history/request-response, Repeater (validasi PoC), scope filtering.
@@ -511,9 +525,10 @@ Alur:
 `ffuf`, `httpx`, `nuclei`, `subfinder`, `gau`, `waybackurls`, `hydra`, `sqlmap`, `curl`.
 
 ### Notes sesi
-- Dari Windows: `%LOCALAPPDATA%\Temp\opencode\bughunting\`
-- Dari WSL (agent bash): `/mnt/c/Users/xeama/AppData/Local/Temp/opencode/bughunting/`
-- File: `<target>-notes.md` (temuan, endpoint, artefak). Pilih satu lokasi & konsisten per sesi.
+- Pilih satu lokasi yang konsisten per sesi, mis. `$TMPDIR/opencode/bughunting/`
+  (WSL) atau `%LOCALAPPDATA%\Temp\opencode\bughunting\` (Windows).
+- File: `<target>-notes.md` (temuan, endpoint, artefak). Jangan simpan cookie/
+  kredensial mentah di notes; redact (lihat `evidence-hygiene`).
 
 ---
 
@@ -550,7 +565,7 @@ MCP `email-bridge` menyediakan pembuatan alamat email test + polling email verif
 **Hanya dipakai setelah gate §0B-3 lulus** (`UNAUTH_EXHAUSTED: ya` tercatat di `NEXT.md`). Registrasi dini = pelanggaran flow.
 
 1. Setelah gate §0B-3 lulus → cek `email_list` (reuse) → `email_new_address({label,target})` → register di target.
-   **Multi-akun OK** (tak dibatasi); untuk IDOR/BAC buat ≥2 akun berlabel (`attacker`/`victim`) lalu uji lintas-akun.
+   **Multi-akun hanya jika `PROGRAM-RULES.md` mengizinkan** (banyak program membatasi jumlah akun). Untuk IDOR/BAC, buat ≥2 akun berlabel (`attacker`/`victim`) hanya bila diizinkan, lalu uji lintas-akun.
    Saat register, isi field nama/display dengan penanda `poc` (mis. `POC Security Test <ts>`) bila target memintanya (§0H).
 2. `email_wait` (filter subject/from/contains; default timeout 120s) → `email_extract` (link + OTP).
 3. Verifikasi selesai → lanjut hunting ter-autentikasi. Catat akun test (address→target) di notes sesi.
@@ -578,19 +593,20 @@ probe apa pun. Ringkas:
 
 > Alur non-linear. Base recon dari user (§0E) selalu jadi titik mulai.
 
-1. **Setup**: scope, dasar legal, **anonim dulu**. Jangan buat akun di langkah ini. Akun hanya setelah gate §0B-3 (`UNAUTH_EXHAUSTED`) lulus; baru pakai `email-bridge` §1C. Catat `needs-auth-manual` bila memang perlu akun khusus user (mis. peran admin) — minta sekali, ringkas.
-2. **Base ingesti (§0E)**: baca direktori recon user → `surface.txt` + state. **Jangan recon ulang dari nol.**
-3. **Recon ringan lanjutan** (sekali, tapi dibangun dari base): endpoint baru via katana/JS/gau, subdomain baru, port; bukan mengulang yang sudah ada.
-4. **Jalankan fase** sesuai kategori (`/hunt-clientside` & `/hunt-serverside`) + Non-Classic Radar (§0F).
-5. **Konfirmasi & Repeater**: tiap temuan → validasi ulang di Burp Repeater; ID global `F1..Fn`.
-6. **Loop**: sampai Surface Completion Gate (§0D) lolos. Update `NEXT.md`/`DEADENDS.md`/`RADAR.md`/`surface.txt`/`HUNT_LOG.md` (template di `../templates/`) di tiap siklus.
-7. **Laporan agregat**: tabel temuan (fase, severity, endpoint), status per fase (Done/Skip/Blocked/Needs-auth), prioritas perbaikan.
+1. **Setup**: policy/legal, isi `scope.json` + `PROGRAM-RULES.md`, **anonim dulu**. Jangan buat akun di langkah ini. Akun hanya setelah gate §0B-3 (`UNAUTH_EXHAUSTED`) lulus; baru pakai `email-bridge` §1C. Catat `needs-auth-manual` bila memang perlu akun khusus user (mis. peran admin) — minta sekali, ringkas.
+2. **Base ingesti (§0E)**: baca direktori recon user → `surface.txt` + state. **Jangan recon ulang dari nol.** Setiap host dicek ke `scope.json`.
+3. **Baseline + inventory (§0F-G, §0I-1)**: baseline per host, route oracle, `PHASE0-INVENTORY.md`, lalu tentukan `ACCESS_MODE`.
+4. **Recon ringan lanjutan** (sekali, tapi dibangun dari base): endpoint baru via katana/JS/gau, subdomain baru, port; bukan mengulang yang sudah ada.
+5. **Jalankan fase** sesuai kategori (`/hunt-clientside` & `/hunt-serverside`) + Non-Classic Radar (§0F) — per surface, bukan sweep kelas serial.
+6. **Konfirmasi & Repeater**: tiap temuan → validasi ulang di Burp Repeater; ID global `F1..Fn`.
+7. **Loop**: sampai Surface Completion Gate (§0D) lolos. Update `NEXT.md`/`DEADENDS.md`/`RADAR.md`/`surface.txt`/`HUNT_LOG.md` (template di `templates/`) di tiap siklus.
+8. **Triage + chain + re-triage + independent verify**, lalu **laporan agregat**: tabel temuan (fase, severity, endpoint), status per fase (Done/Skip/Blocked/Needs-auth), prioritas perbaikan.
 
 ---
 
 ## §3 — Aturan & Constraints (WAJIB)
 - Hanya dalam scope; luar scope tidak disentuh.
-- No DoS jaringan/volumetrik; **app-layer DoS wajib diuji bounded** (§0J: 1–2 request, timeout pendek, tanpa flooding); no brute-force berlebihan (login) tanpa izin; hormati rate-limit & WAF.
+- No DoS jaringan/volumetrik; app-layer DoS **hanya jika `PROGRAM-RULES.md` mengizinkan**, bounded (§0J: 1–2 request, timeout pendek, tanpa flooding); no brute-force berlebihan (login) tanpa izin; hormati rate-limit & WAF.
 - **Fuzzing & manajemen request wajib ikuti §1B** (minimal fuzzing sembarangan, konfirmasi untuk fuzzing besar, rate rendah + backoff).
 - JANGAN eksekusi aksi merusak (delete/drop massal/shutdown/defacing) — **dilarang mutlak**, tidak pernah diperlukan untuk PoC.
 - Tanpa sesi user → jangan paksa akses area ber-auth; catat `needs-auth`.
@@ -611,3 +627,15 @@ F<n> [medium|high|critical — CVSS 3.1 x.x] <kategori> — <endpoint>
   PoC: <langkah reproduksi>
   Rekomendasi: <perbaikan>
 ```
+
+## §0M — ARTEX methodology bridge (pointer)
+
+`artex-method.md` distills the ARTEX (AGPL) autonomous-pentest
+methodology: dual graph (asset vs exploration), planner→worker→write-back loop,
+evidence manifest with binding roles, autonomy-with-brakes guardrails (scope,
+approval, budgets, per-host noise profile), multi-provider LLM rotation, and the
+bundled skills (`api-recon`, `api-security`, `codeaudit`, `patch-diff`,
+`playwright-cli`, `scopesentry`). Where our local skills overlap, prefer the
+extra **3-gate codeaudit** rule, the **evidence manifest + retester loop**, and
+the **3-step auth-gate SPA recon** pattern as additive rules, without removing
+anything in this contract.

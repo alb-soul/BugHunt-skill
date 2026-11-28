@@ -4,7 +4,7 @@ description: Akun test last-resort via email-bridge. Prasyarat hunt-core §0B-3 
 
 # /account — Akun Test Last Resort (bug hunting)
 
-Ikuti & baca: `../skills/_shared/resources/email-bridge.md`
+Ikuti & baca: `../skills/bughunt-core/resources/email-bridge.md`
 
 Alur lengkap (multi-akun, verifikasi/OTP, session injection, diff IDOR): skill
 `account-provisioning`.

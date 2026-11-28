@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "email-bridge": {
+      "command": "node",
+      "args": ["{{HOME}}/.config/opencode/mcp-email/server.mjs"]
+    },
+    "burp": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "{{HOME}}/mcp-proxy-all.jar",
+        "--sse-url",
+        "http://127.0.0.1:9876"
+      ]
+    },
+    "jsmon": {
+      "type": "http",
+      "url": "https://mcp.jsmon.sh/mcp"
+    }
+  }
+}

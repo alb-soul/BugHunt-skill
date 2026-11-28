@@ -4,7 +4,7 @@ description: Hunting surface bug sisi server: SSRF, unauthorized/unauthenticated
 
 # /hunt-serverside — Hunting Surface Bug Sisi Server
 
-Baca & ikuti: `./bughunting.md` dan `../skills/_shared/resources/hunt-core.md`.
+Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket) dan `../skills/bughunt-core/resources/hunt-core.md`.
 
 $ARGUMENTS
 

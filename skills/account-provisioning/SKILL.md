@@ -24,7 +24,7 @@ apa pun:
 Kalau salah satu belum, **STOP** — kembali ke unauth hunt. Menguji flow
 signup/login sebagai attack surface tetap boleh tanpa membuat akun.
 
-Detail tool & batasan: `../_shared/resources/email-bridge.md`.
+Detail tool & batasan: `../bughunt-core/resources/email-bridge.md`.
 
 ## §1 Pre-flight (3 panggilan, jangan skip)
 
@@ -39,7 +39,7 @@ email_new_address({label, target})             -> hanya kalau belum ada yang coc
 - **Selalu isi `label`** dengan peran: `attacker`, `victim`, `user-a`,
   `user-b`, `admin`, `tester`.
 - **Selalu isi `target`** dengan domain, supaya tidak tertukar antar-program.
-- `email_new_address` boleh berkali-kali (multi-akun).
+- `email_new_address` boleh berkali-kali (multi-akun) **hanya jika `PROGRAM-RULES.md` mengizinkan**; jika tidak, gunakan satu akun.
 
 ## §2 Pilih jalur registrasi (deteksi dulu, jangan asal isi form)
 
@@ -52,7 +52,7 @@ email_new_address({label, target})             -> hanya kalau belum ada yang coc
 | Phone/SMS verification | **blocked** | butuh nomor; catat `needs-manual`, pivot |
 | Invite-only / waitlist | **blocked** | jangan paksa; cari endpoint lain |
 | SSO-only (Google/Okta/Entra) | **blocked** | tidak bisa self-service; pivot |
-| Captcha saat register | `flaresolverr` (lihat `../_shared/resources/flaresolverr.md`) | jangan bypass captcha dengan cara merusak |
+| Captcha saat register | `flaresolverr` (lihat `../bughunt-core/resources/flaresolverr.md`) | jangan bypass captcha dengan cara merusak |
 | Domain email disposable diblokir | ganti backend IMAP | `email-bridge.md` §Setup IMAP |
 
 Deteksi cepat: buka halaman register/login, lihat field + JS bundle
@@ -212,7 +212,7 @@ Jangan mengubah/menghapus data user nyata (read-only untuk data orang lain).
 | Butuh banyak sesi & diff | `scripts/session_probe.py` + `hunt-checklist` M3 |
 | Login/JWT/OAuth rusak | `web2-vuln-classes`, `security-arsenal` |
 | OTP/rate-limit abuse | `web2-vuln-classes`, `credential-attack` |
-| Captcha | `../_shared/resources/flaresolverr.md` |
+| Captcha | `../bughunt-core/resources/flaresolverr.md` |
 | Bukti mau dilaporkan | `evidence-hygiene` → `triage-validation` → `report-writing` |
 | Target SPA/API tersembunyi | `hunt-spa-api`, `hunt-shadow-api` |
 

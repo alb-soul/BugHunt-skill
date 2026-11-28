@@ -69,7 +69,7 @@ trufflehog filesystem . --json --only-verified
 - Semgrep rules: `p/github-actions`, `p/secrets`, `p/ci`.
 - Secret hit = **lead**; validasi aktif dan in-scope.
 - Scanner hit → verifikasi manual workflow + PoC; jangan lapor hit mentah.
-- Detail tool/command: `../_shared/resources/sast.md`.
+- Detail tool/command: `../bughunt-core/resources/sast.md`.
 
 ---
 
@@ -401,4 +401,20 @@ gh secret list --repo owner/repo
 ```
 
 ## FLARESOLVERR NOTE
-Rarely needed here (github.com APIs aren't challenge-gated), but self-hosted GitLab/Gitea/Jenkins in scope sometimes sit behind Cloudflare challenge — same rule: solve via FlareSolverr (`cf_clearance`), don't UA-spoof. Protocol + limits: `../_shared/resources/flaresolverr.md`.
+Rarely needed here (github.com APIs aren't challenge-gated), but self-hosted GitLab/Gitea/Jenkins in scope sometimes sit behind Cloudflare challenge — same rule: solve via FlareSolverr (`cf_clearance`), don't UA-spoof. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.
+
+## N-day patch-diff bridge (ARTEX `skills/patch-diff`, optional)
+
+Use when you have a **vendor fix but no public PoC**: diff before/after builds,
+align symbols, filter function similarity 0.5–0.95, read the **added guard** and
+map it to a bug class (`OOB`, `TOCTOU`, `UAF`, `info-leak`, `int-overflow`,
+`missing-check`). Prove the bug only when the **unpatched build crashes and the
+patched build runs clean** in the same harness.
+
+Warnings worth keeping:
+
+- A patch may **shrink the attack surface** without fixing the root bug — treat
+  it as a lead, not ground truth.
+- Mitigations (*CFG/XFG/_guard_xfg_dispatch_icall_fptr*) are hardening, not a fix.
+- Compiler churn is diff noise; compare same-toolchain builds.
+- PoC execution belongs in an authorized lab VM/container, never in the task runner.

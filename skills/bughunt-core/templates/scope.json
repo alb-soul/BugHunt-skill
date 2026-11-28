@@ -1,0 +1,18 @@
+{
+  "program": "<nama program>",
+  "platform": "hackerone | bugcrowd | intigriti | yeswehack | immunefi | vdp | private",
+  "policy_url": "<URL policy / scope page>",
+  "authorization_note": "<dasar legal: program publik / surat / kontrak / CTF>",
+  "in_scope": [
+    "example.com",
+    "*.example.com"
+  ],
+  "out_of_scope": [
+    "status.example.com",
+    "*.thirdparty.example"
+  ],
+  "notes": [
+    "Isi hanya aset yang benar-benar diizinkan.",
+    "Discovery != authorization: host baru wajib dicek ulang."
+  ]
+}

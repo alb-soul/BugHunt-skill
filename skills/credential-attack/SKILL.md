@@ -398,4 +398,4 @@ For the underlying tools' own docs:
 - `report-writing` — ATO-via-spray report templates (H1/Bugcrowd format)
 
 ## FLARESOLVERR (challenge-gated login)
-If the login endpoint answers every spray attempt with 403 challenge pages instead of auth responses, stop spraying and solve via FlareSolverr first (`cf_clearance` + solution UA) — otherwise you're testing Cloudflare, not credentials, and burning the IP's reputation (OTP/login paths IP-ban fast). Spray through clearance with full §1B rate discipline. Protocol + limits: `../_shared/resources/flaresolverr.md`.
+If the login endpoint answers every spray attempt with 403 challenge pages instead of auth responses, stop spraying and solve via FlareSolverr first (`cf_clearance` + solution UA) — otherwise you're testing Cloudflare, not credentials, and burning the IP's reputation (OTP/login paths IP-ban fast). Spray through clearance with full §1B rate discipline. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.

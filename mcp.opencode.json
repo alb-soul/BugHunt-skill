@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "email-bridge": {
+      "type": "local",
+      "command": ["node", "{{HOME}}/.config/opencode/mcp-email/server.mjs"]
+    },
+    "burp": {
+      "type": "local",
+      "command": [
+        "java",
+        "-jar",
+        "{{HOME}}/mcp-proxy-all.jar",
+        "--sse-url",
+        "http://127.0.0.1:9876"
+      ]
+    },
+    "jsmon": {
+      "type": "remote",
+      "url": "https://mcp.jsmon.sh/mcp"
+    }
+  }
+}

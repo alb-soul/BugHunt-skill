@@ -10,7 +10,7 @@ verifikasi/OTP secara otomatis, supaya alur hunting ter-autentikasi **tidak terj
 
 ## Cara kerja
 
-MCP `email-bridge` (terdaftar di `opencode.jsonc` → `mcp.email-bridge`). Server: `~/.config/opencode/mcp-email/server.mjs`.
+MCP `email-bridge` didaftarkan di config MCP harness (contoh: `mcp.opencode.json`, `mcp.hermes.yaml`). Server: `<config-dir>/mcp-email/server.mjs`.
 
 ### Tools yang tersedia
 | Tool | Fungsi |
@@ -22,14 +22,15 @@ MCP `email-bridge` (terdaftar di `opencode.jsonc` → `mcp.email-bridge`). Serve
 | `email_extract` | Ekstrak link verifikasi + kandidat kode OTP dari text email |
 
 ### Multi-akun (untuk IDOR / Broken Access Control)
-- `email_new_address` **tidak dibatasi** — panggil berkali-kali untuk bikin akun berbeda.
+- `email_new_address` secara teknis bisa dipanggil berkali-kali, **tetapi** hanya
+  gunakan multi-akun jika `PROGRAM-RULES.md` menyatakan akun test/multi-akun
+  diizinkan atau tidak melarang. Banyak program membatasi jumlah akun.
 - **Selalu isi `label`** peran akun: `attacker` / `victim` / `user-a` / `user-b` / `admin`.
-  Contoh: `email_new_address({label:"attacker", target:"mifx.com"})` lalu `{label:"victim"}`.
+  Contoh: `email_new_address({label:"attacker", target:"<target-domain>"})` lalu `{label:"victim"}`.
 - `email_wait(address)` menargetkan **satu** address → tidak tercampur antar-akun.
 - **State persisten** di `mcp-email/state.json` → address + password tersimpan. Server restart pun
   `email_list` masih ada & `email_wait` address lama tetap bisa (auto re-login).
-- Sebelum bikin akun baru, cek `email_list` dulu — reuse kalau akun untuk target itu sudah ada.
-- Pola uji IDOR: akun A (attacker) akses resource milik akun B (victim) → bandingkan respons.
+  Batasi permission file (600) dan jangan commit ke repo.
 
 ### Dua backend
 1. **mailtm (default)** — `https://api.mail.tm`, tanpa kredensial, langsung jalan.

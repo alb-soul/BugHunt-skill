@@ -1,11 +1,9 @@
 ---
 name: hunt-exceptional-conditions
 description: "Hunt mishandling of exceptional conditions — feed an endpoint malformed/unexpected input (wrong type, broken JSON, oversized field, null byte) and make it fail OPEN or leak internals: a verbose stack-trace / framework error page that discloses ORM internals, server file paths, library versions, or a language traceback. Use on any input-accepting endpoint (JSON APIs, forms, query params). Medium-High when the leak exposes internal structure that arms a deeper attack."
-report_count: 0
-sources: hackerone_public
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../_shared/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../_shared/opencode-ops-agents.md` dan `../_shared/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
 
 > **Framework stack-trace regex/table:** `web2-vuln-classes` §21.
 
@@ -67,5 +65,5 @@ finding — that's correct handling. Disclosure of internal structure is.
 
 - Capture the exact leaked artifact (path, ORM class, version, stack frame) —
   that's the evidence. "It returned 500" alone is not disclosure.
-- Note what the leak enables next (e.g. a disclosed SQL error → hunt-sqli; a
-  disclosed absolute path → hunt-lfi).
+- Note what the leak enables next (e.g. a disclosed SQL error → `web2-vuln-classes` §SQLi; a
+  disclosed absolute path → `web2-vuln-classes` §LFI).

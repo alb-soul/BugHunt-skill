@@ -12,7 +12,7 @@ Full asset discovery from nothing to a prioritized URL list ready for hunting.
 ## PHASE 0 OUTPUT (wajib — overlay `principal-engineer`)
 
 Recon bukan hanya daftar URL. Output Phase 0 wajib **`PHASE0-INVENTORY.md`**
-(template `../_shared/templates/PHASE0-INVENTORY.md`):
+(template `../bughunt-core/templates/PHASE0-INVENTORY.md`):
 
 - inventory per kategori: main / api / staging / admin / internal / CDN /
   auth / data-PII / legacy;
@@ -21,7 +21,7 @@ Recon bukan hanya daftar URL. Output Phase 0 wajib **`PHASE0-INVENTORY.md`**
 - peta hierarkis + coverage matrix + residual risk.
 
 Sebelum sweep: baseline random-path per host + route oracle 7 verb
-(`GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`). Detail: `../_shared/resources/principal-engineer.md` §2.
+(`GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`). Detail: `../bughunt-core/resources/principal-engineer.md` §2.
 
 ---
 
@@ -109,8 +109,9 @@ gau $TARGET --subs | anew /tmp/urls.txt
 
 echo "[+] Total URLs: $(wc -l < /tmp/urls.txt)"
 
-# Step 6: Nuclei scan
-nuclei -l /tmp/live.txt -t ~/nuclei-templates/ -severity critical,high,medium -o /tmp/nuclei.txt
+# Step 6 — Nuclei scan (URL bersih, tanpa metadata httpx)
+awk '{print $1}' /tmp/live.txt > /tmp/live-urls.txt
+nuclei -l /tmp/live-urls.txt -severity critical,high,medium -o /tmp/nuclei.txt
 ```
 
 ### Output to Organized Directory
@@ -228,7 +229,7 @@ grep -iE 'secret|token|key|password|api' /tmp/gtm.js
 ### SAST + secret scan (Semgrep/gitleaks/trufflehog)
 
 Setelah JS/source map terkumpul, jalankan SAST dan secret scan **sebelum**
-fuzzing. Detail: `../_shared/resources/sast.md`.
+fuzzing. Detail: `../bughunt-core/resources/sast.md`.
 
 ```bash
 # Semgrep pada JS/source map (batasi ukuran bundle)
@@ -259,7 +260,7 @@ ffuf -u "https://target.com/FUZZ" \
      -w ~/wordlists/common.txt \
      -mc 200,201,204,301,302,307,401,403 \
      -ac \
-     -t 40 \
+     -t 10 \
      -o /tmp/ffuf-dirs.json
 
 # API endpoint discovery
@@ -267,16 +268,19 @@ ffuf -u "https://target.com/api/FUZZ" \
      -w ~/wordlists/api-endpoints.txt \
      -mc 200,201,204,301,302 \
      -ac \
-     -t 20
+     -t 10
 
 # IDOR fuzzing with authenticated request
 # Create req.txt with Authorization: Bearer TOKEN
+# CATATAN §1B: 10.000 ID = fuzzing besar. Minta konfirmasi dulu, mulai dari 100–500
+# ID di sekitar ID yang diketahui, dan pakai rate rendah.
 ffuf -request /tmp/req.txt \
      -request-proto https \
-     -w <(seq 1 10000) \
+     -w <(seq 1 500) \
      -fc 404 \
      -ac \
-     -t 10
+     -rate 20 \
+     -t 5
 ```
 
 ---
@@ -691,4 +695,22 @@ Priority 5: Admin/debug endpoints → auth bypass candidates
 ```
 
 ## FLARESOLVERR (baseline calibration companion)
-Mass 403s from httpx/curl don't mean dead hosts: check for `cf-mitigated: challenge` / `Just a moment...` first. If challenged, solve once via FlareSolverr (`sessions.create` → `request.get` → `cf_clearance` + solution UA) and re-probe before marking anything DEAD — a challenge page is not a tech fingerprint. Never "fix" it with UA rotation. Protocol + limits: `../_shared/resources/flaresolverr.md`.
+Mass 403s from httpx/curl don't mean dead hosts: check for `cf-mitigated: challenge` / `Just a moment...` first. If challenged, solve once via FlareSolverr (`sessions.create` → `request.get` → `cf_clearance` + solution UA) and re-probe before marking anything DEAD — a challenge page is not a tech fingerprint. Never "fix" it with UA rotation. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.
+
+## Dual-graph coverage bridge (ARTEX-inspired, additive)
+
+Keep **"what exists"** separate from **"what was tried"**, then **anchor** both:
+
+- **Asset graph** = our `surface.txt` (hosts, endpoints, params, JS bundles) plus
+  per-unit rows in `PHASE0-INVENTORY.md`. Owed data goes into the file that the
+  hunt owns; raw observations are appended, never overwritten.
+- **Exploration graph** = per-session `NEXT.md` (intents/goals) +
+  `HUNT_LOG.md` (facts) + `RADAR.md`/`DEADENDS.md` dispositions.
+- **Anchors** = the coverage matrix: every intent/probe row in `PROBES.md`
+  names the asset(s) it touched; every asset line shows the intents/probes that
+  touched it. Coverage is then *tested vs untested* per asset, which is what
+  `:/hunt-gate` and the Surface Completion Gate check.
+
+If you sync external recon (ScopeSentry / subfinder / nuclei), merge by the
+**same company scope** so an asset shared across tasks is not duplicated in a
+different namespace.

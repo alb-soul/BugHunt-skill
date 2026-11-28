@@ -1,97 +1,160 @@
 # BugHunt-skill
 
-**Status: STABLE — v1.1.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.2.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-39 skills + shared resources/templates/commands + prompt shortcuts + one enforcement extension. Satu sumber kebenaran, bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, atau harness lain yang mendukung format skill `SKILL.md` (Agent Skills).
+44 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness. Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
-├── AGENTS.md              kontrak global (tanpa path absolut mesin)
-├── VERSION               1.1.1
-├── install.sh            pemasang multi-harness
-├── mcp.example.json      contoh MCP (email-bridge, burp, jsmon) — ganti {{HOME}}
+├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
+├── VERSION               1.2.0
+├── install.sh            pemasang multi-harness (aman, --check, --force)
+├── mcp.example.json      contoh MCP pi (mcpServers)
+├── mcp.opencode.json     contoh MCP OpenCode (mcp + type local/remote)
+├── mcp.claude.json       contoh MCP Claude Code (mcpServers)
+├── mcp.hermes.yaml       snippet mcp_servers untuk ~/.hermes/config.yaml
+├── scripts/
+│   ├── hunt_runner.py    loop otonom: ledger → harness → audit → ulangi
+│   ├── scope_check.py    gate scope deterministik
+│   ├── make_hermes_skills.py  wrapper prompt → skill Hermes
+│   ├── sync_contract.py  sinkron AGENTS.md ↔ bughunt-core/contract.md
+│   └── validate_pack.py  CI statis (frontmatter, link, kontrak, path)
 ├── skills/
-│   ├── <39 skill>/SKILL.md   (+ references/, scripts/ bila ada)
-│   └── _shared/
-│       ├── resources/    hunt-core, principal-engineer, flow-abuse-and-source-first,
-│       │                 mdpsec-field-lessons, field-tips-2026-11, sast,
-│       │                 bughunting-map, email-bridge, flaresolverr, hunt-news,
-│       │                 scripting-conventions
-│       ├── templates/    surface, PROBES, INJECTION-MAP, RECON-NOTES, NEXT, DEADENDS,
-│       │                 RADAR, HUNT_LOG, PHASE0-INVENTORY
-│       ├── commands/     38 command toolkit Agentic-Bug-Hunter (legacy, script-based;
-│       │                 butuh ~/Tools/Agentic-Bug-Hunter)
-│       ├── scripts/      probe_audit.py (pemeriksa ledger OPEN/coverage)
-│       ├── opencode-ops-agents.md
-│       └── THIRD-PARTY-NOTICE.md
+│   ├── bughunt-core/     skill kontrak + resources/ + templates/ + scripts/ + commands/
+│   └── <43 skill>/SKILL.md   (+ references/, scripts/ bila ada)
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
 │                         bughunting, account, mapping, update-bughunting-skills
-└── extensions/hunt-gate.ts   penegak "jangan berhenti sebelum semua probe dijalankan" (pi)
+└── extensions/hunt-gate.ts   penegak "jangan berhenti" (pi)
 ```
 
 ## Kenapa isinya disusun begini
 
-- **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak.
+- **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`AUTH-BLOCKED`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak.
 - **Anti-miss.** Matriks M1–M17 (bypass 401/403 7 kategori, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
+- **Scope-first.** `scope.json` + `scope_check.py` memastikan host hasil ekspansi tidak otomatis dianggap boleh diuji (discovery ≠ authorization).
+- **Policy-first.** `PROGRAM-RULES.md` menentukan boleh/tidaknya automation, DoS, multi-akun, dan WAF/origin bypass.
 - **Anti-overclaim.** 4-rung proof (R1 reach → R2 primitive → R3 impact → **R4 delivery**), So-What test, bucket DIG/CANDIDATE/NA/MERGED, gate rate-limit & SSRF, dedupe/material contribution.
-- **Field-proven 2026-11.** `hunt-ssti` (SSTI recon→RCE) dan `hunt-parser-bypass` (static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot) + `field-tips-2026-11.md` dengan sitasi thread X.
-- **Portabel.** Semua rujukan relatif terhadap direktori skill (`../_shared/...`). Tidak ada path absolut mesin di dalam skill.
+- **Field-proven 2026-11.** `hunt-ssti` (SSTI recon→RCE), `hunt-parser-bypass` (static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot) + `field-tips-2026-11.md`.
+- **Portabel.** Rujukan relatif terhadap skill (`../bughunt-core/...`). Contoh path environment boleh ada di dokumentasi, tetapi logika tidak bergantung pada path mesin.
 
 ## Instalasi
 
 ```bash
 git clone https://github.com/alb-soul/BugHunt-skill.git
 cd BugHunt-skill
-./install.sh pi          # DeepAI Code / pi  (butuh PI_CODING_AGENT_DIR atau ~/.pi/agent)
-./install.sh opencode    # ~/.config/opencode
-./install.sh claude      # ~/.claude  (skills/ + commands/)
+
+./install.sh pi          # DeepAI Code / pi (butuh PI_CODING_AGENT_DIR atau ~/.pi/agent)
+./install.sh opencode    # ~/.config/opencode (commands/ plural)
+./install.sh claude      # ~/.claude (skills/ + commands/)
+./install.sh hermes      # ~/.hermes (skills + generated prompt wrappers)
 ./install.sh /custom/agent/dir
+
+# opsi
+./install.sh opencode --dry-run     # lihat rencana
+./install.sh opencode --force       # timpa HANYA file paket (skill lain aman)
+./install.sh opencode --check       # bandingkan instalasi vs repo
+./install.sh opencode --no-instructions
 ```
 
-`install.sh` menolak menimpa target non-kosong kecuali `--force`. Tambahkan `--dry-run` untuk melihat rencana.
+`--force` membuat backup ke `~/.cache/bughunt/backup-<ts>.tar.gz` dan hanya menghapus
+skill/prompt milik paket — bukan seluruh isi direktori.
+
+### Catatan WSL/Windows
+
+`install.sh` memakai `$HOME` shell yang menjalankannya. Jika OpenCode/Hermes berjalan
+di Windows tetapi shell Anda WSL, arahkan eksplisit:
+
+```bash
+XDG_CONFIG_HOME=/mnt/c/Users/<user>/.config ./install.sh opencode
+HERMES_HOME=/mnt/c/Users/<user>/.hermes ./install.sh hermes
+```
+
+Atau gunakan path target langsung: `./install.sh /mnt/c/Users/<user>/.config/opencode`.
 
 ### Pemetaan per harness
 
 | Harness | skills | prompts/commands | instruksi global | extension |
 |---|---|---|---|---|
 | DeepAI Code / pi | `<agent-dir>/skills/` | `<agent-dir>/prompts/` | `<agent-dir>/AGENTS.md` | `<agent-dir>/extensions/` |
-| OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/command/` | `~/.config/opencode/AGENTS.md` | — |
+| OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/AGENTS.md` | — |
 | Claude Code | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/CLAUDE.md` | — |
+| Hermes Agent | `~/.hermes/skills/` | di-generate sebagai skill wrapper | `<target>/.hermes.md` (via `/hunt-init`) | — |
 | Harness lain | `<skills-dir>/<nama>/SKILL.md` | sesuai mekanisme prompt-nya | sesuai kontrak instruksinya | — |
 
-Untuk harness yang tidak mendukung extension, aturan anti-berhenti tetap jalan lewat `AGENTS.md` + `probe_audit.py` yang dipanggil manual (`/hunt-gate` di pi, atau langsung `python skills/_shared/scripts/probe_audit.py . --coverage`).
+## Hermes Agent
 
-### MCP (opsional)
+Hermes memuat skill **on-demand** dan hanya membaca `AGENTS.md` dari direktori kerja.
+Karena itu, untuk sesi hunt:
 
-`mcp.example.json` adalah contoh untuk pi (`mcp.json` di agent dir) dan klien lain dengan format `mcpServers`. Ganti `{{HOME}}` dan path Burp sesuai mesinmu. `email-bridge` hanya dipakai pada fase akun uji (last resort) setelah gate `UNAUTH_EXHAUSTED`; `flaresolverr` bukan MCP (Docker `:8191`, lihat `skills/_shared/resources/flaresolverr.md`).
+1. Install: `./install.sh hermes` (atau `skills.external_dirs: ["<repo>/skills"]` di `~/.hermes/config.yaml`).
+2. Di direktori target, jalankan `/hunt-init` (wrapper dibuat installer) — ia menulis
+   `.hermes.md` + `AGENTS.md` pointer, `scope.json`, dan `PROGRAM-RULES.md`.
+3. Jalankan `/hunt-full <target>` atau loop deterministik:
+
+```bash
+python3 scripts/hunt_runner.py <dir-target> --harness hermes --max-iter 10
+```
+
+Catatan:
+- `hermes skills install <repo>/skills/<x>` hanya menyalin satu skill; selalu sertakan
+  `bughunt-core` (atau pakai `external_dirs` / `install.sh hermes`) karena skill lain
+  merujuk `../bughunt-core/...`.
+- Pemindai skill Hermes bisa memberi verdict `caution` pada instruksi keamanan
+  ofensif; tinjau sebelum install. Jangan aktifkan `inline_shell`.
+- Blueprint/cron tidak disertakan secara default. Jika menambah, jadikan opt-in.
+
+## MCP (opsional)
+
+Pilih contoh sesuai harness: `mcp.example.json` (pi), `mcp.opencode.json`,
+`mcp.claude.json`, `mcp.hermes.yaml` (tempel ke `config.yaml`). Ganti `{{HOME}}`
+dan path Burp. `email-bridge` hanya dipakai pada fase akun uji (last resort) setelah
+gate `UNAUTH_EXHAUSTED` + `PROGRAM-RULES.md`; `flaresolverr` bukan MCP.
 
 ## Cara pakai
 
-| Mau apa | Perintah (pi) | Di harness lain |
+| Mau apa | Perintah | Di harness lain |
 |---|---|---|
 | pipeline penuh | `/hunt-full <path-recon>` | minta "jalankan hunt-full sesuai `prompts/hunt-full.md`" |
-| scaffold ledger | `/hunt-init <dir>` | idem |
-| lanjut sesi lama | `/hunt-resume <dir>` | idem |
-| verifikasi temuan | `/hunt-verify <path>` | idem |
-| audit baris terbuka | `/hunt-gate` | `python skills/_shared/scripts/probe_audit.py . --coverage` |
+| scaffold ledger + scope | `/hunt-init <dir>` | `python3 skills/bughunt-core/scripts/hunt_init.py <dir> <target>` |
+| lanjut sesi lama | `/hunt-resume <dir>` | baca `NEXT.md` + `PROBES.md` |
+| verifikasi temuan | `/hunt-verify <path>` | rujuk `prompts/hunt-verify.md` |
+| audit baris terbuka | `/hunt-gate` | `python3 skills/bughunt-core/scripts/probe_audit.py . --coverage` |
 | paksa satu skill | `/skill:<nama>` | rujuk `skills/<nama>/SKILL.md` |
+| loop otonom | — | `python3 scripts/hunt_runner.py <dir> --harness <h>` |
 
-Alur ringkas: **recon → access → sweep → closeout (coverage) → critical → triage (So-What + 4-rung) → validate/escalate → independent verify → triage gate → dedupe**.
+Alur ringkas: **scope/policy → recon → baseline → inventory → access mode → hunt per surface → closeout (coverage) → critical → triage (Q1–Q8 + 4-rung) → chain → re-triage → independent verify → report → dedupe**.
 
 ## Update & sinkron
 
 ```bash
 git pull
 ./install.sh pi --force
+
+# cek drift tanpa menulis
+./install.sh opencode --check
+
+# kontrak harus identik dengan salinan skill
+python3 scripts/sync_contract.py --check
 ```
 
-Skill aktif dibaca saat harness start; setelah menyalin ulang, mulai sesi baru (pi: `/reload` di TUI; DeepAI Code: New chat; Claude Code: sesi baru).
+Skill aktif dibaca saat harness start; setelah menyalin ulang, mulai sesi baru
+(pi: `/reload`; OpenCode/Claude/Hermes: sesi baru).
 
 ## Atribusi & lisensi
 
-Sebagian skill diturunkan dari koleksi publik; lihat `skills/_shared/THIRD-PARTY-NOTICE.md` untuk daftar upstream, padanan nama, dan catatan routing. Materi field-proven diringkas di `skills/_shared/resources/mdpsec-field-lessons.md` dengan atribusi ke `github.com/mdpsec/bug-bounty-hunting-prompts` (MIT) dan `blackboxarena.ai`. Tips lapangan 2026-11 diringkas di `skills/_shared/resources/field-tips-2026-11.md` dengan atribusi ke thread X masing-masing penulis (lihat tabel sumber di file).
+Kode (`.py`, `.sh`, `.ts`) = MIT. **Konten skill yang diport dari Claude-BugHunter =
+CC BY 4.0** dengan atribusi di `skills/bughunt-core/THIRD-PARTY-NOTICE.md`; lisensi
+MIT di root tidak menggantikan lisensi konten upstream. Materi field-proven diringkas
+dari `github.com/mdpsec/bug-bounty-hunting-prompts` (MIT) dan `blackboxarena.ai`;
+tips lapangan 2026-11 dari thread X masing-masing penulis (lihat tabel sumber).
+`skills/bughunt-core/resources/artex-method.md` adalah ringkasan metodologi
+(AGPL-3.0 upstream, tanpa kode yang disalin) dan bersifat non-normative.
 
 ## Penggunaan yang sah
 
-Gunakan hanya pada target yang **authorized** dan sesuai scope program bug bounty. Jangan menyerang aset pihak ketiga, jangan melakukan DoS jaringan/volumetrik, jangan mengeksfiltrasi data massal, dan jangan meninggalkan perubahan state pada target. PoC minimal; data pengguna diredaksi.
+Gunakan hanya pada target yang **authorized** dan sesuai scope program. Isi
+`scope.json` dan `PROGRAM-RULES.md` sebelum testing. Jangan menyerang aset pihak
+ketiga, jangan melakukan DoS jaringan/volumetrik, jangan mengeksfiltrasi data
+massal, dan jangan meninggalkan perubahan state pada target. PoC minimal; data
+pengguna diredaksi.

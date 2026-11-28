@@ -348,7 +348,7 @@ GET /../../../../etc/passwd       → 400 (control)
 Verdict: `200 + data` berbeda baseline = HIT; `200` error/login = status-code
 bug; `401→404/405` = peta. Detail: `hunt-parser-bypass` §1–2.
 
-### Path Case & Double-Slash Auth-Bypass (filter vs router disagreement — pola `mdm.zoho.com`)
+### Path Case & Double-Slash Auth-Bypass (filter vs router disagreement — pola vendor MDM)
 
 **Root cause:** auth middleware/IAM filter dan router (atau SPA fallback/rewrite) membaca path
 with normalization/case rules berbeda. Filter menolak `/api/v1/devices` (401) tetapi
@@ -374,7 +374,7 @@ GET /./api/v1/devices          → /./ prefix
 GET /api;/../v1/devices        → semicolon collapse
 ```
 
-**Aturan pembaca (wajib, pola nyata Zoho MDM 2026-11):**
+**Aturan pembaca (wajib, pola nyata vendor MDM 2026-11):**
 
 - `401 → 200 + data server` = **HIT auth bypass**.
 - `401 → 200 shell/error-page/status-code-bug` (mis. MDM: `//admin/` = 200 3509B halaman
@@ -918,7 +918,7 @@ Test-order baku (≈1 menit/endpoint, bounded): baseline kontrol → `?/x=.js` s
 | F5 BIG-IP | Double-slash path `//admin` | Path normalisation difference |
 | ModSecurity | Encoding stacking (URL + HTML + unicode) | OWASP CRS misses 3+ layer transforms |
 | Akamai | `Pragma: akamai-x-cache-on` debug headers | Forces cache MISS, exposes uncached path |
-| F5 LTM/ASM | **Oversize-param sig-scan skip** — pad nilai param ≥ ~5 KB sebelum payload (`?next=AAAA…(6000)"><svg onload=top.alert(1)>`) | ASM hanya memindai byte awal; pola yang 403 di URL pendek terekko utuh setelah pad. Kalibrasi: pad 4000 masih blok, 5000–6000 lolos (kasus nyata 2026-11-05, BPS Sultan kalsel) |
+| F5 LTM/ASM | **Oversize-param sig-scan skip** — pad nilai param ≥ ~5 KB sebelum payload (`?next=AAAA…(6000)"><svg onload=top.alert(1)>`) | ASM hanya memindai byte awal; pola yang 403 di URL pendek terekko utuh setelah pad. Kalibrasi: pad 4000 masih blok, 5000–6000 lolos (kasus nyata 2026-11) |
 | F5 LTM/ASM | **De-fang event-handler regex dengan prefix objek** — `top.alert(1)`, `top.confirm(1)`, `window.alert` | Sig serupa `=alert(`/`onload=alert` tidak tangkap saat ada objek-prefix; `top.` tetap window-scope di browser paling biasa, jadi eksekusi tetap jalan |
 | F5 LTM/ASM | Deteksi khusus: **drop koneksi (hang/RST)** untuk sig tertentu (`alert(` polos) vs 403 block-page | Pakai sebagai peta dua-level: sig `alert(` = drop, sig `on\w+\s*=` = 403. Catat di DEADENDS karena menghemat 25s timeout per percobaan |
 
@@ -1989,4 +1989,4 @@ curl -sk -D - -o /dev/null "https://target.com/%24%7B%28%23a%3D%40org.apache.com
 > **Chain note:** these often escalate — Spring heapdump -> AWS keys -> see SSRF class / cloud-metadata pivot; Tomcat/Confluence/OFBiz shell -> internal network -> SSRF and IDOR on adjacent services. Pull the secret or land the shell first, then map what it unlocks before writing the report.
 
 ## FLARESOLVERR (identify the blocker correctly)
-`403 Just a moment... / cf-mitigated` is a **challenge**, not a WAF block — payload encoding won't help; solve via FlareSolverr (`cf_clearance`) and re-fire the payload. Reserve WAF-encoder tricks for true rule-hits (e.g. CF "Attention Required" on SQLi/XSS patterns with a valid clearance). Protocol + limits: `../_shared/resources/flaresolverr.md`.
+`403 Just a moment... / cf-mitigated` is a **challenge**, not a WAF block — payload encoding won't help; solve via FlareSolverr (`cf_clearance`) and re-fire the payload. Reserve WAF-encoder tricks for true rule-hits (e.g. CF "Attention Required" on SQLi/XSS patterns with a valid clearance). Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.

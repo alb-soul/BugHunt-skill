@@ -1,9 +1,15 @@
-<!-- BugHunt-skill v1.1.1 — kontrak portabel.
+<!-- BugHunt-skill v1.2.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
-     dan bundle bersama (<skills-dir>/_shared/...). Tidak ada path absolut mesin.
+     dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
+     pada path absolut mesin; contoh path memakai placeholder.
      Shell: sesuaikan dengan harness (bash/Git Bash/PowerShell); tool recon lewat WSL
      dijalankan `wsl -d Arch -- <tool> [args]`. MCP opsional: lihat mcp.example.json. -->
 # Kontrak Bug Hunting Otonom (GLOBAL — berlaku di semua project/sesi)
+
+> **Aktivasi.** Kontrak ini hanya aktif saat (a) sesi berada di direktori target
+> hunt yang punya `scope.json`/`NEXT.md`, atau (b) user memanggil `/hunt-full`,
+> `/hunt-init`, atau meminta hunt. Di luar itu, kembali ke perilaku asisten normal
+> (jangan memaksa setiap respons berakhir dengan probe).
 
 > File ini **canonical** dan dimuat otomatis di setiap sesi agent, di
 > mana pun CWD-nya. Kalau ada `AGENTS.md` di project (mis. workspace
@@ -11,19 +17,19 @@
 > WAJIB menunjuk balik ke file ini — jangan duplikasi kontraknya, biar tidak
 > drift.
 
-Detail lengkap & normative: `skills/_shared/resources/hunt-core.md`
-(§0A–§0I, §1A–§1C, §2–§4). Baca penuh sebelum aksi pertama setiap hunt.
+Detail lengkap & normative: `skills/bughunt-core/resources/hunt-core.md`
+(§0A–§0M, §1–§1D, §2–§4). Baca penuh sebelum aksi pertama setiap hunt.
 
 ## Principal Engineer Overlay (WAJIB — global)
 
 Prompt "Principal Security Engineer + Elite Bug Hunter + Tech Lead" diadopsi
 sebagai overlay global, **bukan pengganti** kontrak. Canonical:
-`skills/_shared/resources/principal-engineer.md`
-(relatif config: `skills/_shared/resources/principal-engineer.md`).
+`skills/bughunt-core/resources/principal-engineer.md`
+(relatif config: `skills/bughunt-core/resources/principal-engineer.md`).
 
 Non-negotiables yang berlaku di setiap hunt:
 1. **Phase 0 ingest & map wajib** → output `PHASE0-INVENTORY.md`
-   (template `skills/_shared/templates/PHASE0-INVENTORY.md`): inventory, tech, prioritas
+   (template `skills/bughunt-core/templates/PHASE0-INVENTORY.md`): inventory, tech, prioritas
    High/Medium/Low, peta hierarkis.
 2. **401/403/access-denied gate wajib**: setiap 401/403/404 mencurigakan
    melewati 7 kategori bypass (path/encoding, method, header, parameter,
@@ -41,25 +47,27 @@ Non-negotiables yang berlaku di setiap hunt:
    low-priority; semua dicek sampai selesai.
 8. **Flow abuse inline (bukan fase)**: endpoint ber-state → batch yang sama
    dapat BTF (minimal **BTF-6/7/12** + 1 negative space). Overlay:
-   `skills/_shared/resources/flow-abuse-and-source-first.md`, checklist M16. Dilarang
+   `skills/bughunt-core/resources/flow-abuse-and-source-first.md`, checklist M16. Dilarang
    "ikuti alur UI dulu, BTF nanti".
 
 ## Stack global
 
-**DeepAI Code (tambahan lokal):** `skills/_shared/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/_shared/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/_shared/scripts/probe_audit.py` (pemeriksa deterministik).
+**DeepAI Code (tambahan lokal):** `skills/bughunt-core/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/bughunt-core/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/bughunt-core/scripts/probe_audit.py` (pemeriksa deterministik).
 
-- 39 skill (detail + routing: `skills/_shared/resources/bughunting-map.md`; atribusi:
-  `skills/_shared/THIRD-PARTY-NOTICE.md`):
-  - inti/metode: `bug-bounty`, `bb-methodology`, `hunt-checklist` (matriks probe
+- 44 skill (detail + routing: `skills/bughunt-core/resources/bughunting-map.md`; atribusi:
+  `skills/bughunt-core/THIRD-PARTY-NOTICE.md`):
+  - inti/metode: `bughunt-core` (kontrak + resource), `bug-bounty`, `bb-methodology`, `hunt-checklist` (matriks probe
     anti-miss M1-M17 per endpoint/host/fitur, HowToHunt; dimuat tiap mulai hunt +
     sebelum klaim exhausted), `input-validation`, `triage-validation`,
     `report-writing`, `evidence-hygiene`, `security-arsenal`
   - recon & surface: `web2-recon`, `hunt-source-leak`, `hunt-spa-api`,
     `hunt-shadow-api`
-  - kelas web: `web2-vuln-classes`, `hunt-session`, `hunt-dom`,
+  - kelas web: `web2-vuln-classes`, `hunt-idor-bac`, `hunt-ssrf`,
+    `hunt-business-logic`, `hunt-oauth-oidc`, `hunt-session`, `hunt-dom`,
     `hunt-host-header`, `hunt-websocket`, `hunt-exceptional-conditions`,
     `hunt-ssti` (recon→RCE), `hunt-parser-bypass` (path/encoding/normalization
-    differential + WAF/OTP bypass)
+    differential + WAF/OTP bypass), `hunt-antibot` (bot-management non-CF +
+    CAPTCHA/TLS fingerprint)
   - framework: `hunt-nextjs`, `hunt-nodejs`, `hunt-springboot`,
     `hunt-laravel`, `hunt-aspnet`
   - API/LLM: `graphql-audit`, `argus`
@@ -75,7 +83,7 @@ Non-negotiables yang berlaku di setiap hunt:
   `report-writer`, `token-auditor`, `validator`, `web3-auditor` (+ `explore`, `general`)
 - 11 shortcut prompt alur Indonesia (`prompts/` — canonical, termasuk `bughunting`;
   `/hunt-full` ≡ `/hunt-all auto`) + 38 command toolkit Agentic-Bug-Hunter
-  (`skills/_shared/commands/`, legacy script-based, CWD = `~/Tools/Agentic-Bug-Hunter`)
+  (`skills/bughunt-core/commands/`, legacy script-based, CWD = `~/Tools/Agentic-Bug-Hunter`)
 - resources: `hunt-core.md` (normative) · `principal-engineer.md` (overlay
   Phase 0–5, gate 401/403, coverage + residual risk) · `flow-abuse-and-source-first.md`
   (BTF-12 / INJECTION-MAP / negative space — inline) · `sast.md` (Semgrep/
@@ -88,7 +96,11 @@ Non-negotiables yang berlaku di setiap hunt:
 - templates: `surface.txt` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` ·
   `HUNT_LOG.md` · `PROBES.md` (matriks probe per unit surface) ·
   `PHASE0-INVENTORY.md` (living inventory + prioritization + coverage + residual) ·
-  `INJECTION-MAP.md` (alias SOURCE-MAP; ditumbuhkan saat sink ketemu)
+  `INJECTION-MAP.md` (alias SOURCE-MAP; ditumbuhkan saat sink ketemu) ·
+  `scope.json` (allow/deny deterministik) · `PROGRAM-RULES.md` (automation/DoS/
+  multi-account/WAF per policy)
+- runner lintas-harness: `scripts/hunt_runner.py` (ledger-driven loop) ·
+  `scripts/scope_check.py` · `skills/bughunt-core/scripts/hunt_init.py` · `scripts/sync_contract.py`
 
 **Entry point hunting = `/hunt-full <target>` (= `/hunt-all auto`).**
 
@@ -103,12 +115,18 @@ Severity: medium/high/critical; skip low kecuali berimpact nyata atau bisa dicha
 ```
 
 Yang terjadi otomatis tanpa perlu menyebut nama skill: baca hunt-core + overlay
-`principal-engineer` → **Phase 0 inventory (`PHASE0-INVENTORY.md`)** →
-klasifikasi ACCESS MODE (§0B-2) → baseline calibration (§0F-G) → ingest base
-recon + delta (§0E) → routing skill/agent per fase (§0G) → **UNAUTH_EXHAUSTED gate (§0B-3) baru akun** (§1C), dengan hunt aktif clientside+serverside+input-validation+bizlogic selama fase anonim
-→ write-guard + penanda `poc-` (§0H) → filter severity + skip-list (§0H) →
-**BTF inline** pada tiap endpoint ber-state (hunt-core §0L, checklist M16) →
+`principal-engineer` → **ingest base recon + delta (§0E)** → **scope check
+(`scope.json`)** → baseline calibration (§0F-G) → **Phase 0 inventory
+(`PHASE0-INVENTORY.md`)** → klasifikasi ACCESS MODE (§0B-2) → routing
+skill/agent per fase (§0G) → **UNAUTH_EXHAUSTED gate (§0B-3) baru akun** (§1C),
+dengan hunt aktif clientside+serverside+input-validation+bizlogic selama fase
+anonim → write-guard + penanda `poc-` (§0H) → filter severity + skip-list (§0H)
+→ **BTF inline** pada tiap endpoint ber-state (hunt-core §0L, checklist M16) →
 loop sampai Surface Completion Gate (§0D) → laporan agregat.
+
+**Scope gate (wajib):** setiap host/endpoint baru dari ekspansi §0E-2 harus
+lolos `python3 skills/bughunt-core/scripts/scope_check.py <dir-target> <host>`
+sebelum baseline/probe. Discovery bukan authorization.
 
 **Hemat konteks:** jangan dump `bug-bounty` / `web2-vuln-classes` / `security-arsenal`
 penuh di awal. Kontrak = file ini + `hunt-core` (+ PE overlay). Skill besar
@@ -128,7 +146,7 @@ Variasi yang didukung:
 - `... lanjut dari <path>` → lanjut sesi lama dari file state (NEXT/RADAR/DEADENDS)
 
 Update knowledge (HowToHunt/nuclei-templates/teknik terbaru) → ketik
-`/update-bughunting-skills` (hasil ke `skills/_shared/resources/hunt-news.md`).
+`/update-bughunting-skills` (hasil ke `skills/bughunt-core/resources/hunt-news.md`).
 
 ## Tool bridge
 
@@ -150,7 +168,7 @@ Dari shell Windows: `wsl -d Arch -- <tool> [args]`. Jangan install versi Windows
   **pakai sendiri tanpa diminta** saat probe mentok 403 `cf-mitigated` /
   `Just a moment...`). Gonta-ganti UA tidak menembus managed challenge.
   Detail + batasan (clearance IP-bound, tanpa `x-aws-waf-token`, cooldown OTP):
-  `skills/_shared/resources/flaresolverr.md` (tertanam juga di semua skill).
+  `skills/bughunt-core/resources/flaresolverr.md` (tertanam juga di semua skill).
 
 ## Aturan
 
@@ -172,8 +190,9 @@ bertanya. Auto-hunt tidak berhenti karena "sudah banyak probe".
 
 **3. Tanya HANYA untuk:** kredensial/akun khusus (peran admin/internal), scope
 ambigu, aksi destruktif, fuzzing besar (wordlist ratusan/ribuan). Akun test
-self-service → **hanya setelah gate `UNAUTH_EXHAUSTED` (§0B-3) lulus**; baru
-buat sendiri via `email-bridge`. Registrasi dini = pelanggaran flow.
+self-service → **hanya setelah gate `UNAUTH_EXHAUSTED` (§0B-3) lulus dan
+`PROGRAM-RULES.md` mengizinkan**; baru buat sendiri via `email-bridge`.
+Registrasi dini = pelanggaran flow.
 
 **4. Base recon dari user = titik mulai.** Jika user diberi direktori recon,
 INGESTI dulu, bangun `surface.txt`, lalu eksplor aktif (§0E). JANGAN recon ulang
@@ -185,12 +204,12 @@ wajib ikut memanen: host/subdomain, endpoint, parameter, API key, path dari
 response/header/JS/source-map/error/robots/OAuth. Item baru masuk `surface.txt`
 + provenance, dapat baseline, dapat minimal 1 vuln class, dan masuk antrean hunt
 dalam siklus yang sama. Loop berhenti hanya bila **2 round berturut-turut nol
-item baru**. Contoh yang wajib dibaca: `PATCH /v1/users/{id}` pada Wolt tidak
-pernah muncul di recon awal — ia ketemu dari JS bundle + route-oracle sweep
+item baru**. Contoh yang wajib dibaca: `PATCH /v1/users/{id}` pada sebuah target
+tidak pernah muncul di recon awal — ia ketemu dari JS bundle + route-oracle sweep
 ketika sedang hunting. Jangan ulang kesalahan itu.
 
 **5. File state wajib** di direktori target (template di
-`skills/_shared/templates/`): `NEXT.md` · `DEADENDS.md` · `RADAR.md` ·
+`skills/bughunt-core/templates/`): `NEXT.md` · `DEADENDS.md` · `RADAR.md` ·
 `surface.txt` · `HUNT_LOG.md`. Update tiap 5 siklus; sesi baru harus bisa lanjut
 hanya dengan membaca file ini.
 
@@ -224,7 +243,8 @@ consumer yang mempercayainya → jadi chain.
 **12. Surface Completion Gate** — hanya boleh klaim "exhausted" jika semua:
 >=1 vuln class per host · 0 param ID belum dites · 0 JS belum di-analyze ·
 0 subdomain baru belum dicek · Radar **A–G** applicable terisi HIT/DEAD/N-A ·
-DEADENDS.md >=20 baris berbukti. Jika belum → LANJUT.
+semua hipotesis Tier-1 punya status + bukti (bukan target jumlah baris) ·
+0 host tanpa status scope. Jika belum → LANJUT.
 
 **13. Non-Classic Radar (§0F) wajib per surface** — jangan hanya main scanner.
 Radar A cache · B misconfig · C unauth/PII · D client-side · E server-side
@@ -238,7 +258,7 @@ coercion, numeric edge, boundary, size, struktur, array width, encoding,
 whitespace/case, duplicate, nama field, Content-Type. Untuk ID: format confusion
 (leading zero, scientific notation, desimal, bool, `[]`, `{"$ne":null}`, tenant
 lain, identifier berbeda). Untuk JSON body: mass assignment 20–40 field. Dilarang
-berhenti di "ganti 1 jadi 2". ReDoS/depth probing WAJIB bounded (1–2 request). **App-layer DoS (ReDoS, array/pagination tanpa batas, depth, type confusion, decompression, queue/lock) WAJIB diuji bounded; network/volumetric flooding OOS — hunt-core §0J, hunt-checklist M14.**
+berhenti di "ganti 1 jadi 2". ReDoS/depth probing WAJIB bounded (1–2 request) **dan hanya jika `PROGRAM-RULES.md` mengizinkan**. **App-layer DoS (ReDoS, array/pagination tanpa batas, depth, type confusion, decompression, queue/lock) hanya diuji bounded bila policy mengizinkan; network/volumetric flooding OOS — hunt-core §0J, hunt-checklist M14.**
 
 **14c. Source/SAST = langkah wajib bila source/JS/APK/CI-CD tersedia.** Jalankan Semgrep + gitleaks + trufflehog (resource `sast.md`, hunt-core §0K, hunt-checklist M15) sebelum fuzzing. Scanner hit = lead, wajib sink→source→endpoint→PoC; tanpa PoC masuk `DEADENDS.md` sebagai "scanner lead, unproven". Joern/CodeQL opsional untuk dataflow dalam atau public repo dengan build.
 
@@ -248,13 +268,19 @@ fungsi utama + mutasi BTF. Minimum universal: **BTF-6** forged state, **BTF-7**
 state akun lain, **BTF-12** tanpa auth, + 1 probe negative space. Counter
 `BTF x/12` di `PROBES.md`. Sink di kode/JS → 1 baris `INJECTION-MAP.md` dan
 probe jika sanitizer `TIDAK`/`TAK-YAKIN`. Overlay:
-`skills/_shared/resources/flow-abuse-and-source-first.md`, checklist M16, hunt-core §0L.
+`skills/bughunt-core/resources/flow-abuse-and-source-first.md`, checklist M16, hunt-core §0L.
 Dilarang "sudah dicoba di UI" sebagai bukti.
 
 **15. Routing skill/agent otomatis (§0G).** Muat skill sebelum fase terkait.
-Urutan sebelum lapor: `triage-validation` → (`chain-builder`) → `report-writing`.
+Urutan sebelum lapor: `triage-validation` → (`chain-builder`) → **re-triage** →
+**independent verify** (`/hunt-verify`) → `report-writing`.
 
 **16. Severity & write-guard (§0H).** Target medium/high/critical. Write HANYA
 pada akun test sendiri; data user lain read-only. Setiap write diberi penanda
 `poc-security-<konteks>_<timestamp>`, termasuk nama file upload dan file bukti
 lokal.
+
+**17. Scope & policy gate (WAJIB).** Sebelum probe host/endpoint baru:
+`python3 skills/bughunt-core/scripts/scope_check.py <dir-target> <host>`.
+Sebelum aksi berisiko (DoS, multi-akun, WAF/origin bypass, automation):
+baca `PROGRAM-RULES.md`. Jika policy tidak menyebut → anggap tidak diizinkan.

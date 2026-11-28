@@ -3,10 +3,11 @@
 Salin satu seksi di bawah ini ke `PROBES.md` di direktori target **per unit
 surface** (satu endpoint / satu host / satu fitur). Isi baris dari matriks
 §2 `hunt-checklist` (M1–M17) yang applicable. Unit dinyatakan exhausted hanya
-bila semua baris berstatus HIT/DEAD/N-A.
+bila semua baris applicable berstatus HIT/DEAD/N-A; baris `AUTH-BLOCKED` tetap
+terbuka sampai sesi tersedia.
 
 ## <unit surface> — <tanggal>
-ACCESS_MODE: <RICH|PARTIAL|UNAUTH> | baseline: random-path = <kode/isi ringkas>
+ACCESS_MODE: <RICH|PARTIAL|UNAUTH> | scope: <in-scope|out-of-scope> | baseline: random-path = <kode/isi ringkas>
 
 - [IDOR-1] ganti ID→akun lain | DEAD (403 konsisten, bukti: req-001.log) | YYYY-MM-DD
 - [XSS-2] stored di nama | HIT (PoC: poc-xss-nama_<ts>.png) → triage | YYYY-MM-DD
@@ -20,11 +21,12 @@ ACCESS_MODE: <RICH|PARTIAL|UNAUTH> | baseline: random-path = <kode/isi ringkas>
 - [SATELIT-IV] sumbu input-validation (type/coercion) pada input utama | HIT/DEAD/N-A | YYYY-MM-DD
 - [SATELIT-URL] quick SSRF+redirect (bila ada param URL) | HIT/DEAD/N-A | YYYY-MM-DD
 - [ERROR-FF] force error + feature/flag/beta/debug/experimental per app | HIT/DEAD/N-A + bukti | YYYY-MM-DD
-- [BYPASS-401/403] 7 kategori (path/encoding, method, header, parameter, protocol, auth context, tech/WAF) | BYPASSED/FAILED/NOT TESTED + bukti | YYYY-MM-DD
+- [BYPASS-401/403] 7 kategori (path/encoding, method, header, parameter, protocol, auth context, tech/WAF) | BYPASSED/FAILED/AUTH-BLOCKED/NOT TESTED + bukti | YYYY-MM-DD
 - [BTF x/12] flow <nama>: BTF-6 forged-state · BTF-7 cross-account · BTF-12 unauth + 1 negative space | HIT/DEAD/N-A + bukti | YYYY-MM-DD
 
 Kode status: **HIT** (terbukti + PoC) · **DEAD** (terbukti negatif + bukti) ·
-**N-A** (tidak applicable + alasan 1 baris) · **OPEN** (belum dites).
+**N-A** (tidak applicable + alasan 1 baris) · **AUTH-BLOCKED** (butuh sesi;
+tidak dihitung closed) · **OPEN** (belum dites).
 Dilarang: PARTIAL tanpa tanggal follow-up; HIT tanpa file bukti.
 Baris `SATELIT` wajib saat mode `fokus <kelas>` (hunt-core §0G, AGENTS.md).
 
@@ -32,7 +34,7 @@ Baris `SATELIT` wajib saat mode `fokus <kelas>` (hunt-core §0G, AGENTS.md).
 
 | Asset/Endpoint | ✅ Fully | 🔄 Partial | Bypass 401/403 (result) | ⏳ Needs deeper | ⚠️ Residual risk |
 |---|---|---|---|---|---|
-| <host/path> | <kelas tuntas> | <kelas berjalan> | BYPASSED / FAILED / NOT TESTED | <kelas belum> | <alasan + next probe> |
+| <host/path> | <kelas tuntas> | <kelas berjalan> | BYPASSED / FAILED / AUTH-BLOCKED / NOT TESTED | <kelas belum> | <alasan + next probe> |
 
 Status hidup: ✅ Fully covered · 🔄 In progress · ⏳ Pending · 🔥 High priority ·
 ⚠️ Residual risk. Update minimal tiap 5 siklus (hunt-core §0D/§0I-6).

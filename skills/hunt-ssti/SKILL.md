@@ -168,4 +168,4 @@ Teknik lain:
 
 - Mehul Panchal (@CyberMehul), “Bug Bounty SSTI from Recon to RCE”, X,
   2026-11-20 — <https://x.com/CyberMehul/status/2123749699052327394>
-- Ringkasan lengkap + gambar: `../_shared/resources/field-tips-2026-11.md`
+- Ringkasan lengkap + gambar: `../bughunt-core/resources/field-tips-2026-11.md`

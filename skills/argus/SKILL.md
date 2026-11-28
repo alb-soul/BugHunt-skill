@@ -42,7 +42,7 @@ Sends crafted `Origin` headers, classifies `Access-Control-Allow-Origin` /
 - **CRITICAL** — reflects attacker origin **with** `ACAC: true` → cookie-auth'd cross-origin read (account-data exfil).
 - **HIGH** — `null` origin trusted with credentials.
 - **MEDIUM** — reflects without creds (exploitable when auth = non-cookie token), or trusts http downgrade.
-- Probes suffix/prefix regex bypass (`target.com.evil`, `notarget.com`) and subdomain trust (chains with [takeover](../_shared/commands/takeover.md)).
+- Probes suffix/prefix regex bypass (`target.com.evil`, `notarget.com`) and subdomain trust (chains with [takeover](../bughunt-core/commands/takeover.md)).
 
 **Always pass `--cookie` with a live session** — the credentialed path is the win.
 
@@ -140,11 +140,11 @@ and uses a **canary token** (`RT_PWNED_xxxx`) for reliable hit detection.
 ## CHAINS
 
 - CORS credentialed read → harvest CSRF token / PII / API key → ATO.
-- Subdomain-trust CORS + [subdomain takeover](../_shared/commands/takeover.md) = clean credentialed-read exploit.
+- Subdomain-trust CORS + [subdomain takeover](../bughunt-core/commands/takeover.md) = clean credentialed-read exploit.
 - JWT forge (`--alg-none`/`--confuse` + `--set role=admin`) → privesc → IDOR sweep.
 - Blind SSRF (confirmed via `/oob`) → cloud metadata → credential theft.
 - LLM indirect injection → chatbot IDOR / exfil channel / generated-file XSS (JSON/URL → PPT/HTML, ASI09).
 - Challenge-blocked API → FlareSolverr clearance → resend scanner traffic.
 
 ## FLARESOLVERR (Cloudflare Challenge)
-When `/cors`, `/crlf`, `/nosqli` or `/oob` payloads all return 403 (`cf-mitigated: challenge`, `Just a moment...`) instead of app responses, the scanner isn't blocked by the app — it's blocked by the edge. Solve via FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA for all scanner traffic. UA spoofing alone never clears a managed challenge. Limits (clearance is IP-bound, no `x-aws-waf-token`, OTP-path cooldown): `../_shared/resources/flaresolverr.md`.
+When `/cors`, `/crlf`, `/nosqli` or `/oob` payloads all return 403 (`cf-mitigated: challenge`, `Just a moment...`) instead of app responses, the scanner isn't blocked by the app — it's blocked by the edge. Solve via FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA for all scanner traffic. UA spoofing alone never clears a managed challenge. Limits (clearance is IP-bound, no `x-aws-waf-token`, OTP-path cooldown): `../bughunt-core/resources/flaresolverr.md`.

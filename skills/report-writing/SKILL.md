@@ -31,14 +31,14 @@ Dua artefak berbeda, jangan dicampur:
 
 - **Living report (internal, per target):** `PHASE0-INVENTORY.md` + `PROBES.md`
   — coverage matrix (✅/🔄/⏳/🔥/⚠️), residual risk, chain notes, surface baru.
-  Diatur oleh overlay `../_shared/resources/principal-engineer.md` Phase 5.
+  Diatur oleh overlay `../bughunt-core/resources/principal-engineer.md` Phase 5.
 - **Submitted report:** template platform (H1/Bugcrowd/Intigriti/Immunefi) saja.
   Jangan tempel coverage matrix internal kecuali benar-benar membantu triager
   memahami scope. Fokus: impact terbukti + langkah reproduksi.
 
 ## DEDUPE & MATERIAL CONTRIBUTION (WAJIB sebelum submit)
 
-> Sumber: `../_shared/resources/mdpsec-field-lessons.md` §6 (field practice mdp_sec).
+> Sumber: `../bughunt-core/resources/mdpsec-field-lessons.md` §6 (field practice mdp_sec).
 
 1. **Cek dulu, tulis kemudian.** Sebelum membuat laporan baru, cari di seluruh
 disposisi — termasuk yang sudah `NA-DISPROVED/` — apakah root cause + operasi
@@ -418,7 +418,7 @@ Email ini ditulis dan dikirim lewat Gmail, dan Gmail TIDAK mem-parse Markdown. J
 ```markdown
 Selamat pagi, Bapak/Ibu/Tim CSIRT <Instansi>
 
-Saya Imamuddin Al Mustaqim, seorang bug hunter dan web security researcher. Melalui email ini saya melaporkan terkait kerentanan yang saya temukan pada asset <host_instansi>, yakni detail sebagai berikut :
+Saya {{REPORTER_NAME}}, seorang bug hunter dan web security researcher. Melalui email ini saya melaporkan terkait kerentanan yang saya temukan pada asset <host_instansi>, yakni detail sebagai berikut :
 
 ## Summary
 <1-2 kalimat: apa kerentanannya, di mana, dan dampaknya membuat apa>
@@ -450,7 +450,7 @@ Hasil: <status code + bukti bedanya dari kontrol>
 Adapun lampiran bukti terkait foto/video saya sertakan di bawah.
 
 Hormat saya,
-Imamuddin Al Mustaqim
+{{REPORTER_NAME}}
 ```
 
 ### Checklist khusus CSIRT gov
@@ -462,7 +462,7 @@ Imamuddin Al Mustaqim
 [ ] Dampak: klaim yang terbukti    [ ] Bagian "TIDAK diuji" eksplisit utk yang ROE
 [ ] Rekomendasi sederhana           [ ] Note lampiran + tanda tangan
 [ ] Format Gmail: 0 backtick / ``` ``` ``` / tabel | / ** - PoC curl, penomoran "1. 2.", heading ## saja
-[ ] Nama pelapor: Imamuddin Al Mustaqim (double d)
+[ ] Nama pelapor: {{REPORTER_NAME}} (isi sendiri; jangan hardcode di skill)
 ```
 
 ---
@@ -474,25 +474,35 @@ Imamuddin Al Mustaqim
 CVSS = f(AV, AC, PR, UI, S, C, I, A)
 ```
 
-### Metric Quick Picks
+### Metric Values (koefisien, BUKAN bobot yang dijumlahkan)
 
-| Metric | Value | Weight | When |
-|---|---|---|---|
-| **Attack Vector (AV)** | Network | +0.85 | Via internet |
-| | Local | +0.55 | Local access needed |
-| **Attack Complexity (AC)** | Low | +0.77 | Repeatable |
-| | High | +0.44 | Race/timing needed |
-| **Privileges Required (PR)** | None | +0.85 | No login |
-| | Low | +0.62 | Regular user account |
-| | High | +0.27 | Admin account |
-| **User Interaction (UI)** | None | +0.85 | No victim action |
-| | Required | +0.62 | Victim must click |
-| **Scope (S)** | Changed | higher | Affects browser/OS/other |
-| | Unchanged | lower | Stays in app |
-| **Confidentiality (C)** | High | +0.56 | All data exposed |
-| | Low | +0.22 | Limited data |
-| **Integrity (I)** | High | +0.56 | Can modify any data |
-| **Availability (A)** | High | +0.56 | Crashes service |
+Nilai di bawah adalah koefisien internal rumus CVSS 3.1. Skor akhir dihitung
+dengan rumus, bukan dengan menjumlahkan angka-angka ini.
+
+| Metric | Value | Koefisien |
+|---|---|---|
+| **AV** | Network / Adjacent / Local / Physical | 0.85 / 0.62 / 0.55 / 0.20 |
+| **AC** | Low / High | 0.77 / 0.44 |
+| **PR (S:U)** | None / Low / High | 0.85 / 0.62 / 0.27 |
+| **PR (S:C)** | None / Low / High | 0.85 / 0.68 / 0.50 |
+| **UI** | None / Required | 0.85 / 0.62 |
+| **C / I / A** | High / Low / None | 0.56 / 0.22 / 0.00 |
+
+### Formula (CVSS 3.1)
+
+```
+ISS = 1 - (1-C)(1-I)(1-A)
+Exploitability = 8.22 × AV × AC × PR × UI
+
+S:U → Impact = 6.42 × ISS
+      Base = Roundup(min(ISS + Impact, 10))
+
+S:C → Impact = 7.52 × (ISS - 0.029) - 3.25 × (ISS - 0.02)^15
+      Base = Roundup(min(1.08 × (Impact + Exploitability), 10))
+```
+
+Gunakan kalkulator resmi (FIRST/NVD) untuk skor final; tulis vector string
+lengkap di laporan agar bisa diverifikasi.
 
 ### Typical Scores by Bug Class
 
@@ -590,7 +600,9 @@ Each YES raises severity:
 
 ## CVSS 4.0 QUICK REFERENCE (newer programs)
 
-CVSS 4.0 replaced CVSS 3.1 in November 2023. Some newer programs require it.
+CVSS v4.0 dirilis November 2023. v3.1 tetap valid dan masih diminta banyak
+program; gunakan versi yang diminta program (jangan menganggap 4.0 menggantikan
+3.1 secara universal).
 
 ### Key Differences from CVSS 3.1
 
@@ -714,4 +726,21 @@ Authorization: Bearer ACCOUNT_A_TOKEN
 ```
 
 ## FLARESOLVERR (reproducibility note)
-If the PoC only works with a `cf_clearance` cookie (target behind Cloudflare challenge), say so explicitly under Setup — e.g. "obtain clearance by loading /login once in a real browser (or FlareSolverr `request.get`)" — so the triager can reproduce instead of marking N/A. Solver protocol: `../_shared/resources/flaresolverr.md`.
+If the PoC only works with a `cf_clearance` cookie (target behind Cloudflare challenge), say so explicitly under Setup — e.g. "obtain clearance by loading /login once in a real browser (or FlareSolverr `request.get`)" — so the triager can reproduce instead of marking N/A. Solver protocol: `../bughunt-core/resources/flaresolverr.md`.
+
+## ARTEX proof-strength attachment (additive)
+
+When rendering a finding into a report, carry the **proof strength** block so
+reviewers can trust without re-reading the capture:
+
+- **PoE level** (how direct/verifiable the evidence is; keep it honest).
+- **Verification status**: `verified` only when a bound `proof` capture +
+  verbatim evidence quotes back it; else `potential` / `retest needed`.
+- **Evidence manifest** path/hashes (`request.http`, `response.http`, SHA-256)
+  referenced in the report, list the **binding roles** (baseline/proof/
+  verification/supporting) in order.
+- **Counterevidence** (anything that contradicts or caps the impact — say it,
+  do not bury it).
+- Add the **retest loop** line when relevant: `Still reproducible` / `Fixed` /
+  `Cannot confirm` with the changed condition (fixed version, config flip,
+  bypass param removed, etc.).

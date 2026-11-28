@@ -4,7 +4,7 @@ description: Aktifkan mode bug hunting (persona + setup). Membantu analisis kode
 
 # /bughunting — Mode Bug Hunting / Web Security Research
 
-Baca & ikuti: `../skills/_shared/resources/hunt-core.md` dan overlay `../skills/_shared/resources/principal-engineer.md`.
+Baca & ikuti: `../skills/bughunt-core/resources/hunt-core.md` dan overlay `../skills/bughunt-core/resources/principal-engineer.md`.
 
 $ARGUMENTS
 

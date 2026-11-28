@@ -39,7 +39,7 @@ Before touching any tool:
 bernilai lalu jalankan 12 mutasi BTF (skip step, reorder, replay, race,
 forged terminal state, cross-account state, partial completion, numeric abuse,
 downgrade, stale token, unauth transition) — checklist lengkap di
-`../_shared/resources/flow-abuse-and-source-first.md` §2. Minimum universal:
+`../bughunt-core/resources/flow-abuse-and-source-first.md` §2. Minimum universal:
 BTF-6 + BTF-7 + BTF-12 + 1 negative space, inline di batch probe yang sama
 (`hunt-checklist` M16). "Sudah dicoba di UI" bukan bukti.
 
@@ -137,16 +137,16 @@ High-signal prompts:
 
 ### Field-proven 10-phase model (mdp_sec)
 
-> Detail + aturan per gate: `../_shared/resources/mdpsec-field-lessons.md`.
+> Detail + aturan per gate: `../bughunt-core/resources/mdpsec-field-lessons.md`.
 > Ini bukan pengganti fase di bawah — ini urutan yang terbukti di lapangan untuk
 > hunting ber-AI, terutama bagian yang sering dilewat: **closeout** dan **verifikasi independen**.
 
 | Fase | Isi | Gate kuncinya |
 |---|---|---|
 | 0 recon | surface map ringan | kandidat operasi bernilai tinggi dicatat, bukan hanya endpoint |
-| 1 access | akun & akses terautentikasi | identity lane: unauth / single / dual |
+| 1 access | identity lane: unauth / single / dual | **unauth dulu**; registrasi hanya setelah gate §0B-3 |
 | 2 sweep | sapuan endpoint × kelas | tiap kandidat dapat test event |
-| 3 **closeout** | audit cakupan + rilis resource | untested shapes = 0 atau exclusion sah (M17) |
+| 3 **mid-sweep coverage audit** | audit cakupan sementara + rilis resource | untested shapes = 0 atau exclusion sah (M17); **closeout final tetap §0D** |
 | 4 browser walk | jalur UI terautentikasi | temuan UI dipetakan balik ke request |
 | 5 critical | hunt dampak tinggi | 4-rung: R1–R4 (delivery wajib) |
 | 6 triage | klasifikasi + dedupe | DIG / CANDIDATE / NA / MERGED |
@@ -180,7 +180,7 @@ High-signal prompts:
 
 ### Principal Engineer Overlay (Phase 0–5 mapping — WAJIB)
 
-`../_shared/resources/principal-engineer.md` adalah overlay canonical yang mengadopsi
+`../bughunt-core/resources/principal-engineer.md` adalah overlay canonical yang mengadopsi
 prompt "Principal Security Engineer + Elite Bug Hunter + Tech Lead". Muat di
 awal hunt. Ia **tidak mengganti** 5-phase flow di bawah — ia memetakan phase
 prompt ke phase OpenCode + artefak wajib:
@@ -203,8 +203,8 @@ Tiga gate baru yang wajib dibawa dari overlay:
 3. **Coverage matrix + residual risk** — status ✅/🔄/⏳/🔥/⚠️; area tidak
    "done" tanpa multi-teknik.
 
-Detail + template: `../_shared/resources/principal-engineer.md`,
-`../_shared/templates/PHASE0-INVENTORY.md`, `../_shared/templates/PROBES.md`.
+Detail + template: `../bughunt-core/resources/principal-engineer.md`,
+`../bughunt-core/templates/PHASE0-INVENTORY.md`, `../bughunt-core/templates/PROBES.md`.
 
 ### Phase 0: SESSION START (Every Time)
 
@@ -548,4 +548,4 @@ Every 20 minutes ask yourself: **"Am I making progress?"**
 - [ ] Challenge-blocked surface cleared via FlareSolverr (or recorded as `needs-browser-manual`)?
 
 ## FLARESOLVERR ROUTING
-Phase 3 "blocked by WAF/403" splits two ways: true WAF block (rule fires on the payload — encode/bypass, kill after 5 min) vs Cloudflare **challenge** (`cf-mitigated`, `Just a moment...` — a fingerprint check, not a verdict on your payload). Challenge → FlareSolverr (`sessions.create` → `request.get` → `cf_clearance`); never mass UA-spoofing. Record clearance as tool-baseline in state; if OTP/auth paths IP-ban after repeats, cooldown ±30 min then max 1 retry, else `needs-browser-manual` and pivot. Full protocol + limits: `../_shared/resources/flaresolverr.md`.
+Phase 3 "blocked by WAF/403" splits two ways: true WAF block (rule fires on the payload — encode/bypass, kill after 5 min) vs Cloudflare **challenge** (`cf-mitigated`, `Just a moment...` — a fingerprint check, not a verdict on your payload). Challenge → FlareSolverr (`sessions.create` → `request.get` → `cf_clearance`); never mass UA-spoofing. Record clearance as tool-baseline in state; if OTP/auth paths IP-ban after repeats, cooldown ±30 min then max 1 retry, else `needs-browser-manual` and pivot. Full protocol + limits: `../bughunt-core/resources/flaresolverr.md`.

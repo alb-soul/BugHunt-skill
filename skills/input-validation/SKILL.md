@@ -258,4 +258,4 @@ done
 - Kalau temuan butuh chain (mis. mass-assign + downstream payout) → `chain-builder`.
 
 ## FlareSolverr (kalibrasi vs challenge)
-Baseline §0F-G tidak sah bila responsnya halaman challenge (403 `Just a moment...`): itu bukan perilaku aplikasi. Selesaikan dulu via FlareSolverr (`cf_clearance`), baru jalankan 12 sumbu. Gonta-ganti UA tidak menembus managed challenge. Prosedur + batasan: `../_shared/resources/flaresolverr.md`.
+Baseline §0F-G tidak sah bila responsnya halaman challenge (403 `Just a moment...`): itu bukan perilaku aplikasi. Selesaikan dulu via FlareSolverr (`cf_clearance`), baru jalankan 12 sumbu. Gonta-ganti UA tidak menembus managed challenge. Prosedur + batasan: `../bughunt-core/resources/flaresolverr.md`.

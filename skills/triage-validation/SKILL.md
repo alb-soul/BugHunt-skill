@@ -1,17 +1,17 @@
 ---
 name: triage-validation
-description: Finding validation before writing any report — 7-Question Gate (all 7 questions), mandatory second-order impact/chaining gate, impact maximization, residual-risk tracking, 4 pre-submission gates, always-rejected list, conditionally valid with chain table, CVSS 3.1 quick reference, severity decision guide, report title formula, 60-second pre-submit checklist. Use BEFORE writing any report. One wrong answer = kill the finding and move on. Saves N/A ratio.
+description: Finding validation before writing any report — Gate Q1–Q8 (all 8 checks), mandatory second-order impact/chaining gate, impact maximization, residual-risk tracking, 4 pre-submission gates, always-rejected list, conditionally valid with chain table, CVSS 3.1 quick reference, severity decision guide, report title formula, 60-second pre-submit checklist. Use BEFORE writing any report. One wrong answer = kill the finding and move on. Saves N/A ratio.
 ---
 
 # TRIAGE & VALIDATION
 
 One wrong answer = STOP. Kill it. Move on.
 
-> "N/A hurts your validity ratio. Informative is neutral. Only submit what passes all 7 questions."
+> "N/A hurts your validity ratio. Informative is neutral. Only submit what passes all 8 checks."
 
 ---
 
-## THE 7-QUESTION GATE
+## THE GATE (Q1–Q8)
 
 Ask IN ORDER. One wrong answer = STOP immediately.
 
@@ -199,7 +199,7 @@ Sebelum tulis report:
 
 ## 4-RUNG PROOF GATE (WAJIB — field-proven, mdp_sec)
 
-> Sumber: `../_shared/resources/mdpsec-field-lessons.md` §1–§4. Prinsip benchmark
+> Sumber: `../bughunt-core/resources/mdpsec-field-lessons.md` §1–§4. Prinsip benchmark
 > black-box: **"proven, not claimed"** — temuan dihitung hanya kalau semua rung terbukti.
 
 | Rung | Pertanyaan | Kalau gagal |
@@ -237,7 +237,7 @@ bukan dari judul.
 
 | Bucket | Aturan |
 |---|---|
-| **DIG** | lolos 7-Question + 4-rung + So-What; siap naik ke laporan |
+| **DIG** | lolos Gate Q1–Q8 + 4-rung + So-What; siap naik ke laporan |
 | **CANDIDATE** | R1–R3 terbukti, **satu** prasyarat spesifik (R4) belum; dampak kondisional ≥ medium; sumber akuisisi masih bisa diuji |
 | **NA** | luar scope / dampak rendah tanpa rantai / mekanisme tak terbukti / prasyarat sudah terbukti tak terjangkau / hardening tanpa eksploitasi |
 | **MERGED** | root cause + operasi sama; merge **tidak boleh** menaikkan CANDIDATE → DIG |
@@ -473,4 +473,4 @@ Under-describing impact — triager doesn't understand why it matters
 ## FlareSolverr (reproducibility, bukan alasan kill)
 - PoC yang butuh `cf_clearance` tetap valid — tulis cara memperolehnya di Q1 Setup, jangan kill hanya karena "butuh cookie".
 - Challenge page (403 `Just a moment...`) BUKAN bukti "endpoint mati" maupun "terproteksi" — Q6 tidak boleh dijawab dari respons challenge.
-- Prosedur solver + batasan (IP-bound, cooldown OTP): `../_shared/resources/flaresolverr.md`.
+- Prosedur solver + batasan (IP-bound, cooldown OTP): `../bughunt-core/resources/flaresolverr.md`.

@@ -13,16 +13,35 @@
  *  - `/hunt-gate` untuk audit on-demand
  */
 
-const path = (() => {
-  const sep = process.platform === "win32" ? String.fromCharCode(92) : "/";
-  return (...parts: string[]) => parts.join(sep);
-})();
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
 
-const AGENT_DIR =
-  process.env.PI_CODING_AGENT_DIR ||
-  path("C:" + String.fromCharCode(92), "Users", "xeama", ".deepai-code", "userdata", "deepai", "pi", "deepai");
+function moduleDir(): string {
+  try {
+    return dirname(fileURLToPath(import.meta.url));
+  } catch {
+    return process.cwd();
+  }
+}
 
-const SCRIPT = path(AGENT_DIR, "skills", "_shared", "scripts", "probe_audit.py");
+const HERE = moduleDir();
+const AGENT_DIR = process.env.PI_CODING_AGENT_DIR || resolve(HERE, "..");
+
+function resolveScript(): string {
+  const candidates = [
+    join(AGENT_DIR, "skills", "bughunt-core", "scripts", "probe_audit.py"),
+    join(HERE, "..", "skills", "bughunt-core", "scripts", "probe_audit.py"),
+    join(process.cwd(), "skills", "bughunt-core", "scripts", "probe_audit.py"),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return candidates[0];
+}
+
+const SCRIPT = resolveScript();
+
 const MAX_CONTINUATIONS = 3;
 
 type AuditResult = {

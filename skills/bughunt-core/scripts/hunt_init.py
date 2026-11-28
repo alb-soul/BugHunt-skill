@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""hunt_init.py — scaffold state hunt di direktori target.
+
+Dipakai oleh `/hunt-init` dan installer Hermes. Tidak menimpa file yang sudah
+ada (kecuali `--force` untuk file template kosong).
+
+Pemakaian:
+  python3 skills/bughunt-core/scripts/hunt_init.py <target-dir> [target.com]
+  python3 skills/bughunt-core/scripts/hunt_init.py <target-dir> --force
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEMPLATES = os.path.normpath(os.path.join(HERE, "..", "templates"))
+FILES = [
+    "PROBES.md",
+    "INJECTION-MAP.md",
+    "NEXT.md",
+    "DEADENDS.md",
+    "HUNT_LOG.md",
+    "surface.txt",
+    "PHASE0-INVENTORY.md",
+    "RADAR.md",
+    "RECON-NOTES.md",
+]
+
+POINTER = """<!-- BugHunt-skill: hunt context -->
+# Hunt context — {target}
+
+Kontrak hunt ada di skill `bughunt-core` (file: `skills/bughunt-core/contract.md`,
+`resources/hunt-core.md`). Muat `bughunt-core` sebelum probe pertama.
+
+- **Mode**: AUTO (berhenti hanya di Surface Completion Gate, blocker valid, atau budget).
+- **Bahasa**: Indonesia.
+- **Scope**: `scope.json` di direktori ini — wajib dicek sebelum host/endpoint baru.
+- **Policy**: `PROGRAM-RULES.md` — DoS/multi-account/automation/WAF mengikuti isi file.
+- **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `RADAR.md`, `DEADENDS.md`.
+- **Gate**: `python3 <skills>/bughunt-core/scripts/probe_audit.py . --coverage`.
+
+Jangan menutup sesi dengan ringkasan selama masih ada baris `OPEN`/`AUTH-BLOCKED`
+yang feasible. Setiap respons berakhir dengan probe yang sudah dijalankan + hasil.
+"""
+
+
+def write_if_absent(path: str, content: str, force: bool = False) -> bool:
+    if os.path.exists(path) and not force:
+        return False
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(content)
+    return True
+
+
+def is_pristine(path: str, template: str) -> bool:
+    """True bila file target masih kosong atau identik dengan template."""
+    try:
+        if os.path.getsize(path) == 0:
+            return True
+        with open(path, "rb") as a, open(template, "rb") as b:
+            return a.read() == b.read()
+    except OSError:
+        return False
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    force = "--force" in sys.argv[1:]
+    if not args:
+        print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+        return 2
+    target_dir = os.path.abspath(args[0])
+    target = args[1] if len(args) > 1 else os.path.basename(target_dir.rstrip("/\\")) or "<target>"
+    os.makedirs(target_dir, exist_ok=True)
+
+    created, skipped = [], []
+    for name in FILES:
+        src = os.path.join(TEMPLATES, name)
+        dst = os.path.join(target_dir, name)
+        if not os.path.isfile(src):
+            skipped.append(f"{name} (template hilang)")
+            continue
+        if os.path.exists(dst):
+            if not force:
+                skipped.append(name)
+                continue
+            # --force hanya memulihkan file yang belum diedit; state user aman.
+            if not is_pristine(dst, src):
+                skipped.append(f"{name} (diedit, tidak ditimpa)")
+                continue
+        shutil.copyfile(src, dst)
+        created.append(name)
+
+    scope_path = os.path.join(target_dir, "scope.json")
+    if not os.path.exists(scope_path):
+        scope = json.load(open(os.path.join(TEMPLATES, "scope.json"), encoding="utf-8"))
+        scope["program"] = target
+        scope["in_scope"] = [target] if target not in ("<target>", "") else []
+        scope["out_of_scope"] = []
+        write_if_absent(scope_path, json.dumps(scope, indent=2, ensure_ascii=False) + "\n")
+        created.append("scope.json")
+
+    rules_path = os.path.join(target_dir, "PROGRAM-RULES.md")
+    if not os.path.exists(rules_path):
+        shutil.copyfile(os.path.join(TEMPLATES, "PROGRAM-RULES.md"), rules_path)
+        created.append("PROGRAM-RULES.md")
+
+    pointer = POINTER.format(target=target)
+    for name in (".hermes.md", "AGENTS.md"):
+        path = os.path.join(target_dir, name)
+        if os.path.exists(path):
+            text = open(path, encoding="utf-8").read()
+            if "BugHunt-skill" not in text:
+                with open(path, "a", encoding="utf-8") as fh:
+                    fh.write("\n\n" + pointer)
+                created.append(f"{name} (append pointer)")
+            else:
+                skipped.append(name)
+        else:
+            write_if_absent(path, pointer)
+            created.append(name)
+
+    print(f"target : {target_dir}")
+    print(f"created: {', '.join(created) if created else '-'}")
+    print(f"skipped: {', '.join(skipped) if skipped else '-'}")
+    print("\nLangkah berikut:")
+    print("  1. Isi scope.json + PROGRAM-RULES.md (jangan menebak policy).")
+    print(f"  2. Audit: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --coverage")
+    print("  3. Mulai probe pertama dari NEXT.md.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

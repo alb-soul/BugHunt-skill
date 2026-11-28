@@ -1,0 +1,17 @@
+# Tempel blok ini ke ~/.hermes/config.yaml (bukan file terpisah).
+# Ganti {{HOME}} dan path Burp. Simpan secret di ~/.hermes/.env lalu rujuk ${VAR}.
+mcp_servers:
+  email-bridge:
+    command: "node"
+    args: ["{{HOME}}/.config/opencode/mcp-email/server.mjs"]
+    timeout: 300
+  burp:
+    command: "java"
+    args:
+      - "-jar"
+      - "{{HOME}}/mcp-proxy-all.jar"
+      - "--sse-url"
+      - "http://127.0.0.1:9876"
+    timeout: 300
+  jsmon:
+    url: "https://mcp.jsmon.sh/mcp"

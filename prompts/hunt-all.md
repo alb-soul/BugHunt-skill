@@ -4,7 +4,7 @@ description: Hunting lengkap — clientside + serverside sekaligus. Tambahkan ka
 
 # /hunt-all — Hunting Lengkap (Clientside + Serverside)
 
-Baca & ikuti: `./bughunting.md`, `../skills/_shared/resources/hunt-core.md`, dan overlay `../skills/_shared/resources/principal-engineer.md`.
+Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket), `../skills/bughunt-core/resources/hunt-core.md`, dan overlay `../skills/bughunt-core/resources/principal-engineer.md`.
 
 $ARGUMENTS
 

@@ -4,7 +4,7 @@ description: Alias dari /hunt-all auto — hunting lengkap (clientside + servers
 
 # /hunt-full — Alias `/hunt-all auto`
 
-Baca & ikuti: `./bughunting.md`, `../skills/_shared/resources/hunt-core.md`, dan overlay `../skills/_shared/resources/principal-engineer.md`.
+Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket), `../skills/bughunt-core/resources/hunt-core.md`, dan overlay `../skills/bughunt-core/resources/principal-engineer.md`.
 
 $ARGUMENTS
 
@@ -31,17 +31,17 @@ $ARGUMENTS
 2. **Recon ringan delta** (§0E.3): endpoint/subdomain/JS/port baru — bukan mengulang base.
 3. **Eksekusi fase** clientside + serverside berurutan, routing skill di §0G, pivot otomatis §0C.
 4. **Validasi** tiap finding (PoC request+response, Burp Repeater), ID `F1..Fn`, severity §0H.
-5. **Closeout + loop** sampai Surface Completion Gate (§0D) lolos. Jalankan audit cakupan (M17): `python ../skills/_shared/scripts/probe_audit.py . --coverage` — untested shapes harus 0 atau punya exclusion sah, dan tiap kelas eligible harus habis atau beralasan. Tulis `RECON-NOTES.md` (untested Tier-1 shapes + classes with pending remainder) supaya `/hunt-resume` bisa lanjut.
+5. **Closeout + loop** sampai Surface Completion Gate (§0D) lolos. Jalankan audit cakupan (M17): `python ../skills/bughunt-core/scripts/probe_audit.py . --coverage` — untested shapes harus 0 atau punya exclusion sah, dan tiap kelas eligible harus habis atau beralasan. Tulis `RECON-NOTES.md` (untested Tier-1 shapes + classes with pending remainder) supaya `/hunt-resume` bisa lanjut.
 6. **Laporan agregat**: tabel temuan (fase, severity, endpoint), status per fase (Done/Skip/Blocked/Needs-auth), prioritas perbaikan.
 
 ## Constraints
 - Hanya dalam scope; **no DoS jaringan/volumetrik**; app-layer DoS diuji bounded (hunt-core §0J); no brute-force berlebihan; no aksi merusak; hormati rate-limit & WAF; Bahasa Indonesia.
 - Write action hanya pada akun test sendiri (§0H).
-- Triage mengikuti 4-rung proof gate (R1 reach → R2 primitive → R3 impact → R4 delivery) dan So-What test: `../skills/_shared/resources/mdpsec-field-lessons.md`. R1–R3 tanpa R4 = CANDIDATE, bukan temuan siap submit.
+- Triage mengikuti 4-rung proof gate (R1 reach → R2 primitive → R3 impact → R4 delivery) dan So-What test: `../skills/bughunt-core/resources/mdpsec-field-lessons.md`. R1–R3 tanpa R4 = CANDIDATE, bukan temuan siap submit.
 
 ## Gate penutup (tambahan DeepAI Code — wajib)
 Sebelum menutup sesi atau menulis ringkasan akhir:
-1. Jalankan `python ../skills/_shared/scripts/probe_audit.py <dir-target>` (atau `/hunt-gate`).
+1. Jalankan `python ../skills/bughunt-core/scripts/probe_audit.py <dir-target>` (atau `/hunt-gate`).
 2. Kalau keluar dengan `OPEN`/`NOT TESTED`/`UNTESTED` atau ada item `NEXT.md` → **jangan tutup**, kerjakan dulu. Extension `hunt-gate` akan memaksa continuation bila kamu mencoba berhenti dengan ledger terbuka (maks 3x, anti-loop).
 3. Kalau ledger bersih, tetap tulis checkbox Surface Completion Gate §0D beserta buktinya sebelum klaim selesai.
 4. Sesi yang diinterupsi: pastikan `NEXT.md` berisi 5 probe berikutnya supaya `/hunt-resume` bisa melanjutkan.

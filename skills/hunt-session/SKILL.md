@@ -1,11 +1,9 @@
 ---
 name: hunt-session
 description: "Hunt Session Management vulnerabilities — session fixation (no regeneration on login), insufficient invalidation on logout / password-change / email-change, predictable or low-entropy session IDs, JWT-as-session with no exp/revocation, refresh-token rotation/reuse-detection gaps, OAuth/SSO session linkage, device-bound-session (DBSC) downgrade, and cookie attribute issues (Secure/HttpOnly/SameSite/__Host-). Validate with TWO real sessions (attacker A + victim B), body-diff every 200, and OOB confirmation for theft chains. Medium to Critical (fixation→admin hijack, no-invalidation→persistent ATO)."
-sources: hackerone_public, portswigger_research, owasp_wstg
-report_count: 18
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../_shared/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../_shared/opencode-ops-agents.md` dan `../_shared/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
 
 > **Kelas umum/payload:** `web2-vuln-classes` §Broken Auth/Access Control,
 > §ATO, §MFA; `security-arsenal`.
@@ -62,10 +60,10 @@ No invented CVE/report IDs below. These are the *named, publicly-documented* pat
 - **SameSite=Lax sibling-subdomain CSRF reaching session state** — Argo CD **CVE-2024-22424** (Lax cookies sent on top-level cross-site navigations from a sibling subdomain). Use this when a session cookie relies on `SameSite=Lax` as its only CSRF defence.
 - **Refresh-token rotation & automatic reuse-detection** — the Auth0/IETF OAuth-Security-BCP model: a rotated refresh token, if replayed, must invalidate the *entire token family*. Absence = the core bug to prove.
 - **Device Bound Session Credentials (DBSC)** — the W3C/Chrome DBSC draft binds a session to a TPM/device key. Test the *downgrade*: does the server still accept a non-bound cookie when the DBSC challenge is stripped?
-- **Cookie attribute hardening** — OWASP WSTG-SESS-02; `__Host-`/`__Secure-` prefixes per RFC 6265bis. Missing `HttpOnly` is only a finding when a real XSS/DOM sink exists (chain with `hunt-xss`/`hunt-dom`).
+- **Cookie attribute hardening** — OWASP WSTG-SESS-02; `__Host-`/`__Secure-` prefixes per RFC 6265bis. Missing `HttpOnly` is only a finding when a real XSS/DOM sink exists (chain with `web2-vuln-classes` §XSS`/`hunt-dom`).
 - **Entropy** — NIST SP 800-63B requires ≥64 bits of entropy in a session identifier. Treat anything decodable to a counter/timestamp/userId as a finding regardless of length.
 
-Cross-refs: ATO chaining → `hunt-ato`; JWT alg/kid tampering → `hunt-api-misconfig`; OAuth code/state flaws → `hunt-oauth`; CSRF mechanics → `hunt-csrf`; cookie-theft sinks → `hunt-xss` / `hunt-dom`.
+Cross-refs: ATO chaining → `web2-vuln-classes` §ATO`; JWT alg/kid tampering → `web2-vuln-classes` §API`; OAuth code/state flaws → `web2-vuln-classes` §OAuth`; CSRF mechanics → `web2-vuln-classes` §CSRF`; cookie-theft sinks → `web2-vuln-classes` §XSS` / `hunt-dom`.
 
 ---
 
@@ -188,16 +186,16 @@ echo "AFTER pw-change: $AFTER"
 **Decision + FP discipline:**
 - Finding is confirmed only if `AFTER` returns 200 **and** the body still carries the account's unique data (body-diff vs `BEFORE`). A bare 200 on a public/SPA route is not proof.
 - Run the **garbage-cookie negative control** again to prove the endpoint is session-gated.
-- Repeat the identical flow for **email-change** (`/settings/email`) and for **logout-all-devices** — apps frequently invalidate the *acting* session (B) but not *sibling* sessions (A). That sibling-survival is the exact persistent-ATO primitive `hunt-ato` chains.
-- **Severity gate:** if the change-password endpoint also lacks a current-password / MFA step-up (per `hunt-mfa-bypass`), A can pivot from read-only to full takeover → escalate.
+- Repeat the identical flow for **email-change** (`/settings/email`) and for **logout-all-devices** — apps frequently invalidate the *acting* session (B) but not *sibling* sessions (A). That sibling-survival is the exact persistent-ATO primitive `web2-vuln-classes` §ATO` chains.
+- **Severity gate:** if the change-password endpoint also lacks a current-password / MFA step-up (per `web2-vuln-classes` §MFA`), A can pivot from read-only to full takeover → escalate.
 
 ### Phase 4 — Cookie Attribute Analysis
 ```bash
 curl -sI -L "https://$TARGET/" | grep -i '^set-cookie'
 ```
-- **HttpOnly** missing → cookie reachable via `document.cookie`. Only a finding **chained to a real XSS/DOM sink** (`hunt-xss`/`hunt-dom`) — note it, don't report standalone as High.
-- **Secure** missing → cookie sent over cleartext HTTP; pair with `hunt-tls-network` (downgrade/HSTS-gap) for a network-attacker chain.
-- **SameSite** missing/`None` → CSRF reachability; `SameSite=Lax` is bypassable via sibling-subdomain top-level navigation (Argo CD **CVE-2024-22424** class) → hand to `hunt-csrf`.
+- **HttpOnly** missing → cookie reachable via `document.cookie`. Only a finding **chained to a real XSS/DOM sink** (`web2-vuln-classes` §XSS`/`hunt-dom`) — note it, don't report standalone as High.
+- **Secure** missing → cookie sent over cleartext HTTP; pair with `web2-vuln-classes` (downgrade/HSTS-gap) for a network-attacker chain.
+- **SameSite** missing/`None` → CSRF reachability; `SameSite=Lax` is bypassable via sibling-subdomain top-level navigation (Argo CD **CVE-2024-22424** class) → hand to `web2-vuln-classes` §CSRF`.
 - **`__Host-` / `__Secure-` prefix absent** → the session can be overwritten/fixated from a subdomain or non-secure context; its presence largely kills cookie-fixation, so flag the *absence* as the precondition for Phase 1.
 
 ### Phase 5 — Session-ID Entropy
@@ -230,7 +228,7 @@ b64url "$(cut -d. -f2 <<<"$JWT")" | jq .   # claims: exp, iat, sub, jti
 ```
 - **`exp` missing or years out** → no expiry. **`jti` missing** → server cannot maintain a revocation list → logout can't truly revoke.
 - **Revocation test:** logout, then replay the *same* JWT against `/api/me`. If it still returns the user → tokens are not server-revocable; this is the JWT-session persistence finding. Body-diff to avoid a cached 200.
-- **Tampering (alg/kid/key-confusion) is owned by `hunt-api-misconfig`** — hand off `jwt_tool $JWT -T` / `-X a` there rather than duplicating it.
+- **Tampering (alg/kid/key-confusion) is owned by `web2-vuln-classes` §API`** — hand off `jwt_tool $JWT -T` / `-X a` there rather than duplicating it.
 
 ### Phase 7 — Refresh-Token Rotation & Reuse-Detection
 ```bash
@@ -254,7 +252,7 @@ echo "RT1 replay: $REPLAY"
 curl -s -L -X POST "https://$TARGET/auth/refresh" \
   -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$RT2\"}" -w '\n[%{http_code}]'
 ```
-**Findings:** no rotation (RT1==RT2) = a long-lived stealable credential; rotation **without** reuse-detection (RT1 replay still mints tokens, or RT2 survives the replay) = the leaked-token-persistence bug per the OAuth Security BCP. **OOB note:** if you suspect a leaked RT via SSRF/log/JS-bundle, confirm the token's reach with `hunt-ssrf`/`hunt-source-leak`, not by guessing.
+**Findings:** no rotation (RT1==RT2) = a long-lived stealable credential; rotation **without** reuse-detection (RT1 replay still mints tokens, or RT2 survives the replay) = the leaked-token-persistence bug per the OAuth Security BCP. **OOB note:** if you suspect a leaked RT via SSRF/log/JS-bundle, confirm the token's reach with `web2-vuln-classes` §SSRF`/`hunt-source-leak`, not by guessing.
 
 ### Phase 8 — OAuth/SSO Session Linkage & DBSC Downgrade
 ```bash
@@ -267,7 +265,7 @@ curl -s -L -H "Cookie: $A" "https://$TARGET/api/me" -w '\n[%{http_code}]'
 #  If the plain (non-bound) cookie is still accepted → device-binding is advisory,
 #  not enforced → a stolen cookie defeats DBSC entirely.
 ```
-Hand OAuth `state`/`redirect_uri`/code-injection to `hunt-oauth`; this phase only covers the *session-layer* binding.
+Hand OAuth `state`/`redirect_uri`/code-injection to `web2-vuln-classes` §OAuth`; this phase only covers the *session-layer* binding.
 
 ### Phase 9 — OTP / verification identity normalization (ATO surface)
 
@@ -293,7 +291,7 @@ harus gagal. Detail: `hunt-nodejs` Phase 2–3.
 | Session finding | Chain to | Impact |
 |----------------|----------|--------|
 | Session fixation (forced `__Host-`-less cookie) | Trick admin/SSO user into authenticating on planted ID | Admin session takeover (Critical) |
-| No logout/password-change invalidation | `hunt-xss`/`hunt-dom` cookie theft → replay surviving session | Persistent ATO past victim's reset |
+| No logout/password-change invalidation | `web2-vuln-classes` §XSS`/`hunt-dom` cookie theft → replay surviving session | Persistent ATO past victim's reset |
 | Refresh token, no reuse-detection | Leaked RT (SSRF/log/bundle) → infinite access-token minting | Persistent ATO, survives password change |
 | `SameSite=Lax` only | Sibling-subdomain top-level nav (CVE-2024-22424 class) → CSRF | State change / login-CSRF → fixation |
 | JWT no `exp`/`jti` | Stolen token, no server revocation | Permanent access |

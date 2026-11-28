@@ -1,28 +1,32 @@
-# Peta Stack Bug Hunting — opencode global
+# Peta Stack Bug Hunting — lintas harness
 
 > **Non-normative overview.** Aturan normatif tetap di `resources/hunt-core.md`
-> (§0A–§0I, §1A–§1C, §2–§4) dan kontrak `../opencode-ops-agents.md`. **Anti-drift:** ubah
+> (§0A–§0M, §1–§1D, §2–§4) dan kontrak `../contract.md`. **Anti-drift:** ubah
 > routing di hunt-core §0G dulu, lalu sinkronkan file ini. Jangan sebaliknya.
 
 ## Layer diagram
 
 ```
-AGENTS.md          kontrak global — auto-load tiap sesi (di mana pun CWD)
-   │
+AGENTS.md          kontrak (auto-load bila harness mendukung; Hermes: tulis
+   │               .hermes.md/AGENTS.md di direktori target lewat /hunt-init)
    ▼
-command/ (11)      entry point Indonesia, canonical — /bughunting, /hunt-clientside,
+prompts/ (11)      entry point Indonesia, canonical — /bughunting, /hunt-clientside,
    │               /hunt-serverside, /hunt-all, /hunt-full, /hunt-init,
    │               /hunt-resume, /hunt-verify, /account, /mapping,
    │               /update-bughunting-skills
+   │               (Hermes: wrapper skill di-generate install.sh)
+   ▼
+bughunt-core/      skill kontrak + resources/ + templates/ + scripts/ + commands/
+   │
    ▼
 hunt-core.md       fondasi normative (§0 legal · §0B mode · §0D anti-berhenti ·
    │               §0E recon-ingest · §0F radar+baseline · §0G routing · §0H severity ·
-   │               §0I principal-engineer overlay · §0L flow-abuse/BTF)
+   │               §0I principal-engineer overlay · §0L flow-abuse/BTF · §0M ARTEX)
    ▼
 principal-engineer.md  overlay Phase 0–5 (inventory, 401/403 gate, chain,
    │                   coverage + residual risk) — additive, bukan pengganti
    ▼
-skills/ (39)       spesialis — dimuat on-demand per fase (tool `skill`)
+skills/ (44)       spesialis — dimuat on-demand per fase (tool `skill`)
    │
    ▼
 agents/ (11)       pekerja lepas — dipanggil via tool `task` (validator, chain-builder, …)
@@ -46,8 +50,8 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `/hunt-all auto <t>` | clientside fase 1–14 + serverside 1–14 + Radar A–G, auto penuh | Tanpa `auto` = interaktif |
 | `/bughunting` | persona bootstrap (cek Burp, wordlist, konteks) | Interactive by default |
 | `/hunt <t>` | `python3 tools/hunt.py` (toolkit) | **CWD = ~/Tools/Agentic-Bug-Hunter** — bukan entry hunt session |
-| `/validate` | skill `triage-validation` + agent `validator` | 7-Question Gate |
-| `/triage` | quick 7-Question Gate (tanpa 4 pre-submit gate) | Go/no-go cepat |
+| `/validate` | skill `triage-validation` + agent `validator` | Gate Q1–Q8 |
+| `/triage` | quick Gate Q1–Q8 (tanpa 4 pre-submit gate) | Go/no-go cepat |
 | `/report` | skill `report-writing` + agent `report-writer` | Format H1/BC/Intigriti/Immunefi |
 | `/chain` | agent `chain-builder` | Bug A → B → C untuk severity naik |
 | `/autopilot` | agent `autopilot` | Loop otonom lintas-sesi (toolkit) |
@@ -57,14 +61,19 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `fokus <kelas>` (di `/hunt-full`) | pin 1 vuln class + satelit rule (lihat bawah) | Surface completion boleh dipinjam |
 | `lanjut dari <path>` (di `/hunt-full`) | resume dari file state (NEXT/RADAR/DEADENDS) | Lanjut sesi lama |
 
-## Skills (39) — ringkasan 1 baris
+## Skills (44) — ringkasan 1 baris
 
 > 19 di antaranya ditambahkan 2026-11-12: 17 diport dari Claude-BugHunter
 > (commit `4a2d93e`) + 2 original (`source-audit`, `account-provisioning`).
-> Atribusi & routing map: `skills/_shared/THIRD-PARTY-NOTICE.md`.
+> Atribusi & routing map: `skills/bughunt-core/THIRD-PARTY-NOTICE.md`.
 
 | Skill | Fungsi singkat |
 |---|---|
+| `bughunt-core` ★ | Kontrak + resource bersama (hunt-core, PE overlay, BTF, SAST, templates, scripts); muat pertama |
+| `hunt-idor-bac` ★ | IDOR/BOLA/BFLA: enumerasi objek, dua sesi, read vs write, tenant, GraphQL/batch |
+| `hunt-ssrf` ★ | Sink fetch server, localhost/private/metadata, bypass allowlist, OOB |
+| `hunt-business-logic` ★ | Harga/kuantitas/kupon/refund, state machine, race/limit, idempotency |
+| `hunt-oauth-oidc` ★ | redirect_uri, state/PKCE, code replay, audience/issuer, account linking, SAML ringkas |
 | `bb-methodology` | Master orchestrator 5-phase + critical thinking + Principal Engineer Phase 0–5 overlay — "what next?" |
 | `bug-bounty` | Reference umum: workflow, bypass tables, gating, template laporan |
 | `web2-recon` | Subdomain/live-host/crawl/JS-harvest/monitoring pipeline |
@@ -74,7 +83,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `hunt-checklist` | Matriks probe anti-miss M1–M17 (HowToHunt) + gate bypass 401/403 + flow abuse BTF + coverage matrix → PROBES.md |
 | `hunt-ssti` ★ | SSTI recon→RCE: high-value sink, polyglot/fingerprint, blind OOB, RCE matrix, Jinja2 WAF bypass |
 | `hunt-parser-bypass` ★ | Parser/normalization differential: static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot |
-| `triage-validation` | 7-Question Gate + 4 pre-submit gate + intent research |
+| `triage-validation` | Gate Q1–Q8 + 4 pre-submit gate + intent research |
 | `report-writing` | Laporan H1/Bugcrowd/Intigriti/Immunefi, CVSS 3.1, human tone |
 | `argus` | Scanner JSON API: CORS, CRLF, NoSQLi, JWT, blind OOB, LLM red-team |
 | `graphql-audit` | Introspection, clairvoyance, batching, aliasing-IDOR, depth bomb |
@@ -112,7 +121,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `autopilot` | Loop otonom scope→recon→rank→hunt→validate→report (checkpoint configurable) |
 | `recon-agent` | Spesialis enum: subfinder/httpx/katana/nuclei → attack surface |
 | `recon-ranker` | Ranking surface pasca-recon (P1/P2/kill-list) |
-| `validator` | 7-Question Gate + 4 gate pada satu finding |
+| `validator` | Gate Q1–Q8 + 4 gate pada satu finding |
 | `chain-builder` | Cari B+C untuk menaikkan severity bug A |
 | `report-writer` | Draft laporan submission-ready |
 | `credential-hunter` | Pipeline kredensial, HARD STOP sebelum spray |
@@ -207,3 +216,13 @@ Baris satelit berstatus HIT/DEAD/N-A. Fokus ≠ buta lintas kelas.
 `/update-bughunting-skills` (manual on-demand) menarik: HowToHunt gitbook
 (halaman baru), rilis `nuclei-templates`, dan ~20 item teknik/CVE terbaru
 dengan pola payload — semua masuk `resources/hunt-news.md` ber-tanggal.
+
+## ARTEX bridge (non-normative pointer)
+
+`artex-method.md` — ARTEX methodology distilled into local
+flow terms; acts as a **supplement** for: `web2-recon` (dual-graph + ScopeSentry
+merge), `hunt-spa-api` (static-harvest → auth-gates → runtime-hook phases),
+`source-audit` (3-gate codeaudit + shared-defense catalog),
+`evidence-hygiene` (evidence manifest, binding roles, retester),
+`report-writing` (proof-strength block), and `cicd-security`
+(N-day patch-diff). Superseded notes live in the pointer file itself.

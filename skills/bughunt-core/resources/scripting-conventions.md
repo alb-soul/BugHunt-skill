@@ -26,7 +26,7 @@ Berlaku untuk SEMUA script/probe yang ditulis agent selama hunt. Terbukti dari
 | `for d in a b c; do head $d/f; done` | `$d` kosong → `head /f` error | python loop |
 | `find ... -exec` berantai | exit code tertelan, output hilang | python `os.walk` |
 | Redirect ke filename aneh (`> '200,'`, `> "$var,"`) | file sampah 0-byte berserakan | cek dulu path tujuan; quote target |
-| Backtick nesting / `$()` dalam string复杂 | quoting pecah | python f-string |
+| Backtick nesting / `$()` dalam string kompleks | quoting pecah | python f-string |
 | `wsl -d Arch` dari dalam bash agent | nested WSL, dobel layer | jalankan tool langsung (bash SUDAH di WSL) |
 | Path Windows (`C:\...`) di bash | dianggap escape/char aneh | `/mnt/c/...` dari bash; `C:\...` hanya dari PowerShell via `wsl.exe` |
 
@@ -37,8 +37,7 @@ sekali gagal.
 
 ## §3 Path & quoting baku
 
-- Dari **bash agent (WSL)**: `/mnt/c/Users/xeama/...` atau native
-  `/home/alb-soul/...`. Jalankan tool recon langsung (`subfinder`, `ffuf`…).
+- Dari **bash agent (WSL)**: `$HOME/...` atau `/mnt/c/<...>`. Jalankan tool recon langsung (`subfinder`, `ffuf`…).
 - Dari **PowerShell/cmd Windows**: `wsl -d Arch -- bash -lc '<cmd>'`.
 - **Selalu quote** variabel: `"$var"`, `"$file"`. Nama file yang mengandung
   spasi/koma/quote/newline → serahkan ke python `os.remove(path)`, jangan

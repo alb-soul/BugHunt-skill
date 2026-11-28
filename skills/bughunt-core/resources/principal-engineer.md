@@ -95,7 +95,9 @@ Inventaris juga mencakup:
 Tulis peta bersih: apex → kategori → host → app → endpoint utama → parameter
 → trust boundary. Ini yang dipakai untuk memilih probe berikutnya.
 
-### 2.5 Baseline + route oracle (sebelum sweep)
+### 2.5 Scope check + baseline + route oracle (sebelum sweep)
+- **Scope check** setiap host/endpoint baru terhadap `scope.json`
+  (`scripts/scope_check.py`). Yang tidak lolos = `out-of-scope`, jangan probe.
 - Baseline random path per host (status/len/body) — status tanpa baseline = noise.
 - Route oracle `GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD`; `405 + Allow:`
   berarti route ada dan wajib diuji tiap verb di `Allow`.
@@ -206,9 +208,10 @@ Reference” + “401/403 Bypass — Family Modern”; command: `/bypass-403`.
 - WebSocket security.
 - Server actions / RSC (Next.js atau sejenis).
 
-### 5.6a App-layer DoS (WAJIB — bukan network DDoS)
+### 5.6a App-layer DoS (hanya jika policy mengizinkan — bukan network DDoS)
 - **Network/transport-layer DoS** (flooding, volumetric, SYN/packet flood) = OOS.
-  **App-layer DoS = IN SCOPE**: request yang menghabiskan CPU/memori/koneksi/queue.
+  **App-layer DoS hanya diuji jika `PROGRAM-RULES.md` mengizinkan**; policy
+  silent → `N-A`. Jika diizinkan: request yang menghabiskan CPU/memori/koneksi/queue.
 - ReDoS/algorithmic complexity pada field yang divalidasi server (email, URL,
   slug, keyword, filename).
 - Unbounded width/pagination: array 1k–10k+, `limit`/`pageSize` raksasa,
@@ -339,7 +342,7 @@ Tulis eksplisit:
 - probe berikutnya bila kondisi berubah.
 
 ### 7.4 Report
-Baru tulis report setelah `triage-validation` (7-Question Gate + chain gate)
+Baru tulis report setelah `triage-validation` (Gate Q1–Q8 + chain gate)
 lolos. Jangan pernah mengklaim “done” tanpa bukti probe.
 
 ---
@@ -380,7 +383,7 @@ lolos. Jangan pernah mengklaim “done” tanpa bukti probe.
 | `resources/flow-abuse-and-source-first.md` | BTF-12 / INJECTION-MAP / negative space | inline per endpoint ber-state |
 | `skills/security-arsenal` | payload & bypass table | cross-ref gate; payload tetap di sini |
 | `skills/input-validation` | 12 sumbu input | tidak berubah — tetap wajib |
-| `skills/triage-validation` | 7-Question Gate | chain gate + impact maximization + residual risk |
+| `skills/triage-validation` | Gate Q1–Q8 | chain gate + impact maximization + residual risk |
 | `skills/report-writing` | template laporan | report tetap; coverage/residual untuk living report |
 | `templates/PHASE0-INVENTORY.md` | artefak Phase 0 | inventory + prioritas + coverage + residual |
 | `commands/bypass-403.md` | eksekutor bypass | kategori yang belum tercakup + logging wajib |
@@ -393,6 +396,8 @@ payload, wordlist, atau template laporan.
 ## 11. Quick gate (copy-paste sebelum klaim selesai)
 
 ```text
+[ ] scope.json ada; setiap host di surface.txt punya status scope
+[ ] PROGRAM-RULES.md diisi (automation/DoS/multi-account/WAF)
 [ ] Phase 0: PHASE0-INVENTORY.md ada (inventory, tech, prioritas, peta)
 [ ] Baseline random path + route oracle 7 verb per host
 [ ] Setiap 401/403/access-denied: 7 kategori dicoba + status + bukti
@@ -401,5 +406,5 @@ payload, wordlist, atau template laporan.
 [ ] Flow ber-state: BTF x/12 (min 6/7/12 + negative space) tercatat
 [ ] Coverage matrix + residual risk diupdate
 [ ] 2 expansion round terakhir: 0 host/endpoint baru (konvergen)
-[ ] Triage-validation lolos sebelum report
+[ ] Triage-validation (Q1–Q8) + re-triage + independent verify lolos
 ```

@@ -15,7 +15,7 @@ entrypoint (route/handler)  ->  source (input user)  ->  propagator  ->  sanitiz
 
 ## §0 Posisi, gate, dan batas
 
-- Dipakai di **Phase 2 MAPPING** (setelah recon/JS harvest) dan **Phase 3** (targeted trace saat ada hipotesis). Rujukan tool & command dasar: `../_shared/resources/sast.md` (§0K hunt-core).
+- Dipakai di **Phase 2 MAPPING** (setelah recon/JS harvest) dan **Phase 3** (targeted trace saat ada hipotesis). Rujukan tool & command dasar: `../bughunt-core/resources/sast.md` (§0K hunt-core).
 - **Gate finding**: source-only tanpa request nyata = `DEADENDS.md` baris `scanner lead, unproven`. Tidak boleh masuk laporan (`triage-validation`).
 - **Read-only**: jangan ubah source target, jangan eksekusi build script asing tanpa izin, jangan upload source/secret ke layanan eksternal.
 - **Scope**: hanya source dalam scope program (repo publik target, bundle target, APK target, leaked archive target). Source pihak ketiga/library hanya untuk memahami perilaku, bukan target uji.
@@ -99,7 +99,7 @@ rg -n -e '@(Get|Post|Put|Delete|Request)Mapping|@RequestParam|@PathVariable|@Req
 
 ## §4 Langkah 2 — Scanner sweep (lead generation)
 
-Ikuti `../_shared/resources/sast.md` §3. Ringkas:
+Ikuti `../bughunt-core/resources/sast.md` §3. Ringkas:
 
 ```bash
 SEMGREP_SEND_METRICS=off semgrep scan --config p/ci --config p/secrets --json \
@@ -258,3 +258,36 @@ atau `TAK-YAKIN` yang masih `UNTESTED` = gate §0L belum lolos. Sinkronkan ke
 - Mengedit source target agar "bisa dieksploitasi".
 - Menjalankan `npm install`/`mvn`/build script target tanpa izin (supply-chain risk).
 - Menghitung 20 hit rule yang sama sebagai 20 finding.
+
+## ARTEX codeaudit gates (additive bridge, see `../bughunt-core/resources/artex-method.md`)
+
+Borrowed from ARTEX `skills/codeaudit`. Adopt these three hard gates before any
+candidate becomes a finding, plus the shared-defense step:
+
+1. **Reachable in production** — route registration is not reachability; a
+   dev-only guard inside the handler's own source removes reachability.
+2. **Attacker-controlled data reaches the sink** — a value only the server
+   writes is not attacker-controlled unless *all* its write paths are
+   attacker-influenced.
+3. **New capability for the attacker** — privilege they lack, another user's
+   data, code execution, or a state change beyond their rights.
+
+Any candidate failing a gate is a **hardening note**, never a finding. Additional
+rules from upstream worth keeping:
+
+- Build a **shared-defense catalog** per repo (middleware, auth wrappers,
+  sanitizers, ORM base classes, framework validators) before tracing; verify
+  each defense actually blocks the attack by reading it.
+- **Never stop at an abstraction boundary**: a router/dispatch/middleware chain,
+  data fetcher, strategy selector, or callback is a fork into more traces.
+- **Audit all parameters at every outbound call site** — a validated scoping
+  parameter (tenant/user/account id) that is dropped, defaulted, or replaced by
+  a wildcard ("~", "*", -1, "all") between validation and the call is a
+  candidate authorization bypass (high).
+- **Follow through stores and responses**; the response body of an attacker-
+  selected resource is attacker-influenced.
+- **Zero-silent-drop rule**: every Phase-2 candidate appears exactly once as
+  confirmed / eliminated-cited / downgraded; a sink is only cleared when *all*
+  call sites are checked; a property is only server-controlled when *all*
+  writers are.
+- **Executed beats static**: prefer running the PoC end-to-end in a lab.

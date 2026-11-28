@@ -2,9 +2,9 @@
 description: Verifikasi independen read-only atas temuan yang sudah ada (mdp_sec phase 8a/9) — verified / disproven / needs-evidence
 argument-hint: "<path-temuan-atau-direktori> [platform]"
 ---
-Lakukan **independent verification pass** atas temuan di `${1:-tanyakan path temuan}`, untuk platform `${2:-HackerOne}`. Kamu berperan sebagai verifikator, **bukan** hunter: tugasmu membuktikan atau menyanggah, bukan menambah eksplorasi.
+Lakukan **independent verification pass** atas temuan di `$1` (jika kosong, tanya path), untuk platform `$2` (default: HackerOne). Kamu berperan sebagai verifikator, **bukan** hunter: tugasmu membuktikan atau menyanggah, bukan menambah eksplorasi.
 
-Muat skill `triage-validation` + `evidence-hygiene` + `report-writing`, dan ikuti `../skills/_shared/resources/mdpsec-field-lessons.md` §1–§6.
+Muat skill `triage-validation` + `evidence-hygiene` + `report-writing`, dan ikuti `../skills/bughunt-core/resources/mdpsec-field-lessons.md` §1–§6.
 
 **Input bersifat immutable**
 - Baca laporan + bukti yang sudah ada (termasuk `vN/evidence/`). Jangan menulis ulang laporan, jangan memperbaiki narasi, jangan menambah temuan baru sebelum verdict keluar.

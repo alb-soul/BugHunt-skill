@@ -8,13 +8,13 @@ $ARGUMENTS
 
 Jaga knowledge base tetap segar dari sumber publik: HowToHunt (gitbook
 KathanP19), rilis `projectdiscovery/nuclei-templates`, dan teknik/CVE/temuan
-terbaru dari riset publik. Semua masuk `../skills/_shared/resources/hunt-news.md` (feed
+terbaru dari riset publik. Semua masuk `../skills/bughunt-core/resources/hunt-news.md` (feed
 ber-tanggal), supaya hunt berikutnya langsung memakai bypass/teknik terbaru.
 
 ## Alur wajib (berurutan)
 
 ### 1. Snapshot baseline
-Baca `../skills/_shared/resources/hunt-news.md` (batch terakhir tanggal berapa, link apa yang
+Baca `../skills/bughunt-core/resources/hunt-news.md` (batch terakhir tanggal berapa, link apa yang
 sudah tercatat). Baca `hunt-checklist` §5 (indeks HowToHunt yang sudah
 dipakai internal) sebagai daftar "sudah dikenal".
 
@@ -50,7 +50,7 @@ Prioritas: teknik yang bisa langsung diuji hitam-putih (bypass 403/WAF,
 kelas vuln baru, pola IDOR/auth baru) di atas berita umum.
 
 ### 5. Tulis batch
-Append ke `../skills/_shared/resources/hunt-news.md` dengan header `## YYYY-MM-DD` (UTC) + 3
+Append ke `../skills/bughunt-core/resources/hunt-news.md` dengan header `## YYYY-MM-DD` (UTC) + 3
 seksi (HowToHunt · Nuclei · Teknik/CVE). Rangkum perubahan 3–5 baris di chat.
 
 ### 6. Merge opsional (butuh persetujuan)
@@ -61,7 +61,7 @@ di `hunt-news.md`.
 
 ## Constraints
 - Update knowledge lokal saja — **tidak mengirim traffic ke target hunting**.
-- Ikuti `../skills/_shared/resources/scripting-conventions.md` (python-first) untuk semua
+- Ikuti `../skills/bughunt-core/resources/scripting-conventions.md` (python-first) untuk semua
   fetch/parse.
 - Maks ~20 item teknik per batch (detail, bukan daftar judul).
 - Jangan taruh payload ofensif masif/exploit mentah — pola deteksi/bypass

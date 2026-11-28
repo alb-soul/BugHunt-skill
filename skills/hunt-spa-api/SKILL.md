@@ -1,11 +1,9 @@
 ---
 name: hunt-spa-api
 description: Discover a single-page-app's hidden backend API from its public JS bundle, then test that API for broken access control / missing authentication. One of the highest-yield web plays in modern recon — SPAs ship their entire backend route map to the browser, and the API behind them is frequently missing the auth middleware the login page implies. Built from an authorized engagement where this play found an unauthenticated financial API that an ASM scan reporting hundreds of "Criticals" completely missed. Use whenever a target serves a JS-heavy SPA (React/Vue/Angular/Next), an "app"/"console"/"dashboard"/"portal" subdomain, or any `*api*` host shows up in recon. Leaked build artifacts (source maps / .env / .git / asset-manifest) are owned by hunt-source-leak; API version-inventory and behavioral diffing by hunt-shadow-api; this skill owns mapping a live SPA's backend routes from its JS bundle and testing them for broken access control / missing auth.
-sources: authorized-engagement
-report_count: 1
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../_shared/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../_shared/opencode-ops-agents.md` dan `../_shared/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
 
 > **Kelas umum/payload:** `web2-vuln-classes` §12 (API misconfig);
 > `input-validation`.
@@ -121,9 +119,29 @@ The frontend login is theatre if the API doesn't independently validate the toke
 
 ## Related Skills & Chains
 
-- **`hunt-api-misconfig`** — once the API is mapped, run the broader misconfig matrix (method tampering, mass assignment, JWT alg confusion) per route.
-- **`hunt-idor`** — the `account_id`/`order_id` pivots feed straight into IDOR testing across discovered routes.
+- **`web2-vuln-classes` §API`** — once the API is mapped, run the broader misconfig matrix (method tampering, mass assignment, JWT alg confusion) per route.
+- **`web2-vuln-classes` §IDOR`** — the `account_id`/`order_id` pivots feed straight into IDOR testing across discovered routes.
 - **`hunt-source-leak`** — sourcemaps (`*.js.map`) reconstruct original source for deeper route/secret extraction; same harvesting muscle.
 - **`hunt-nextjs`** — for Next.js targets, layer the middleware-bypass (`x-middleware-subrequest`) and `/_next/data` route tests on top of this.
 - **`redteam-mindset`** — the data-minimization boundary governs step 5: prove the missing check, don't exfiltrate the table.
-- **`recon-scope-triage`** — verify the API host actually belongs to the target before testing (don't pop a same-named third party's API).
+- **`web2-recon`** — verify the API host actually belongs to the target before testing (don't pop a same-named third party's API).
+
+## ARTEX api-recon phase model (additive bridge, see `../bughunt-core/resources/artex-method.md`)
+
+Borrowed from ARTEX `skills/api-recon` (AGPL upstream distilled). When the SPA
+is the main input, prefer their phase structure over free-form crawling:
+
+| Phase | What to do | Notes |
+|---|---|---|
+| 0 | Classify SPA vs MPA; create `OUTDIR` | do not modify bundled scripts |
+| 1 | Static harvest (`harvest_static.py`): HTML scripts → webpack/Vite manifest → lazy chunks → `api_static.txt`, `routes.txt`, `js/` | verify with `wc -l`; never grep raw >100 KB bundles into chat |
+| 1b | Parameter reverse engineering: anchor-window expansion + form-binding trace + transport shapes (REST/GraphQL/form/multipart/path) | output `param_candidates.json` with confidence |
+| 2 | Three auth gates: **render** (how does the app decide logged-in?), **interceptor** (what triggers the redirect to `/login`?), **content** (menu/permission source) | exit = write `config.json` for runtime |
+| 3 | Runtime harvest: `depth` (batch, method+bodies+WS/SSE) then `coverage` (click-nav + parameter trigger matrix + multi-sample diff) | hook & stub with `preload.js` at `document-start` (L1 auth stubs, L2 negative fix-up, L3 `/api` fallback) |
+| 4 | Permission-tree restoration when modules render blank (stub shape / permission codes) | rerun phase 3 |
+| 5 | Merge, report, and **push discovered service/endpoint assets into the per-target asset ledger** (our `surface.txt`) |
+
+Rules: **credential-free** by default (stubs, not real logins), "static is the
+safety net" when runtime is blocked, and the "definition of done" here is
+runtime + dynamic enumeration **plus** the parameter trigger matrix — not just
+a static grep. See full detail in `../bughunt-core/resources/artex-method.md` §6.

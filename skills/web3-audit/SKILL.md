@@ -550,4 +550,4 @@ forge coverage --report summary
 ```
 
 ## FLARESOLVERR NOTE
-Rarely needed (RPC endpoints are seldom challenge-gated), but if a dApp backend or explorer returns CF challenge pages, solve via FlareSolverr rather than treating it as down. Protocol: `../_shared/resources/flaresolverr.md`.
+Rarely needed (RPC endpoints are seldom challenge-gated), but if a dApp backend or explorer returns CF challenge pages, solve via FlareSolverr rather than treating it as down. Protocol: `../bughunt-core/resources/flaresolverr.md`.

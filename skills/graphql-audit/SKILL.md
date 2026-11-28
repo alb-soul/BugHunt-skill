@@ -526,4 +526,4 @@ Remediation:
 | `wscat` | WebSocket subscription testing | `npm i -g wscat` |
 
 ## FLARESOLVERR (challenge-gated GraphQL)
-A `/graphql` that returns 403 challenge HTML to every probe (including `graphw00f`) isn't hardened — it's edge-gated. Solve via FlareSolverr (`cf_clearance` + solution UA), then run the normal audit (introspection → batching → IDOR). Never mistake a challenge page for "schema locked down". Limits: `../_shared/resources/flaresolverr.md`.
+A `/graphql` that returns 403 challenge HTML to every probe (including `graphw00f`) isn't hardened — it's edge-gated. Solve via FlareSolverr (`cf_clearance` + solution UA), then run the normal audit (introspection → batching → IDOR). Never mistake a challenge page for "schema locked down". Limits: `../bughunt-core/resources/flaresolverr.md`.

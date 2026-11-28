@@ -8,6 +8,8 @@
 - Delta aktif: <X> host, <Y> endpoint baru
 - Siklus terakhir: #<n> (<tanggal>)
 - Blocker saat ini: <tidak ada | butuh sesi | ...>
+- Scope: `scope.json` — <n> in-scope, <m> out-of-scope; terakhir dicek <tanggal>
+- Program rules: `PROGRAM-RULES.md` — automation <ya/tidak>, DoS <ya/tidak>, multi-akun <ya/tidak>
 - ACCESS_MODE: <RICH | PARTIAL | UNAUTH> — alasan: < bukti >
 - UNAUTH_EXHAUSTED: <belum | ya — bukti U1..U8> (gate §0B-3; akun tidak boleh dibuat sebelum `ya`)
 - AKUN_DIBUTUHKAN_KARENA: <belum relevan | alasan struktural fitur yang mustahil diuji tanpa sesi>
@@ -29,12 +31,12 @@
 - <surface> — hipotesis: <...> — tes berikutnya: <...>
 
 ## Antrean surface baru (§0E-2 — WAJIB scooped dalam siklus yang sama)
-> Tiap item WAJIB: baseline (kalau host) → 1 vuln class → masuk probe di atas.
+> Tiap item WAJIB: scope check → baseline (kalau host) → 1 vuln class → masuk probe di atas.
 > Tidak boleh menggantung >1 siklus.
 
-| Item | Tipe | Sumber (provenance) | Baseline | Kelas | Status |
-|---|---|---|---|---|---|
-| `<host/endpoint>` | host/endpoint/param/key | js/response/error/robots/oauth | <kode> | <kelas> | <antre/baseline/dihunt> |
+| Item | Tipe | Sumber (provenance) | Scope | Baseline | Kelas | Status |
+|---|---|---|---|---|---|---|
+| `<host/endpoint>` | host/endpoint/param/key | js/response/error/robots/oauth | in/out | <kode> | <kelas> | <antre/baseline/dihunt> |
 | ... | | | | | |
 
 ## Butuh user

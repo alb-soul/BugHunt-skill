@@ -93,11 +93,11 @@ tidak terpasang. Contoh: `hunt-session` ada di lokal, jadi tetap
 Catatan: skill lokal adalah **satu-satunya sumber kebenaran** untuk aturan
 operasional (gate `UNAUTH_EXHAUSTED`, write-guard `poc-`, state file, severity
 filter). Skill ported tidak boleh menimpa aturan itu — lihat
-`resources/hunt-core.md` dan `opencode-ops-agents.md`.
+`resources/hunt-core.md` dan `contract.md`.
 
 ## 4. Field tips 2026-11 (thread X)
 
-`skills/_shared/resources/field-tips-2026-11.md` merangkum tips/teknik dari
+`skills/bughunt-core/resources/field-tips-2026-11.md` merangkum tips/teknik dari
 thread publik X. Ringkasan faktual + sitasi per sumber; bukan reproduksi penuh.
 
 | Penulis | Topik | URL |

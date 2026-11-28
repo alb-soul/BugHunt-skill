@@ -297,4 +297,4 @@ For deep dives into specific areas:
 - `web3/12-dex-lp-attacks.md` — DEX & LP manipulation patterns (sandwich, pool sniping, CL position attacks)
 
 ## FLARESOLVERR NOTE
-Mostly N/A here (RPC/explorer APIs are rarely challenge-gated), but if a project explorer or API returns CF challenge pages instead of data, solve via FlareSolverr rather than assuming the endpoint is dead. Protocol: `../_shared/resources/flaresolverr.md`.
+Mostly N/A here (RPC/explorer APIs are rarely challenge-gated), but if a project explorer or API returns CF challenge pages instead of data, solve via FlareSolverr rather than assuming the endpoint is dead. Protocol: `../bughunt-core/resources/flaresolverr.md`.

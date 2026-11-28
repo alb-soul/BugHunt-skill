@@ -100,7 +100,7 @@ grep -rnE "HmacSHA|createHmac|sign\(|nonce|timestamp|CryptoJS|JSEncrypt|wasm" <j
 - Prettify minified bundle dulu; mulai dari string literal header (`X-Signature`,
   `sign`, `token`) lalu trace writer ← builder ← entry ← source.
 - Scanner hit = **lead**; buktikan `sign(input)` equivalence untuk input baru.
-- Detail tool: `../_shared/resources/sast.md`.
+- Detail tool: `../bughunt-core/resources/sast.md`.
 
 ### Strong first observation points (where to put the breakpoint)
 
@@ -305,4 +305,4 @@ Same spine, harder shell. These ship an SDK that emits an opaque sensor blob (`X
 See `references/browser-js-signing.md` for the full browser-JS staging detail, the boundary model, and handoff-card discipline.
 
 ## FLARESOLVERR (challenge vs signature — don't confuse them)
-A Cloudflare challenge (`cf-mitigated`, `Just a moment...`) is NOT request signing: solve it with FlareSolverr (`sessions.create` → `request.get` → `cf_clearance`) instead of reversing anything. Only escalate to the locate→recover→runtime→replay spine when a replay with valid clearance still fails on a `sign/sig/hmac` field. Note the limit: FlareSolverr never yields AWS-WAF bot tokens (`x-aws-waf-token`) — those need a real interactive browser. Protocol: `../_shared/resources/flaresolverr.md`.
+A Cloudflare challenge (`cf-mitigated`, `Just a moment...`) is NOT request signing: solve it with FlareSolverr (`sessions.create` → `request.get` → `cf_clearance`) instead of reversing anything. Only escalate to the locate→recover→runtime→replay spine when a replay with valid clearance still fails on a `sign/sig/hmac` field. Note the limit: FlareSolverr never yields AWS-WAF bot tokens (`x-aws-waf-token`) — those need a real interactive browser. Protocol: `../bughunt-core/resources/flaresolverr.md`.

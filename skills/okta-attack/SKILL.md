@@ -1,17 +1,15 @@
 ---
 name: okta-attack
 description: Okta-as-IdP red-team attack chain — tenant discovery, user enumeration (multiple vectors), authentication flow analysis (factors enumeration, push-notification fatigue, SMS bypass), password spray with lockout discipline, Okta-specific phishing primitives (kits, FastPass abuse, OIDC redirect_uri tampering), MFA enumeration, post-compromise admin API surface. Many enterprise orgs use Okta instead of (or alongside) Entra ID. Distinct endpoints, distinct rate-limiting, distinct factor flows. Use when recon shows `<tenant>.okta.com`, `<tenant>.okta-emea.com`, `<tenant>.oktapreview.com`, or autodiscover-style records pointing at Okta IdP.
-sources: public-okta-docs, idp-redteam-knowledge, disclosed-incidents
-report_count: 8
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../_shared/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../_shared/opencode-ops-agents.md` dan `../_shared/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
 
 > **LOCAL GATE (wajib):** spray/credential testing hanya jika program
 > **eksplisit** mengizinkan; baca gate di `credential-attack`. Maksimal
 > 1–2 attempt/user (Okta bisa lockout di 3), jangan menyentuh akun yang sudah
 > locked. Push-fatigue/SMS bypass hanya bila diizinkan. Ikuti
-> `../_shared/resources/hunt-core.md` §0H.
+> `../bughunt-core/resources/hunt-core.md` §0H.
 
 ## When to use this skill
 
@@ -156,7 +154,7 @@ Response structure reveals factor configuration:
 ## Password spray (with Okta-specific lockout discipline)
 
 > **Gate:** spray hanya jika program eksplisit mengizinkan credential testing —
-> baca `credential-attack` dan `../_shared/resources/hunt-core.md` §0H.
+> baca `credential-attack` dan `../bughunt-core/resources/hunt-core.md` §0H.
 
 ### Lockout policy
 Okta default: **10 failed sign-ins → lockout** (configurable per-org). Some orgs configure much stricter (3 fails).
@@ -237,7 +235,7 @@ Each Okta SAML app has its own SP metadata:
 curl -sk "https://<tenant>.okta.com/app/<app_id>/sso/saml/metadata"
 
 # Look for:
-#   AuthnRequestsSigned="false"  ← see hunt-saml for XSW
+#   AuthnRequestsSigned="false"  ← see `web2-vuln-classes` §SAML for XSW
 #   WantAssertionsSigned="false" ← assertion-replay possible
 #   <NameIDFormat>...emailAddress</NameIDFormat>
 ```
@@ -312,9 +310,9 @@ Okta FastPass is push-based + device-bound. Bypasses:
 ## Bridge to neighboring skills
 
 - `m365-entra-attack` — sibling skill for the M365 case; identical mental model
-- `hunt-oauth` — OIDC redirect_uri tampering, state attack, PKCE bypass
-- `hunt-saml` — XSW / signature-stripping for per-app SAML SP
-- `hunt-mfa-bypass` — push fatigue, OTP brute, replay
+- `web2-vuln-classes` §OAuth` — OIDC redirect_uri tampering, state attack, PKCE bypass
+- `web2-vuln-classes` §SAML` — XSW / signature-stripping for per-app SAML SP
+- `web2-vuln-classes` §MFA` — push fatigue, OTP brute, replay
 - `mid-engagement-ir-detection` — Okta SOC dashboards are sensitive; expect mitigations during testing
 
 ---
@@ -401,8 +399,8 @@ These are the canonical public references that justify the techniques in this sk
 
 ## Related Skills & Chains
 
-- **`hunt-subdomain`** — Okta tenant naming patterns (`<org>.okta.com`, `<org>.oktapreview.com`, `<org>-admin.okta.com`) frequently include orphan/dev tenants. Chain primitive: Okta tenant discovery via `/.well-known/okta-organization` → enumerate `<org>-dev`, `<org>-uat`, `<org>-test` subdomains → `hunt-subdomain` orphan-tenant identification → claim abandoned tenant → SSO takeover (legitimate `<org>` users redirected through compromised IdP for any app federated to the dev tenant).
+- **`web2-recon`** — Okta tenant naming patterns (`<org>.okta.com`, `<org>.oktapreview.com`, `<org>-admin.okta.com`) frequently include orphan/dev tenants. Chain primitive: Okta tenant discovery via `/.well-known/okta-organization` → enumerate `<org>-dev`, `<org>-uat`, `<org>-test` subdomains → `web2-recon` orphan-tenant identification → claim abandoned tenant → SSO takeover (legitimate `<org>` users redirected through compromised IdP for any app federated to the dev tenant).
 - **`m365-entra-attack`** — Okta-as-IdP for M365 is common in hybrid orgs. Chain primitive: `okta-attack` user enumeration + spray succeeds on Okta tenant → Okta is federated to Entra → SAML assertion issued by compromised Okta user → full M365 access without ever touching `login.microsoftonline.com` directly (bypasses Entra Conditional Access in many configurations).
-- **`hunt-saml`** — Okta issues SAML assertions to every federated downstream app. Chain primitive: Okta admin or developer credential captured → mint arbitrary SAML assertions in Okta admin → `hunt-saml` XSW or signature manipulation not even needed — legitimately signed assertions for arbitrary impersonation across every federated app (Salesforce, Workday, AWS, GitHub, M365).
-- **`hunt-mfa-bypass`** — Okta supports multiple factors with varying enforcement. Chain primitive: Okta password sprayed → MFA challenge → `hunt-mfa-bypass` factor-downgrade (push-fatigue, SMS fallback, voice fallback, security-question fallback) → bypass to authenticated session.
+- **`web2-vuln-classes` §SAML`** — Okta issues SAML assertions to every federated downstream app. Chain primitive: Okta admin or developer credential captured → mint arbitrary SAML assertions in Okta admin → `web2-vuln-classes` §SAML` XSW or signature manipulation not even needed — legitimately signed assertions for arbitrary impersonation across every federated app (Salesforce, Workday, AWS, GitHub, M365).
+- **`web2-vuln-classes` §MFA`** — Okta supports multiple factors with varying enforcement. Chain primitive: Okta password sprayed → MFA challenge → `web2-vuln-classes` §MFA` factor-downgrade (push-fatigue, SMS fallback, voice fallback, security-question fallback) → bypass to authenticated session.
 - **`triage-validation`** — Okta findings can be high-impact but need the 7-Question Gate run on whether the captured artifact (token, code, factor) actually grants meaningful access. Chain primitive: validated Okta primitive → `triage-validation` to confirm access plane → `redteam-report-template` with explicit federated-app blast-radius.

@@ -11,7 +11,7 @@ Sumber metodologi: [HowToHunt](https://kathan19.gitbook.io/howtohunt) (KathanP19
 
 ## §0 Cara pakai (wajib)
 
-1. **Pilih unit surface**: satu endpoint, satu host, atau satu fitur (mis. `POST /api/search`, `oauth.wallet.etoro.com`, flow signup).
+1. **Pilih unit surface**: satu endpoint, satu host, atau satu fitur (mis. `POST /api/search`, `oauth.<provider>.<target>`, flow signup).
 2. **Salin matriks yang relevan** dari §2 ke `PROBES.md` di direktori target (satu seksi per unit).
 3. **Eksekusi per baris**: jalankan probe-nya (load skill di kolom Route bila perlu), catat hasil dengan kode status §3 + bukti.
 4. **Gate**: unit dinyatakan exhausted HANYA bila semua baris applicable berstatus HIT/DEAD/N-A. Klaim "tidak ada bug" tanpa matriks lengkap = dilarang.
@@ -175,9 +175,9 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 ### M14 — App-Layer DoS (per input/surface — bounded, bukan network DDoS)
 
 > Overlay `principal-engineer` §5.6a + hunt-core §0J. **Network/volumetric DoS = OOS.**
-> **App-layer DoS = IN SCOPE**: satu/beberapa request yang menghabiskan CPU/memori/
-> koneksi/queue. Wajib bounded: 1–2 request per hipotesis, timeout 10s, stop jika
-> >5s; dilarang flood/paralel massal.
+> **App-layer DoS hanya diuji jika `PROGRAM-RULES.md` mengizinkan** (banyak program
+> melarang stress/DoS). Wajib bounded: 1–2 request per hipotesis, timeout 10s,
+> stop jika >5s; dilarang flood/paralel massal. Policy silent → `N-A`.
 
 - [ ] **ReDoS/algorithmic complexity** — field yang divalidasi server (email, URL, slug, keyword, filename, search); payload `(a+)+$`, `a@a!`, 10k `a`, regex/wildcard; ukur TTFB, bukan total.
 - [ ] **Unbounded width/pagination** — array 1k–10k+ (tag/links/images/ids), `limit`/`pageSize`/`offset` raksasa/negatif; cek 5xx/timeout/response size.
@@ -208,7 +208,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M16 — Flow abuse (break the flow) & negative space (inline per endpoint)
 
-> Overlay: `../_shared/resources/flow-abuse-and-source-first.md` (hunt-core §0L).
+> Overlay: `../bughunt-core/resources/flow-abuse-and-source-first.md` (hunt-core §0L).
 > **Dijalankan sambil probe, bukan fase terpisah**: begitu endpoint ber-state
 > disentuh, mutasinya masuk batch request yang sama. "Sudah mengikuti alur UI"
 > bukan bukti.
@@ -223,10 +223,10 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M17 — Closeout & coverage audit (per target, sebelum klaim exhausted)
 
-> Sumber lapangan: `../_shared/resources/mdpsec-field-lessons.md` §5. Prinsipnya:
+> Sumber lapangan: `../bughunt-core/resources/mdpsec-field-lessons.md` §5. Prinsipnya:
 > kandidat bernilai tinggi **tidak boleh hilang** hanya karena tidak terpicu UI.
-> Jalankan `python _shared/scripts/probe_audit.py . --coverage` — gate ini harus
-> bisa diperiksa mesin, bukan dirasa.
+> Jalankan `python3 <skills-dir>/bughunt-core/scripts/probe_audit.py . --coverage`
+> (atau `/hunt-gate`) — gate ini harus bisa diperiksa mesin, bukan dirasa.
 
 - [ ] **Identity lane tercatat** di `NEXT.md`: `unauth` / `single` / `dual` (= ACCESS_MODE). Tanpa ini, klaim "tidak bisa diuji" tidak sah.
 - [ ] **Untested shapes = 0**: setiap entri `surface.txt` sudah menerima minimal 1 test event, **atau** punya pengecualian sah (`scope-excluded` / `policy-excluded` + alasan 1 baris).
@@ -282,12 +282,12 @@ matriks ini terisi (hunt-core §0D/§0I-6).
 | Kontrak/token audit | `web3-audit`, `meme-coin-audit` |
 | Validasi temuan sebelum lapor | `triage-validation` → agent `validator` |
 | Chain low→impact | agent `chain-builder` |
-| Inventory Phase 0 / coverage / residual risk | `principal-engineer` + `../_shared/templates/PHASE0-INVENTORY.md` |
+| Inventory Phase 0 / coverage / residual risk | `principal-engineer` + `../bughunt-core/templates/PHASE0-INVENTORY.md` |
 | Flow abuse / BTF / negative space / INJECTION-MAP | resource `flow-abuse-and-source-first.md` + M16 |
 | Bypass 401/403/404 | hunt-core §0I-2 → `/bypass-403` → `security-arsenal` |
 | Tulis laporan H1/BC | `report-writing` → agent `report-writer` |
 
-Alur baku per HIT: matriks ini → `triage-validation` → (`chain-builder` bila low) → `report-writing`. Skill ini TAK PERNAH menulis laporan; ia hanya memastikan tidak ada probe yang miss. (Tabel routing normatif: hunt-core §0G; peta global & alias: `../_shared/resources/bughunting-map.md`.)
+Alur baku per HIT: matriks ini → `triage-validation` → (`chain-builder` bila low) → `report-writing`. Skill ini TAK PERNAH menulis laporan; ia hanya memastikan tidak ada probe yang miss. (Tabel routing normatif: hunt-core §0G; peta global & alias: `../bughunt-core/resources/bughunting-map.md`.)
 
 ## §5 Indeks HowToHunt (rujukan cepat per kelas)
 

@@ -1,11 +1,9 @@
 ---
 name: hunt-shadow-api
-description: "Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) — enumerate the full API version history (v1/v2/beta/legacy paths, header- and subdomain-based versioning), pull and diff every reachable OpenAPI/Swagger spec (including ones only findable via the Wayback Machine), and behaviorally diff old vs. current versions for auth/rate-limit/validation regressions rather than just response-shape differences. Distinct from hunt-api-misconfig, which owns exploitation once you have a spec or endpoint (mass assignment, JWT, OData, Swagger-chain attacks); distinct from hunt-subdomain, which owns host-level discovery. This skill owns the version-inventory and behavioral-diff workflow itself. Use when the target has versioned API paths, multiple specs, a changelog referencing deprecated endpoints, or a mobile app whose hardcoded backend calls look older than the current web app's."
-sources: owasp_api_top10_2023, portswigger_research, public_research
-report_count: 0
+description: "Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) — enumerate the full API version history (v1/v2/beta/legacy paths, header- and subdomain-based versioning), pull and diff every reachable OpenAPI/Swagger spec (including ones only findable via the Wayback Machine), and behaviorally diff old vs. current versions for auth/rate-limit/validation regressions rather than just response-shape differences. Distinct from web2-vuln-classes §API + input-validation, which own exploitation once you have a spec or endpoint (mass assignment, JWT, OData, Swagger-chain attacks); distinct from web2-recon, which owns host-level discovery. This skill owns the version-inventory and behavioral-diff workflow itself. Use when the target has versioned API paths, multiple specs, a changelog referencing deprecated endpoints, or a mobile app whose hardcoded backend calls look older than the current web app's."
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../_shared/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../_shared/opencode-ops-agents.md` dan `../_shared/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
 
 > **Kelas umum/payload:** `web2-vuln-classes` §12 (API misconfig);
 > `input-validation`.
@@ -29,7 +27,7 @@ Trigger when:
   exist.
 
 DO NOT use for single-version APIs with no version history — there's nothing to diff; go
-straight to `hunt-api-misconfig` for direct exploitation of the one surface that exists.
+straight to `web2-vuln-classes` §API` for direct exploitation of the one surface that exists.
 
 ---
 
@@ -99,7 +97,7 @@ are the finding.
   backported.
 - **Input validation.** Send the identical injection/oversized/malformed payload to both; the
   old version accepting what the new one rejects means hardening happened forward-only —
-  chain into whichever injection class the payload targets (`hunt-sqli`, `hunt-idor`, etc.).
+  chain into whichever injection class the payload targets (`web2-vuln-classes` §SQLi`, `web2-vuln-classes` §IDOR`, etc.).
 - **Field exposure.** Does the old version's response body include fields — internal IDs, other
   users' data, internal notes, PII — that the current version has since redacted?
 
@@ -135,7 +133,7 @@ are the finding.
 | Finding | Severity |
 |---|---|
 | Old version bypasses auth entirely where current version requires it | Critical |
-| Old version missing rate-limit present on current version | Medium–High (chain via `hunt-brute-force`) |
+| Old version missing rate-limit present on current version | Medium–High (chain via `credential-attack`) |
 | Old version leaks extra fields (PII, internal IDs) vs. current | Medium–High |
 | Old version accepts payloads the current version now validates/sanitizes | High (chain to the underlying injection class) |
 | Version is reachable but behaviorally identical to current | Informational |
@@ -144,15 +142,15 @@ are the finding.
 
 ## Related Skills & Chains
 
-- **`hunt-api-misconfig`** — owns exploitation once a spec or endpoint is in hand (mass
+- **`web2-vuln-classes` §API`** — owns exploitation once a spec or endpoint is in hand (mass
   assignment, JWT attacks, OData, Swagger-chain attacks). This skill hands it a sharper target:
   "here's a zombie endpoint with weaker validation than the current one."
-- **`hunt-subdomain`** — owns host/subdomain-level discovery (`api-v1.target.com` as its own
+- **`web2-recon`** — owns host/subdomain-level discovery (`api-v1.target.com` as its own
   host, potential takeover). This skill owns what happens once you're inside a given host's
   version surface.
 - **`hunt-source-leak`** — JS-bundle grep for internal/undocumented calls; reused here
   specifically for version-diffing rather than secret extraction.
 - **`apk-redteam-pipeline`** / **`ios-redteam-pipeline`** — mobile builds routinely hardcode an
   older API version; every mobile-sourced endpoint is a version-diff candidate.
-- **`hunt-brute-force`** — a rate-limit regression found here is only a complete finding once
+- **`credential-attack`** — a rate-limit regression found here is only a complete finding once
   chained to actual brute-forceable impact (login, OTP, enumeration).

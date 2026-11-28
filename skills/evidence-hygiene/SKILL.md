@@ -1,10 +1,9 @@
 ---
 name: evidence-hygiene
 description: "Evidence-capture and PoC-redaction discipline for bug-bounty submissions: cookie redaction protocol (which fields to mask, Preview annotation / Burp panel hiding / DevTools workflow), PII black-bar discipline (what to mask in other-user data — names, emails, phones, faces — vs what is safe to leave — usernames, trace IDs, request bodies), HAR file sanitization (jq filters for Cookie/Set-Cookie/Authorization headers), Burp Repeater/Intruder screenshot hygiene (hide request body, show only Results table for rate-limit attacks), Chrome DevTools Console PoC patterns (credentials include so cookies are not echoed, labeled console.log), screenshot capture order, filename conventions, post-submission rotation hygiene. Use BEFORE any PoC screenshot, BEFORE attaching a HAR, or whenever preparing evidence with session cookies or other-user PII. Pairs with bugcrowd-reporting and report-writing."
-sources: community, operator_experience
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../_shared/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../_shared/opencode-ops-agents.md` dan `../_shared/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
 
 # EVIDENCE HYGIENE — PoC Capture & Redaction Discipline
 
@@ -353,7 +352,7 @@ Quarterly, sweep your `~/security-research/` and `~/Downloads/` for stale HARs /
 | "What VRT / severity / OOS rebuttal for Bugcrowd?" | `bugcrowd-reporting` |
 | "How do I redact / sanitize this evidence?" | This skill (`evidence-hygiene`) |
 | "How do I demonstrate the bug actually fires?" | `security-arsenal` |
-| "Where are the recon probes for this asset class?" | `offensive-osint` |
+| "Where are the recon probes for this asset class?" | `web2-recon` |
 
 ---
 
@@ -363,7 +362,7 @@ This skill is meant to be loaded together with `report-writing` and (for Bugcrow
 
 - **What** to capture (that's `triage-validation` and `report-writing`'s job — they tell you what evidence is required for the report to be accepted)
 - **How** to demonstrate exploitation (that's `security-arsenal`'s job — payloads to send)
-- **Where** to find the assets (that's `offensive-osint`'s job — recon)
+- **Where** to find the assets (that's `web2-recon`'s job — recon)
 
 This skill covers ONLY the redaction / sanitization / hygiene layer that sits between "I have evidence" and "I'm attaching it to the platform."
 
@@ -376,3 +375,42 @@ This skill covers ONLY the redaction / sanitization / hygiene layer that sits be
 - **`triage-validation`** — When deciding which evidence is required at all. Workflow primitive: `triage-validation` says "you need a 5-screenshot PoC for password-change-without-step-up"; this skill says "here's how to capture and redact those 5 screenshots cleanly."
 - **`security-arsenal`** — When the payload that produced the evidence is being documented. Workflow primitive: the payload (from `security-arsenal`) goes in the report verbatim; its output / response (handled by this skill) gets cookie / PII redacted before screenshotting.
 - **`bb-methodology`** — When Phase 5 (Validate & Report) needs evidence captured. Workflow primitive: Phase 5's evidence-capture step routes through this skill before the report is drafted.
+
+## ARTEX evidence manifest & PoE bridge (additive)
+
+Paraphrased from `ARTEX/docs/vulnerability-traffic-evidence.md` (AGPL upstream
+distilled). When you attach more than one capture to a finding, **keep the
+manifest structure** even if you don't use the ARTEX platform:
+
+```text
+evidence/<finding_id>/<binding_id>/
+  manifest.json        # traffic_id, captured_at, URL, method, status, headers
+  request.http         # verbatim request
+  response.http        # verbatim response (gzip/deflate DECODED before quoting)
+  sha-256              # recorded in manifest, verified on read
+```
+
+Order matters. Binding roles:
+
+| Role | Meaning |
+|---|---|
+| `baseline` | the control probe (normal request, not exploit) |
+| `proof`    | the reproduction capture |
+| `verification` | extra check supporting the proof |
+| `supporting` | anything else |
+
+Rules to adopt:
+
+- Appending the same snapshot twice must not create a duplicate binding.
+- An append that changes an existing binding's `role`/`note` increments a
+  **version**; a write against a stale version is a hard conflict, not a silent
+  overwrite.
+- **PoE level + verification state** belong to the finding, not only the
+  message text; a finding with only chat-text quotes and no bound `proof`
+  binding is not verified.
+- **Retester loop**: a dedicated re-run with an optional *fixed version /
+  changed condition* yields one of `Still reproducible / Fixed / Cannot
+  confirm`. Preserve original evidence — never mutate it in place.
+- For sensitive captures, apply our redaction discipline on the *copies* you
+  share, but keep the verbatim originals with a private hash so the reviewer can
+  diff without touching the redacted artifact.
