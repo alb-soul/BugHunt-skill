@@ -63,7 +63,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M3 — Access control / IDOR (per ID/endpoint objek)
 
-- [ ] Ganti ID milik sendiri → milik user lain (horizontal) + peran lain (vertikal) → Route: `web2-vuln-classes` → HTH: [idor](https://kathan19.gitbook.io/howtohunt/idor/idor.md)
+- [ ] Ganti ID milik sendiri → milik user lain (horizontal) + peran lain (vertikal) → Route: `hunt-idor-bac` → HTH: [idor](https://kathan19.gitbook.io/howtohunt/idor/idor.md)
 - [ ] Tambah param ID ke request yang tak punya (`?user_id=...`) → HTH: [idor tc-1](https://kathan19.gitbook.io/howtohunt/idor/idor.md)
 - [ ] Ganti nama param (account_id→album_id) + parameter pollution (`?id=self&id=victim`) → HTH: [idor tc-2/3](https://kathan19.gitbook.io/howtohunt/idor/idor.md)
 - [ ] Ganti verb (POST→PUT/DELETE, GET→POST) + ganti Content-Type (xml/json/form) → HTH: [idor tc-4/5](https://kathan19.gitbook.io/howtohunt/idor/idor.md)
@@ -86,7 +86,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M5 — SSRF / URL-fetch / redirect (per param URL)
 
-- [ ] Skema Enum param URL (url/redirect/next/image/proxy/q/path/callback — daftar HTH) → Route: `security-arsenal` → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md), [blind-ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/blind_ssrf.md)
+- [ ] Skema Enum param URL (url/redirect/next/image/proxy/q/path/callback — daftar HTH) → Route: `hunt-ssrf`, `security-arsenal` → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md), [blind-ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/blind_ssrf.md)
 - [ ] OOB confirm via collaborator/interactsh DULU sebelum klaim → Route: `argus`
 - [ ] Localhost bypass ladder: 127.0.0.1 → [::] → desimal (`2130706433`) → oktal dotted (`0177.0.0.1`) **dan packed** (`017700000001`) → hex dotted/packed (`0x7f000001`) → `127.1` / `127.0.0.0` → IPv6-embed → URL-encode → userinfo `@`/`#` → DNS rebinding → wildcard DNS `*.nip.io` / `sslip.io` (`127.0.0.1.nip.io`, `169.254.169.254.nip.io`) → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md)
 - [ ] Cloud metadata (169.254.169.254 AWS/GCP/Azure/Oracle/Alibaba + 100.100.100.200) + file:// + dict/gopher bila didukung → HTH: [ssrf](https://kathan19.gitbook.io/howtohunt/ssrf/ssrf.md)
@@ -97,7 +97,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 - [ ] Hidden function: fuzz path (wordlist API), versi v1/v2/v3, swagger/openapi, metode tiap rute → Route: `web2-recon` → HTH: [hidden-api](https://kathan19.gitbook.io/howtohunt/api-testing/hidden_api_functionality_exposure.md)
 - [ ] JWT: alg-none, RS256→HS256, crack secret, kid (traversal/SQLi/CMD), jku/jwk/x5u, exp/aud/nbf → Route: `argus` → HTH: [jwt](https://kathan19.gitbook.io/howtohunt/jwt-attack/jwt.md)
-- [ ] OAuth: tentukan code vs implicit; implicit→ganti email/token; state hilang (linking CSRF); redirect_uri→webhook (curi code); scope escalation → Route: `web2-vuln-classes` → HTH: [oauth](https://kathan19.gitbook.io/howtohunt/oauth/oauth.md), [oauth-hunting](https://kathan19.gitbook.io/howtohunt/oauth/oauth-2.0-hunting-methodology.md)
+- [ ] OAuth: tentukan code vs implicit; implicit→ganti email/token; state hilang (linking CSRF); redirect_uri→webhook (curi code); scope escalation → Route: `hunt-oauth-oidc` → HTH: [oauth](https://kathan19.gitbook.io/howtohunt/oauth/oauth.md), [oauth-hunting](https://kathan19.gitbook.io/howtohunt/oauth/oauth-2.0-hunting-methodology.md)
 - [ ] SAML bila ada: XSW, comment injection, signature stripping → Route: `web2-vuln-classes`
 - [ ] GraphQL: introspection, clairvoyance, batching, aliasing-IDOR, depth bomb (bounded) → Route: `graphql-audit` → HTH: [graphql](https://kathan19.gitbook.io/howtohunt/graphql/graphql.md)
 - [ ] API key: scope check (pola Algolia: attributesToRetrieve `*`, filter/facet atribut internal, index kedua, dev key di source map) → Route: `web2-vuln-classes`
@@ -113,10 +113,10 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M8 — Business logic / race / uang (per flow sensitif)
 
-- [ ] Alur skip: checkout/success langsung, coupon+poin+refund kombinasi, invite/promo/verify-phone/verify-email/forget-password tanpa rate-limit → Route: `web2-vuln-classes` + M16 BTF → HTH: [rate-limit](https://kathan19.gitbook.io/howtohunt/rate-limit/rate_limit.md), [checklist-bizlogic](https://kathan19.gitbook.io/howtohunt/checklist/web-application-pentesting-checklist.md)
-- [ ] Race: limit-overrun (follow/vote/invite), multi-endpoint checkout, single-endpoint email-change, reset-token reuse (Burp parallel/single-packet, bounded) → Route: `web2-vuln-classes` → HTH: [race](https://kathan19.gitbook.io/howtohunt/race-condition/race_conditions.md)
-- [ ] Integritas: harga/qty/saldo/diskon di client, trust relationship, segregation of duties → Route: `web2-vuln-classes`
-- [ ] Chain: tiap temuan low tanya "B+C apa?" (IDOR→bypass, XSS→ATO, SSRF→metadata, redirect→OAuth) → Agent: `chain-builder`
+- [ ] Alur skip: checkout/success langsung, coupon+poin+refund kombinasi, invite/promo/verify-phone/verify-email/forget-password tanpa rate-limit → Route: `hunt-business-logic` + M16 BTF → HTH: [rate-limit](https://kathan19.gitbook.io/howtohunt/rate-limit/rate_limit.md), [checklist-bizlogic](https://kathan19.gitbook.io/howtohunt/checklist/web-application-pentesting-checklist.md)
+- [ ] Race: limit-overrun (follow/vote/invite), multi-endpoint checkout, single-endpoint email-change, reset-token reuse (Burp parallel/single-packet, bounded) → Route: `hunt-business-logic` → HTH: [race](https://kathan19.gitbook.io/howtohunt/race-condition/race_conditions.md)
+- [ ] Integritas: harga/qty/saldo/diskon di client, trust relationship, segregation of duties → Route: `hunt-business-logic`
+- [ ] Chain: tiap temuan low tanya "B+C apa?" (IDOR→bypass, XSS→ATO, SSRF→metadata, redirect→OAuth) → Route: `bug-bounty` §Known A→B→C Chains + `triage-validation`
 
 ### M9 — Client-side / browser (per app)
 
@@ -262,13 +262,17 @@ Status hidup: ✅ Fully covered · 🔄 In progress · ⏳ Pending · 🔥 High 
 ⚠️ Residual risk. Update minimal tiap 5 siklus; jangan klaim exhausted tanpa
 matriks ini terisi (hunt-core §0D/§0I-6).
 
-## §4 Sinkronisasi skill & agent (routing)
+## §4 Sinkronisasi skill (agent opsional)
 
 | Sinyal | Load |
 |---|---|
 | Mulai sesi / ganti target / tersesat | `bb-methodology` |
 | Recon, enum, crawling, JS harvesting, monitoring | `web2-recon` |
-| Kelas vuln spesifik, bypass table, contoh paid | `web2-vuln-classes` |
+| Kelas vuln spesifik, bypass table, contoh paid | `web2-vuln-classes` (index; skill dedicated menang) |
+| IDOR / BOLA / BFLA / objek/tenant | `hunt-idor-bac` |
+| URL/header yang di-fetch server | `hunt-ssrf` |
+| Checkout/wallet/kupon/refund/race | `hunt-business-logic` |
+| OAuth/OIDC/SSO/social login | `hunt-oauth-oidc` |
 | Payload XSS/SQLi/SSRF/XXE/upload/path-traversal | `security-arsenal` |
 | Semua sumbu input, ID confusion, mass assignment | `input-validation` |
 | App-layer DoS (ReDoS/width/depth/type/decompression/queue) | `input-validation` §5 + `web2-vuln-classes` §27 + gate `triage-validation` DoS |
@@ -276,18 +280,18 @@ matriks ini terisi (hunt-core §0D/§0I-6).
 | JWT confusion/crack, NoSQLi, blind/OOB, LLM red-team, CORS | `argus` |
 | GraphQL apapun | `graphql-audit` |
 | Signed/anti-bot request tak bisa replay | `client-reverse` |
-| Spray kredensial (pipeline → go/no-go) | `credential-attack` + agent `credential-hunter` |
+| Spray kredensial (pipeline → go/no-go) | `credential-attack` (pipeline + HARD STOP) |
 | APK/IPA, deeplink, WebView, pinning | `mobile-pentest` |
 | Workflow injection, runner, secret CI, supply chain | `cicd-security` |
 | Kontrak/token audit | `web3-audit`, `meme-coin-audit` |
-| Validasi temuan sebelum lapor | `triage-validation` → agent `validator` |
-| Chain low→impact | agent `chain-builder` |
+| Validasi temuan sebelum lapor | `triage-validation` (+ `/hunt-verify`) |
+| Chain low→impact | `bug-bounty` §Known A→B→C Chains + `triage-validation` |
 | Inventory Phase 0 / coverage / residual risk | `principal-engineer` + `../bughunt-core/templates/PHASE0-INVENTORY.md` |
 | Flow abuse / BTF / negative space / INJECTION-MAP | resource `flow-abuse-and-source-first.md` + M16 |
 | Bypass 401/403/404 | hunt-core §0I-2 → `/bypass-403` → `security-arsenal` |
-| Tulis laporan H1/BC | `report-writing` → agent `report-writer` |
+| Tulis laporan H1/BC | `report-writing` |
 
-Alur baku per HIT: matriks ini → `triage-validation` → (`chain-builder` bila low) → `report-writing`. Skill ini TAK PERNAH menulis laporan; ia hanya memastikan tidak ada probe yang miss. (Tabel routing normatif: hunt-core §0G; peta global & alias: `../bughunt-core/resources/bughunting-map.md`.)
+Alur baku per HIT: matriks ini → `triage-validation` → (chain: `bug-bounty` §A→B→C bila low) → `report-writing`. Skill ini TAK PERNAH menulis laporan; ia hanya memastikan tidak ada probe yang miss. (Tabel routing normatif: hunt-core §0G; peta global & alias: `../bughunt-core/resources/bughunting-map.md`.)
 
 ## §5 Indeks HowToHunt (rujukan cepat per kelas)
 

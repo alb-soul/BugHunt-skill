@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v1.2.0 — kontrak portabel.
+<!-- BugHunt-skill v1.2.1 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
@@ -78,7 +78,8 @@ Non-negotiables yang berlaku di setiap hunt:
   - source code: `source-audit` (dataflow taint source→sink→endpoint→PoC,
     Semgrep/Joern/CodeQL)
   - crypto: `web3-audit`, `meme-coin-audit`
-- 11 agent (definisi sisi harness/opencode — tidak di-bundle di repo ini): `autopilot`,
+- 11 agent (definisi sisi harness/opencode — **tidak di-bundle dan opsional**;
+  kontrak tetap jalan tanpa mereka): `autopilot`,
   `chain-builder`, `credential-hunter`, `recon-agent`, `recon-ranker`,
   `report-writer`, `token-auditor`, `validator`, `web3-auditor` (+ `explore`, `general`)
 - 11 shortcut prompt alur Indonesia (`prompts/` — canonical, termasuk `bughunting`;
@@ -272,7 +273,7 @@ probe jika sanitizer `TIDAK`/`TAK-YAKIN`. Overlay:
 Dilarang "sudah dicoba di UI" sebagai bukti.
 
 **15. Routing skill/agent otomatis (§0G).** Muat skill sebelum fase terkait.
-Urutan sebelum lapor: `triage-validation` → (`chain-builder`) → **re-triage** →
+Urutan sebelum lapor: `triage-validation` → (chain: `bug-bounty` §A→B→C bila perlu) → **re-triage** →
 **independent verify** (`/hunt-verify`) → `report-writing`.
 
 **16. Severity & write-guard (§0H).** Target medium/high/critical. Write HANYA

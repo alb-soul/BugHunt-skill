@@ -305,19 +305,25 @@ Muat resource sesuai fase. Gunakan tool `skill` untuk merutekan, `task` untuk ag
 | Repo publik / GitHub Actions / CI-CD | skill `cicd-security` |
 | 403 challenge bot-management (DataDome/Akamai/Kasada/PX/Imperva/AWS WAF/CAPTCHA/JA3) | skill `hunt-antibot` + `resources/flaresolverr.md` (Cloudflare) |
 | Buntu / butuh arah metodologi | skill `bb-methodology` |
-| Validasi temuan sebelum lapor | skill `triage-validation` + agent `validator` |
-| Perlu naik severity (chain) | agent `chain-builder` |
-| Laporan akhir | skill `report-writing` + agent `report-writer` |
-| Ranking surface pasca-recon | agent `recon-ranker` |
-| Loop otonom lintas-sesi | agent `autopilot` (opsional; default tetap alur hunt-core) |
+| Validasi temuan sebelum lapor | skill `triage-validation` (+ `/hunt-verify` untuk verifikasi independen) |
+| Perlu naik severity (chain) | skill `bug-bounty` §Known A→B→C Chains / §Conditionally Valid With Chain + `triage-validation` |
+| Laporan akhir | skill `report-writing` |
+| Ranking surface pasca-recon | skill `bb-methodology` (Wide/Deep) + `hunt-checklist` M1 |
+| Loop otonom lintas-sesi | prompt `/hunt-full` + `scripts/hunt_runner.py` |
 | Web3/DeFi dalam scope | skill `web3-audit` (token: `meme-coin-audit`) |
 | Kredensial/spray (hanya bila diminta) | skill `credential-attack` |
 | Referensi hunter umum (checklist, gate, template) | skill `bug-bounty` |
 
+> **Agent harness = opsional.** Nama `validator`, `chain-builder`, `report-writer`,
+> `recon-ranker`, `autopilot` adalah agent sisi harness yang **tidak di-bundle**.
+> Kontrak tidak boleh bergantung padanya: semua gate wajib bisa dijalankan lewat
+> skill/command di tabel ini. Jika harness menyediakan agent tersebut, boleh
+> dipakai sebagai akselerator — bukan syarat.
+
 Aturan:
 1. Muat skill **sebelum** fase terkait dimulai, bukan setelah stuck.
 2. Satu skill per kebutuhan; jangan muat semua di awal.
-3. Urutan wajib sebelum lapor: `triage-validation` → (`chain-builder` bila perlu) → `report-writing`.
+3. Urutan wajib sebelum lapor: `triage-validation` → (`bug-bounty` §chain bila perlu) → `report-writing`.
 4. Peta global & alias (non-normative overview): `resources/bughunting-map.md`.
    Feed teknik/bypass terbaru: `resources/hunt-news.md` (diisi via
    `/update-bughunting-skills`) — baca batch terakhir saat stuck di blokir.
@@ -342,7 +348,7 @@ Aturan:
 
 ### Severity
 - Fokus temuan **medium / high / critical**.
-- **Low di-skip** kecuali: (a) impact nyata (bukan teori), atau (b) bisa dichain ke severity lebih tinggi → pakai agent `chain-builder`.
+- **Low di-skip** kecuali: (a) impact nyata (bukan teori), atau (b) bisa dichain ke severity lebih tinggi → muat `bug-bounty` §Conditionally Valid With Chain + `triage-validation`.
 - Catat severity ringkas (CVSS 3.1: vektor utama + skor) per finding sejak §4.
 
 ### Explicit skip-list (hemat waktu, WAJIB)
@@ -416,8 +422,8 @@ teknik/famili terbukti ditolak. Payload: `security-arsenal`; eksekutor:
 
 ### §0I-3 — Second-order impact & chaining
 Untuk setiap finding, jawab eksplisit: chain apa, bisa jadi ATO/mass data/
-priv-esc/RCE/internal pivot, siapa terdampak, preconditions. Route agent
-`chain-builder`; gate `triage-validation`.
+priv-esc/RCE/internal pivot, siapa terdampak, preconditions. Route:
+`bug-bounty` §Known A→B→C Chains; gate `triage-validation`.
 
 ### §0I-4 — Error handling, feature flag, hidden functionality
 Paksa error (type confusion, oversized, null, array/object, duplikat), bandingkan

@@ -47,6 +47,7 @@ const MAX_CONTINUATIONS = 3;
 type AuditResult = {
   verdict: "blocked" | "clean" | "no-ledger";
   open_count?: number;
+  coverage_count?: number;
   next_count?: number;
   open_items?: { file: string; line: number; text: string }[];
   next_items?: { file: string; line: number; text: string }[];
@@ -64,7 +65,7 @@ export default function huntGate(pi: any) {
     for (const bin of ["python", "py", "python3"]) {
       let stdout = "";
       try {
-        const res = await pi.exec(bin, [SCRIPT, cwd, "--json"], { cwd, timeout: 25000 });
+        const res = await pi.exec(bin, [SCRIPT, cwd, "--json", "--coverage"], { cwd, timeout: 25000 });
         stdout = res?.stdout ?? "";
       } catch (err: any) {
         // sebagian runtime melempar untuk exit code != 0 — stdout tetap bisa dipakai
@@ -88,7 +89,7 @@ export default function huntGate(pi: any) {
     const open = r.open_items || [];
     const next = r.next_items || [];
     const lines: string[] = [];
-    lines.push(`hunt-gate: ${r.open_count ?? 0} baris ledger masih terbuka, ${r.next_count ?? 0} item di NEXT.md.`);
+    lines.push(`hunt-gate: ${r.open_count ?? 0} baris ledger masih terbuka (${r.coverage_count ?? 0} coverage-gap), ${r.next_count ?? 0} item di NEXT.md.`);
     for (const it of open.slice(0, max)) lines.push(`- ${it.file}:${it.line} ${it.text}`);
     if (open.length > max) lines.push(`- ... ${open.length - max} baris lain (jalankan /hunt-gate)`);
     for (const it of next.slice(0, 5)) lines.push(`- NEXT ${it.text}`);

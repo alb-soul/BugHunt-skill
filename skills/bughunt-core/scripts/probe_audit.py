@@ -238,27 +238,77 @@ def scan_next(path: str) -> list[dict]:
     return out
 
 
+SURFACE_TYPES = {
+    "host",
+    "url",
+    "endpoint",
+    "param",
+    "js",
+    "secret",
+    "cname",
+    "port",
+}
+EXCLUDED_MARKERS = ("scope-excluded", "policy-excluded", "excluded:", "out-of-scope")
+
+
+def surface_key(entry: str) -> str:
+    """Ambil VALUE (kolom 2) dari baris surface.txt, bukan TYPE (host/url/...)."""
+    raw = entry.strip()
+    if "\t" in raw:
+        parts = [p.strip() for p in raw.split("\t") if p.strip()]
+    else:
+        parts = raw.split()
+    if not parts:
+        return ""
+    if parts[0].lower() in SURFACE_TYPES and len(parts) >= 2:
+        value = parts[1]
+    else:
+        value = parts[0]
+    return value.lower().rstrip("/")
+
+
+def _token_in(text: str, key: str) -> bool:
+    return re.search(r"(?<![\w.-])" + re.escape(key) + r"(?![\w.-])", text) is not None
+
+
+def _line_tested(line: str, key: str) -> bool:
+    """True hanya bila key muncul di baris yang juga punya status tertutup."""
+    if not _token_in(line, key):
+        return False
+    upper = line.upper()
+    return any(re.search(r"(?<![A-Z0-9-])" + re.escape(tok) + r"(?![A-Z0-9-])", upper) for tok in CLOSED_TOKENS)
+
+
 def scan_surface_coverage(target: str) -> list[dict]:
-    """M17: setiap entry surface.txt harus punya test event atau exclusion sah."""
+    """M17: setiap VALUE di surface.txt harus dites (status tertutup) atau di-exclude.
+
+    NEXT.md tidak dihitung — itu antrean, bukan bukti uji.
+    Menyebut host di prosa tanpa status HIT/DEAD/N-A juga belum cukup.
+    """
     surface = os.path.join(target, "surface.txt")
     if not os.path.isfile(surface):
         return []
-    probes_text = read(os.path.join(target, "PROBES.md")).lower()
-    next_text = read(os.path.join(target, "NEXT.md")).lower()
-    haystack = probes_text + "\n" + next_text
-    excluded_markers = ("scope-excluded", "policy-excluded", "excluded:", "out-of-scope")
+    # Jangan campur NEXT.md: "disebut di antrean" ≠ "sudah diuji".
+    evidence = "\n".join(
+        [
+            read(os.path.join(target, "PROBES.md")),
+            read(os.path.join(target, "DEADENDS.md")),
+            read(os.path.join(target, "RADAR.md")),
+        ]
+    )
+    evidence_l = evidence.lower()
     out = []
     for i, line in enumerate(read(surface).splitlines(), 1):
         entry = line.strip()
         if not entry or entry.startswith("#"):
             continue
-        key = entry.split()[0].lower().rstrip("/")
+        key = surface_key(entry)
         if len(key) < 3:
             continue
-        # Exact-ish match, bukan substring yang bisa menelan host lain.
-        if re.search(r"(?<![\w.-])" + re.escape(key) + r"(?![\w.-])", haystack):
+        if any(m in evidence_l for m in (key + " " + mk for mk in EXCLUDED_MARKERS)):
             continue
-        if any(m in haystack for m in (key + " " + mk for mk in excluded_markers)):
+        tested = any(_line_tested(ln, key) for ln in evidence_l.splitlines())
+        if tested:
             continue
         out.append(
             {

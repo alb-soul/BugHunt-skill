@@ -255,7 +255,7 @@ done
 
 - Semua teknik http agnostic, jalan di bash/curl atau Burp Repeater.
 - Kalau butuh klasifikasi/urutan temuan → `triage-validation`.
-- Kalau temuan butuh chain (mis. mass-assign + downstream payout) → `chain-builder`.
+- Kalau temuan butuh chain (mis. mass-assign + downstream payout) → `bug-bounty` §Conditionally Valid With Chain + `triage-validation`.
 
 ## FlareSolverr (kalibrasi vs challenge)
 Baseline §0F-G tidak sah bila responsnya halaman challenge (403 `Just a moment...`): itu bukan perilaku aplikasi. Selesaikan dulu via FlareSolverr (`cf_clearance`), baru jalankan 12 sumbu. Gonta-ganti UA tidak menembus managed challenge. Prosedur + batasan: `../bughunt-core/resources/flaresolverr.md`.

@@ -187,11 +187,11 @@ prompt ke phase OpenCode + artefak wajib:
 
 | Prompt phase | OpenCode phase | Artefak wajib | Route |
 |---|---|---|---|
-| Phase 0 Ingest & map | Phase 0/1 | `PHASE0-INVENTORY.md` | `web2-recon`, `recon-ranker` |
+| Phase 0 Ingest & map | Phase 0/1 | `PHASE0-INVENTORY.md` | `web2-recon`, `hunt-checklist` M1 |
 | Phase 1 Passive deepening | Phase 1 RECON | delta + provenance | `web2-recon`, `client-reverse`, `mobile-pentest`, `cicd-security` |
 | Phase 2 Active recon | Phase 2 MAPPING | `surface.txt` + `PROBES.md` | `web2-recon`, `hunt-checklist` |
 | Phase 3 Multi-path hunting | Phase 2.5/3 DISCOVERY | baris PROBES per kelas | `web2-vuln-classes`, `security-arsenal`, `input-validation`, `argus`, `graphql-audit` |
-| Phase 4 Deep dive | Phase 4 PROVE & ESCALATE | chain notes | `chain-builder` |
+| Phase 4 Deep dive | Phase 4 PROVE & ESCALATE | chain notes | `bug-bounty` §A→B→C + `triage-validation` |
 | Phase 5 Documentation | Phase 5 VALIDATE & REPORT | coverage + residual | `triage-validation`, `report-writing` |
 
 Tiga gate baru yang wajib dibawa dari overlay:

@@ -283,7 +283,7 @@ Untuk **setiap** finding, jawab eksplisit:
 4. Apakah butuh interaksi victim? Berapa preconditions?
 5. Dokumentasikan chain hypothesis walau belum dieksploitasi penuh.
 
-Routing: agent `chain-builder`; tabel “conditionally valid — chain required”
+Routing: skill `bug-bounty` §Known A→B→C Chains + tabel “conditionally valid — chain required”
 di `triage-validation`.
 
 ### 5.13 Impact maximization

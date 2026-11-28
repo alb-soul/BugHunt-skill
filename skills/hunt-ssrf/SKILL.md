@@ -93,3 +93,14 @@ scheme", "URL not allowed", response yang memuat konten URL lain.
 - [ ] bypass allowlist dicoba ≥3 varian
 - [ ] hasil di `PROBES.md` + bukti (callback/response)
 - [ ] tidak ada exfil data massal; file-read hanya jika policy mengizinkan
+
+## 8. Status & routing
+
+- **HIT:** OOB callback unik ATAU response memuat data internal/metadata;
+  sertakan timestamp + URL target.
+- **DEAD:** kontrol fetch normal, tapi localhost/private/metadata gagal setelah
+  ≥3 varian bypass (encoding/redirect/DNS) — catat teknik yang dicoba.
+- **N-A:** tidak ada sink fetch, atau policy melarang fetch internal/file-read.
+- **Routing:** `hunt-checklist` M5, `security-arsenal` (payload/bypass),
+  `input-validation` (parsing URL/encoding), `argus` (OOB), lalu
+  `triage-validation` sebelum lapor.

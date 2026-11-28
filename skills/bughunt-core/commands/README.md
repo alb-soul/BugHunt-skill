@@ -1,8 +1,14 @@
 # Commands — Toolkit Agentic-Bug-Hunter (LEGACY, script-based)
 
-**38 slash command** dari toolkit [Agentic-Bug-Hunter](https://github.com/).
+> **Keputusan desain:** tetap di `skills/bughunt-core/commands/` sebagai
+> referensi in-tree, **bukan** dipindah ke `docs/legacy/`. Installer **tidak**
+> menyalin folder ini ke slash-command harness (OpenCode/Claude memakai
+> `prompts/`; Hermes memakai wrapper dari `prompts/`). Jangan dipanggil sebagai
+> entry hunt session.
+
+**38 slash command** dari toolkit [Agentic-Bug-Hunter](https://github.com/awarexone/Agentic-Bug-Hunter).
 Status: **legacy/pendukung** — semua memanggil script di
-`~/Tools/Agentic-Bug-Hunter/` dan butuh:
+`~/Tools/Agentic-Bug-Hunter/` (atau clone upstream di path lain) dan butuh:
 
 ```bash
 cd ~/Tools/Agentic-Bug-Hunter

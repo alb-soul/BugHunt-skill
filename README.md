@@ -1,6 +1,6 @@
 # BugHunt-skill
 
-**Status: v1.2.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.2.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 44 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness. Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 

@@ -28,7 +28,7 @@ $ARGUMENTS
 
 ## Alur
 1. **Setup & ingesti** (hunt-core §0–§0E, `principal-engineer` §2): scope, legal, parse `$ARGUMENTS` (target, path base recon, konteks burp/wsl/email-bridge), bangun `surface.txt` + file state + `PHASE0-INVENTORY.md` dari template.
-2. **Recon ringan delta** (§0E.3): endpoint/subdomain/JS/port baru — bukan mengulang base.
+2. **Recon ringan delta** (§0E-2): endpoint/subdomain/JS/port baru — bukan mengulang base.
 3. **Eksekusi fase** clientside + serverside berurutan, routing skill di §0G, pivot otomatis §0C.
 4. **Validasi** tiap finding (PoC request+response, Burp Repeater), ID `F1..Fn`, severity §0H.
 5. **Closeout + loop** sampai Surface Completion Gate (§0D) lolos. Jalankan audit cakupan (M17): `python ../skills/bughunt-core/scripts/probe_audit.py . --coverage` — untested shapes harus 0 atau punya exclusion sah, dan tiap kelas eligible harus habis atau beralasan. Tulis `RECON-NOTES.md` (untested Tier-1 shapes + classes with pending remainder) supaya `/hunt-resume` bisa lanjut.

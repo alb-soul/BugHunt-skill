@@ -97,3 +97,14 @@ Cari endpoint transisi di JS, network, mobile app, API docs.
 - [ ] harga/kuantitas/kupon/refund diuji (bounded)
 - [ ] race diuji dengan 5–20 request, bukan flood
 - [ ] hasil di `PROBES.md` + bukti
+
+## 8. Status & routing
+
+- **HIT:** delta saldo/stok/entitlement/state yang bisa direproduksi + bukti
+  sebelum-sesudah; bukan sekadar UI.
+- **DEAD:** server memvalidasi ulang / limit menahan setelah ≥3 mutasi
+  (harga, qty, kupon) — catat mutasi + respons.
+- **N-A:** promo/diskon memang intended, atau state self-only tanpa consumer.
+- **Routing:** `hunt-checklist` M8 + M16 (flow abuse/BTF), `input-validation`
+  (numeric/array/mass assignment), `web2-vuln-classes` §race, lalu
+  `triage-validation` sebelum lapor.

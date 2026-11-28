@@ -89,6 +89,39 @@ class ProbeAuditTests(unittest.TestCase):
         items = probe_audit.scan_next(os.path.join(d, "NEXT.md"))
         self.assertEqual(len(items), 2)
 
+    def _surface(self, probes: str, surface: str, next_md: str = ""):
+        d = self._ledger(probes, next_md)
+        with open(os.path.join(d, "surface.txt"), "w", encoding="utf-8") as fh:
+            fh.write(surface)
+        return d
+
+    def test_surface_uses_value_not_type(self):
+        # TYPE=host/endpoint selalu muncul di template; jangan dianggap coverage.
+        surface = "host\tapi.example.com\tbase\t2026-11-29\tnew\nendpoint\t/api/v1/users/{id}\tjs\t2026-11-29\tnew\n"
+        d = self._surface("# PROBES\n\n- [X] endpoint check | DEAD | 2026-11-29\n", surface)
+        gaps = probe_audit.scan_surface_coverage(d)
+        keys = {g["text"] for g in gaps}
+        self.assertTrue(any("api.example.com" in k for k in keys))
+        self.assertTrue(any("/api/v1/users/{id}" in k for k in keys))
+
+    def test_surface_closed_status_covers(self):
+        surface = "host\tapi.example.com\tbase\t2026-11-29\tnew\n"
+        probes = "- [IDOR] api.example.com ganti ID | HIT (bukti: req-1) | 2026-11-29\n"
+        d = self._surface(probes, surface)
+        self.assertEqual(probe_audit.scan_surface_coverage(d), [])
+
+    def test_surface_mention_in_next_is_not_tested(self):
+        surface = "host\tapi.example.com\tbase\t2026-11-29\tnew\n"
+        d = self._surface("# PROBES\n\nnothing\n", surface, next_md="1. api.example.com cek IDOR\n")
+        gaps = probe_audit.scan_surface_coverage(d)
+        self.assertEqual(len(gaps), 1)
+
+    def test_surface_mentioned_without_status_is_gap(self):
+        surface = "host\tapi.example.com\tbase\t2026-11-29\tnew\n"
+        d = self._surface("# PROBES\n\nCatatan: api.example.com menarik.\n", surface)
+        gaps = probe_audit.scan_surface_coverage(d)
+        self.assertEqual(len(gaps), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,7 +29,7 @@ principal-engineer.md  overlay Phase 0–5 (inventory, 401/403 gate, chain,
 skills/ (44)       spesialis — dimuat on-demand per fase (tool `skill`)
    │
    ▼
-agents/ (11)       pekerja lepas — dipanggil via tool `task` (validator, chain-builder, …)
+agents/ (11, opsional)  agent harness — TIDAK di-bundle; kontrak tetap jalan tanpa mereka
    │
    ▼
 commands/ (38)     LEGACY script toolkit (Agentic-Bug-Hunter) — butuh CWD
@@ -50,14 +50,14 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `/hunt-all auto <t>` | clientside fase 1–14 + serverside 1–14 + Radar A–G, auto penuh | Tanpa `auto` = interaktif |
 | `/bughunting` | persona bootstrap (cek Burp, wordlist, konteks) | Interactive by default |
 | `/hunt <t>` | `python3 tools/hunt.py` (toolkit) | **CWD = ~/Tools/Agentic-Bug-Hunter** — bukan entry hunt session |
-| `/validate` | skill `triage-validation` + agent `validator` | Gate Q1–Q8 |
+| `/validate` | skill `triage-validation` (+ `/hunt-verify`) | Gate Q1–Q8 |
 | `/triage` | quick Gate Q1–Q8 (tanpa 4 pre-submit gate) | Go/no-go cepat |
-| `/report` | skill `report-writing` + agent `report-writer` | Format H1/BC/Intigriti/Immunefi |
-| `/chain` | agent `chain-builder` | Bug A → B → C untuk severity naik |
-| `/autopilot` | agent `autopilot` | Loop otonom lintas-sesi (toolkit) |
+| `/report` | skill `report-writing` | Format H1/BC/Intigriti/Immunefi |
+| `/chain` | skill `bug-bounty` §Known A→B→C Chains + `triage-validation` | Bug A → B → C untuk severity naik |
+| `/autopilot` | prompt `/hunt-full` + `scripts/hunt_runner.py` | Loop otonom lintas-sesi (tanpa agent eksternal) |
 | `/account` | skill `account-provisioning` + hunt-core §0B-3/§1C | Akun test manual — hanya setelah `UNAUTH_EXHAUSTED` |
 | `/pickup` + `/remember` | hunt memory (journal/patterns JSONL) | Resume + log sesi |
-| `/surface` | agent `recon-ranker` | Ranking attack surface |
+| `/surface` | skill `bb-methodology` + `hunt-checklist` M1 | Ranking attack surface |
 | `fokus <kelas>` (di `/hunt-full`) | pin 1 vuln class + satelit rule (lihat bawah) | Surface completion boleh dipinjam |
 | `lanjut dari <path>` (di `/hunt-full`) | resume dari file state (NEXT/RADAR/DEADENDS) | Lanjut sesi lama |
 
@@ -114,7 +114,12 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `cloud-iam-deep` | AWS/Azure/GCP credential → privilege escalation + Cognito |
 | `evidence-hygiene` | Redaksi cookie/PII, sanitasi HAR, screenshot hygiene |
 
-## Agents (11) — ringkasan 1 baris
+## Agents (11, opsional) — ringkasan 1 baris
+
+> **Tidak di-bundle.** Hanya tersedia jika harness/opencode-mu mendefinisikannya.
+> Jika tidak ada, gunakan skill padanan: validasi → `triage-validation`; chain →
+> `bug-bounty`; laporan → `report-writing`; ranking → `hunt-checklist` M1;
+> loop → `/hunt-full` + `scripts/hunt_runner.py`.
 
 | Agent | Fungsi singkat |
 |---|---|
@@ -191,9 +196,9 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | Surface anonim habis & butuh sesi | luluskan gate §0B-3 dulu, lalu §1C / `/account <t>` |
 | Mapping hasil recon-wild | `/mapping <path>` |
 | Scanner spesifik 1 kelas (CORS/JWT/NoSQL/OOB) | `/cors` `/jwt-scan` `/nosqli` `/oob` (toolkit) |
-| Validasi finding sebelum lapor | `triage-validation` → `validator` (`/validate`) |
-| Naikkan severity via chain | `chain-builder` (`/chain`) |
-| Tulis laporan akhir | `report-writing` → `report-writer` (`/report`) |
+| Validasi finding sebelum lapor | `triage-validation` (+ `/hunt-verify`) |
+| Naikkan severity via chain | `bug-bounty` §Known A→B→C Chains + `triage-validation` |
+| Tulis laporan akhir | `report-writing` |
 | Update knowledge internet | `/update-bughunting-skills` |
 | Buntu metodologi | `bb-methodology` |
 | SSTI di email/PDF/webhook/AI template | `hunt-ssti` |

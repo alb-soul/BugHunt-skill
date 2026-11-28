@@ -108,3 +108,14 @@ Cek juga: wildcard `*.example.com`, subdomain takeover, open redirect di
 - [ ] state/PKCE/code replay diuji
 - [ ] audience/issuer/scope dicek
 - [ ] hasil di `PROBES.md` + bukti (tanpa token user nyata)
+
+## 11. Status & routing
+
+- **HIT:** code/token bisa dicuri atau dipakai lintas sesi/issuer, ATAU account
+  linking takeover terbukti; gunakan akun test sendiri.
+- **DEAD:** redirect_uri strict + state terikat sesi + PKCE + code one-time
+  setelah ≥8 varian redirect/state/PKCE.
+- **N-A:** public client tanpa secret adalah desain; scope yang diminta user
+  memang di consent; tidak ada dampak token.
+- **Routing:** `hunt-checklist` M6, `hunt-session` (rotasi/invalidasi),
+  `security-arsenal` (payload OAuth), `triage-validation` sebelum lapor.

@@ -107,3 +107,13 @@ dengan body sama → SPA fallback, bukan IDOR.
 - [ ] write hanya pada objek sendiri + marker `poc-`
 - [ ] 403/401 sudah lewat 7 kategori
 - [ ] hasil di `PROBES.md` (HIT/DEAD/N-A/AUTH-BLOCKED) + bukti
+
+## 8. Status & routing
+
+- **HIT:** objek/fungsi milik identitas lain bisa dibaca/diubah dengan dua sesi
+  sendiri; diff respons + field yang bocor.
+- **DEAD:** 401/403 konsisten di semua identitas setelah 7 kategori bypass
+  (hunt-core §0I-2) — bukan `N-A` tanpa bukti.
+- **N-A:** objek publik by design / tidak ada ID objek / self-only tanpa consumer.
+- **Routing:** `hunt-checklist` M3, `input-validation` (format/ID confusion),
+  `hunt-session` (dua sesi), `triage-validation` sebelum lapor.

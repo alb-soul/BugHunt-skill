@@ -263,7 +263,7 @@ Sebelum menulis report, jawab 5 pertanyaan ini untuk setiap finding:
 
 Aturan:
 - Self-only tanpa downstream consumer → bukan finding (kecuali ada chain).
-- Low yang bisa dichain → route agent `chain-builder`; jangan submit low sendirian.
+- Low yang bisa dichain → muat `bug-bounty` §Known A→B→C Chains + tabel "Conditionally Valid With Chain"; jangan submit low sendirian.
 - Chain yang belum dibuktikan tetap ditulis sebagai hypothesis di internal notes,
   bukan klaim di report.
 - Setiap finding wajib punya baris "possible chains" di living report.

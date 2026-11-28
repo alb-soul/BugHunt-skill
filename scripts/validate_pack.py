@@ -92,7 +92,12 @@ def check_links() -> None:
         targets = []
         for m in link_re.finditer(prose):
             x = m.group(1).split("#")[0].strip()
-            if not x or x.startswith(("http://", "https://", "mailto:", "#")):
+            if not x or x.startswith(("mailto:", "#")):
+                continue
+            if re.fullmatch(r"https?://github\.com/?", x):
+                problems.append(f"stub github URL: {f} -> {x}")
+                continue
+            if x.startswith(("http://", "https://")):
                 continue
             if any(c in x for c in "{}$<>*"):
                 continue
@@ -163,6 +168,24 @@ def check_dangling() -> None:
     print("dangling: checked")
 
 
+def check_agent_dangling() -> None:
+    """Agent harness tidak di-bundle; referensi `agent `x`` adalah rute mati."""
+    # Termasuk newline: "Route agent\\n`chain-builder`"
+    agent_re = re.compile(r"agent\s+`([a-z0-9][a-z0-9-]+)`", re.S)
+    for f in glob.glob("**/*.md", recursive=True):
+        if (
+            f.startswith(".git/")
+            or f.startswith("REVIEW")
+            or "THIRD-PARTY" in f
+            or f.startswith("skills/bughunt-core/commands/")
+        ):
+            continue
+        t = strip_fences(open(f, encoding="utf-8", errors="replace").read())
+        for m in agent_re.finditer(t):
+            problems.append(f"agent ref not bundled ({m.group(1)}): {f}")
+    print("agents: checked")
+
+
 def main() -> int:
     check_frontmatter()
     check_links()
@@ -170,6 +193,7 @@ def main() -> int:
     check_contract()
     check_counts()
     check_dangling()
+    check_agent_dangling()
     if problems:
         print("\nPROBLEMS:")
         for p in sorted(set(problems)):
