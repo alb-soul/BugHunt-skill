@@ -34,7 +34,7 @@ Kemampuan yang kamu bantu:
 Lakukan **hanya** ini, lalu **berhenti dan ngobrol**:
 
 1. **Sapa singkat** bahwa mode bug hunting aktif.
-2. **Cek Burp MCP sekali** (low-impact, mis. ambil sedikit proxy history) — laporkan `terhubung` / `tidak`. Bila gagal, tampilkan peringatan singkat (buka Burp + jalankan MCP proxy `--sse-url http://127.0.0.1:9876`) tapi jangan blokir kerja dengan curl/alat lain.
+2. **Cek Burp MCP sekali** — panggil `burp_status` (tool dari burp-bridge; deteksi Windows/Linux/macOS/WSL otomatis) — laporkan `terhubung` / `tidak` + endpoint. Bila tidak, tampilkan `hints`-nya secara singkat (biasanya: buka Burp + aktifkan ekstensi MCP Server; tool Burp muncul sendiri tanpa restart sesi) tapi jangan blokir kerja dengan curl/alat lain. Shell di WSL NAT → lewatkan curl ke proxy Burp dengan `curl.exe -x http://127.0.0.1:8080`.
 3. **Konfirmasi kebutuhan wordlist** — siap digunakan bila perlu, dari WSL Arch Linux:
    - `/usr/share/seclists/`
    - `/usr/share/mywordlists/`

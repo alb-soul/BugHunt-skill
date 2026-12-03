@@ -53,7 +53,7 @@ email_new_address({label, target})             -> hanya kalau belum ada yang coc
 | Invite-only / waitlist | **blocked** | jangan paksa; cari endpoint lain |
 | SSO-only (Google/Okta/Entra) | **blocked** | tidak bisa self-service; pivot |
 | Captcha saat register | `flaresolverr` (lihat `../bughunt-core/resources/flaresolverr.md`) | jangan bypass captcha dengan cara merusak |
-| Domain email disposable diblokir | ganti backend IMAP | `email-bridge.md` §Setup IMAP |
+| Domain email disposable diblokir | `email_report_blocked` → `email_new_address` (fallback ke domain lain); bila semua disposable ditolak: provider alias/IMAP | `email-bridge.md` §Setup provider ber-key / IMAP |
 
 Deteksi cepat: buka halaman register/login, lihat field + JS bundle
 (`hunt-spa-api`), cek `POST /auth/register` di network. Jangan menebak endpoint
@@ -162,11 +162,12 @@ Jangan mengubah/menghapus data user nyata (read-only untuk data orang lain).
 
 | Gejala | Sebab umum | Aksi |
 |---|---|---|
-| Email tidak pernah masuk | domain disposable diblokir, filter terlalu ketat | longgarkan filter `email_wait`, cek spam/state, ganti backend IMAP |
+| Email tidak pernah masuk | domain disposable difilter, filter terlalu ketat | longgarkan filter `email_wait`, cek `email_inbox`; lalu `email_report_blocked` + alamat baru (fallback) |
+| `email_new_address` / `email_wait` error provider | layanan email down / rate-limit | otomatis: provider di-cooldown & berikutnya dipakai; cek `email_providers`; buat alamat baru dengan `exclude:["<provider>"]` |
 | `email_wait` timeout | email telat / verifikasi tidak terkirim | resend **sekali** di target, tunggu 120s, lalu `needs-auth-manual` |
 | OTP tidak terdeteksi | format email beda | ambil body mentah, cari 4–8 digit manual, lalu `email_extract` |
 | Link verifikasi 400/expired | link di-consume dua kali / waktu habis | minta link baru (sekali), buka sekali saja |
-| Register 4xx "email not allowed" | domain diblokir | backend IMAP (plus-tagging) |
+| Register 4xx "email not allowed" | domain diblokir | `email_report_blocked({target, address})` → `email_new_address`; tetap ditolak → provider alias (addy.io/SimpleLogin/Firefox Relay) atau IMAP plus-tagging |
 | Register 429 | rate limit | backoff eksponensial, jangan bikin akun lagi hari itu |
 | Register butuh captcha | proteksi | `flaresolverr`; kalau tetap gagal, catat blocker & pivot |
 | Login butuh phone/2FA | verifikasi tambahan | catat `needs-manual`, jangan brute |

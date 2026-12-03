@@ -3,17 +3,11 @@
   "mcp": {
     "email-bridge": {
       "type": "local",
-      "command": ["node", "{{HOME}}/.config/opencode/mcp-email/server.mjs"]
+      "command": ["node", "{{HOME}}/.config/opencode/mcp/email-bridge/server.mjs"]
     },
     "burp": {
       "type": "local",
-      "command": [
-        "java",
-        "-jar",
-        "{{HOME}}/mcp-proxy-all.jar",
-        "--sse-url",
-        "http://127.0.0.1:9876"
-      ]
+      "command": ["node", "{{HOME}}/.config/opencode/mcp/burp-bridge/server.mjs"]
     },
     "jsmon": {
       "type": "remote",

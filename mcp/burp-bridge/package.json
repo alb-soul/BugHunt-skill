@@ -1,0 +1,15 @@
+{
+  "name": "burp-bridge",
+  "version": "1.0.0",
+  "description": "Zero-dependency MCP stdio bridge to the Burp Suite MCP Server extension: platform detection (Windows/Linux/macOS/WSL NAT+mirrored), Streamable HTTP + SSE, lazy connect and auto-reconnect.",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": { "burp-bridge": "server.mjs" },
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/bridge.test.mjs",
+    "doctor": "node server.mjs --doctor"
+  },
+  "license": "MIT"
+}

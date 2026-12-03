@@ -1,5 +1,5 @@
 ---
-description: Akun test last-resort via email-bridge. Prasyarat hunt-core §0B-3 (UNAUTH_EXHAUSTED). Buat alamat disposable, daftarkan di target, ambil verifikasi/OTP via MCP email-bridge (mailtm / IMAP).
+description: Akun test last-resort via email-bridge. Prasyarat hunt-core §0B-3 (UNAUTH_EXHAUSTED). Buat alamat disposable (fallback otomatis antar-provider), daftarkan di target, ambil verifikasi/OTP via MCP email-bridge.
 ---
 
 # /account — Akun Test Last Resort (bug hunting)
@@ -29,6 +29,8 @@ tetap boleh — itu bukan pembuatan akun untuk hunting.
 2. Cek `email_list` dulu — reuse akun yang sudah ada untuk target ini; kalau tidak ada, panggil `email_new_address`.
    Untuk IDOR/BAC, buat **>1 akun** dengan `label` berbeda: `attacker`, `victim`, `user-a`, `user-b`, `admin`.
 3. Register/daftar di target memakai alamat itu (isi form target, bukan email pribadi user).
+   Target menolak domain email → `email_report_blocked({target, address})`, lalu `email_new_address`
+   lagi (provider/domain lain dipilih otomatis). Satu kali saja per penolakan.
 4. Panggil `email_wait` dengan `address`, filter `subject`/`from`/`contains` sesuai target; blocking sampai verifikasi masuk.
 5. Panggil `email_extract` pada text hasil `email_wait` → ambil link/OTP.
 6. Selesaikan verifikasi (klik link / masukkan OTP via curl/Burp), lanjut hunting ter-autentikasi.
@@ -37,8 +39,13 @@ tetap boleh — itu bukan pembuatan akun untuk hunting.
 ## Constraint (sama dengan hunt-core)
 - **Terbatas**: hanya untuk membuat akun test pada target dalam scope. Jangan spam registrasi.
 - Hormati rate limit §1B (jangan kirim ulang verifikasi berkali-kali).
-- Backend default `mailtm` (disposable, langsung jalan). Untuk IMAP (email khusus/app-password),
-  isi `~/.config/opencode/mcp-email/config.json` lalu restart opencode.
+- Provider dipilih otomatis dengan fallback (Mail.tm → Mail.gw → Temp-Mail.io → Guerrilla →
+  Maildrop → Mailinator; provider ber-key/alias/IMAP didahulukan bila dikonfigurasi). Provider
+  yang error di-cooldown. Inbox publik (Guerrilla/Maildrop/Mailinator) → `preferPrivate:true`
+  untuk akun yang menyimpan data. Config & key: `mcp/README.md`.
+- Provider ber-captcha (YOPmail, EmailOnDeck, 10 Minute Mail, dll.) tidak di-bypass: kerjakan di
+  browser, catat alamatnya dengan `email_manual_add`.
 
 ## Test cepat
-`email_ready` → `{ok:true, backend:...}` berarti siap. Jika `ok:false`, baca `error` dan isi config.
+`email_ready` → `ok:true` + `readyInOrder` berarti siap. `email_providers` untuk tabel lengkap
+(cooldown, error terakhir, provider yang butuh key).

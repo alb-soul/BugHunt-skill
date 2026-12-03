@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v1.2.1 — kontrak portabel.
+<!-- BugHunt-skill v1.3.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
@@ -158,9 +158,12 @@ Dari shell Windows: `wsl -d Arch -- <tool> [args]`. Jangan install versi Windows
 
 ## MCP
 
-- `burp` — intersepsi / replay request.
+- `burp` — intersepsi / replay request lewat **burp-bridge** (deteksi platform
+  Windows/Linux/macOS/WSL, reconnect otomatis). Cek sekali dengan `burp_status`;
+  bila Burp belum siap, tool Burp muncul sendiri begitu Burp dibuka — jangan blokir kerja.
 - `email-bridge` — akun test **last resort** (`email_new_address` → `email_wait` →
-  `email_extract`). **Hanya setelah gate `UNAUTH_EXHAUSTED` (§0B-3) lulus**,
+  `email_extract`), fallback otomatis antar-provider email; domain ditolak target →
+  `email_report_blocked`. **Hanya setelah gate `UNAUTH_EXHAUSTED` (§0B-3) lulus**,
   jangan dipakai di fase setup/recon.
 - `jsmon` — advanced JS analyze (exposed secrets, API endpoint bocor token,
   dependency confusion, attack-surface diff). Auto-pakai setelah recon lokal.

@@ -70,6 +70,11 @@ def check_frontmatter() -> None:
 SKIP_FILES = {"REVIEW-2026-11-28.md", "scripts/validate_pack.py"}
 
 
+def vendored(path: str) -> bool:
+    """Dependency pihak ketiga (npm) bukan bagian paket yang divalidasi."""
+    return path.startswith(".git/") or "node_modules" in path.replace("\\", "/").split("/")
+
+
 def strip_fences(text: str) -> str:
     """Buang blok kode berpagar; isi kode bukan markdown/klaim kontrak."""
     return re.sub(r"```.*?```", "", text, flags=re.S)
@@ -84,7 +89,7 @@ def check_links() -> None:
     ref_re = re.compile(r"`((?:\.\./|\./)?(?:skills/)?bughunt-core/[A-Za-z0-9_./-]+\.(?:md|py|json|sh|txt))`")
     missing = set()
     for f in glob.glob("**/*.md", recursive=True):
-        if f.startswith(".git/") or f in SKIP_FILES:
+        if vendored(f) or f in SKIP_FILES:
             continue
         t = open(f, encoding="utf-8", errors="replace").read()
         prose = strip_inline_code(strip_fences(t))
@@ -116,7 +121,7 @@ def check_links() -> None:
 
 def check_patterns() -> None:
     for f in glob.glob("**/*", recursive=True):
-        if not os.path.isfile(f) or f.startswith(".git/") or f in SKIP_FILES:
+        if not os.path.isfile(f) or vendored(f) or f in SKIP_FILES:
             continue
         ext = os.path.splitext(f)[1]
         if ext not in {".md", ".py", ".ts", ".sh", ".json", ".yaml", ".yml"}:
@@ -159,7 +164,7 @@ def check_dangling() -> None:
     prompts = {os.path.splitext(x)[0] for x in os.listdir("prompts")}
     allowed = skills | prompts | {"hunt-core", "hunt-gate", "hunt-full", "hunt-init", "hunt-resume", "hunt-verify", "hunt-all", "hunt-clientside", "hunt-serverside", "hunt-news", "hunt-memory", "hunt-loop", "hunt-antibot"}
     for f in glob.glob("**/*.md", recursive=True):
-        if "THIRD-PARTY-NOTICE" in f or "bughunting-map" in f or f.startswith("REVIEW"):
+        if vendored(f) or "THIRD-PARTY-NOTICE" in f or "bughunting-map" in f or f.startswith("REVIEW"):
             continue
         t = open(f, encoding="utf-8", errors="replace").read()
         for name in set(re.findall(r"hunt-[a-z0-9][a-z0-9-]+", t)):
@@ -174,7 +179,7 @@ def check_agent_dangling() -> None:
     agent_re = re.compile(r"agent\s+`([a-z0-9][a-z0-9-]+)`", re.S)
     for f in glob.glob("**/*.md", recursive=True):
         if (
-            f.startswith(".git/")
+            vendored(f)
             or f.startswith("REVIEW")
             or "THIRD-PARTY" in f
             or f.startswith("skills/bughunt-core/commands/")

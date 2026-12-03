@@ -1,14 +1,17 @@
 # BugHunt-skill
 
-**Status: v1.2.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.3.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-44 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness. Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
+44 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 2 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               1.2.0
-├── install.sh            pemasang multi-harness (aman, --check, --force)
+├── VERSION               1.3.0
+├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
+├── mcp/
+│   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
+│   └── burp-bridge/      MCP ke Burp: Windows/Linux/macOS/WSL, /mcp + SSE, reconnect, burp_status
 ├── mcp.example.json      contoh MCP pi (mcpServers)
 ├── mcp.opencode.json     contoh MCP OpenCode (mcp + type local/remote)
 ├── mcp.claude.json       contoh MCP Claude Code (mcpServers)
@@ -106,10 +109,23 @@ Catatan:
 
 ## MCP (opsional)
 
-Pilih contoh sesuai harness: `mcp.example.json` (pi), `mcp.opencode.json`,
-`mcp.claude.json`, `mcp.hermes.yaml` (tempel ke `config.yaml`). Ganti `{{HOME}}`
-dan path Burp. `email-bridge` hanya dipakai pada fase akun uji (last resort) setelah
-gate `UNAUTH_EXHAUSTED` + `PROGRAM-RULES.md`; `flaresolverr` bukan MCP.
+`install.sh` memasang dua server MCP bawaan ke `<agent-dir>/mcp/` dan menulis snippet
+config siap-tempel dengan path ter-resolve (`mcp.generated.json` / `.yaml`; untuk Claude Code
+juga dicetak perintah `claude mcp add`). Butuh Node.js ≥ 18.17. Lewati dengan `--no-mcp`.
+
+- **`burp`** → `mcp/burp-bridge`: tersambung ke ekstensi MCP Server Burp di mana pun agent
+  berjalan (Windows, Linux, macOS, WSL NAT/mirrored — Burp Windows dijangkau dari WSL lewat relay
+  `node.exe`), tidak gagal saat Burp belum dibuka, dan menyambung ulang otomatis. Diagnosa:
+  tool `burp_status` atau `node <agent-dir>/mcp/burp-bridge/server.mjs --doctor`.
+- **`email-bridge`** → `mcp/email-bridge`: alamat burner dengan fallback otomatis antar-provider
+  (Mail.tm, Mail.gw, Temp-Mail.io, Guerrilla, Maildrop, Mailinator; FreeCustom/Boomlify/
+  Temp-Mail.org via API key; addy.io/SimpleLogin/Firefox Relay + IMAP) dan daftar provider
+  manual ber-captcha. Hanya dipakai pada fase akun uji (last resort) setelah gate
+  `UNAUTH_EXHAUSTED` + `PROGRAM-RULES.md`.
+
+Detail, env, dan matriks platform: [`mcp/README.md`](mcp/README.md). Contoh manual per harness:
+`mcp.example.json` (pi), `mcp.opencode.json`, `mcp.claude.json`, `mcp.hermes.yaml`.
+`flaresolverr` bukan MCP.
 
 ## Cara pakai
 

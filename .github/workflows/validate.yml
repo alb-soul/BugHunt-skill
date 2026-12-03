@@ -44,3 +44,24 @@ jobs:
           cp skills/bughunt-core/templates/scope.json "$RUNNER_TEMP/target/scope.json"
           python3 scripts/scope_check.py "$RUNNER_TEMP/target" example.com
           ! python3 scripts/scope_check.py "$RUNNER_TEMP/target" out-of-scope.test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: MCP email-bridge (unit test offline)
+        working-directory: mcp/email-bridge
+        run: |
+          npm ci --omit=dev --no-audit --no-fund
+          npm test
+
+      - name: MCP burp-bridge (unit test offline, Burp palsu)
+        working-directory: mcp/burp-bridge
+        run: npm test
+
+      - name: Installer real run (pi, termasuk MCP)
+        run: |
+          ./install.sh "$RUNNER_TEMP/pi-real"
+          ./install.sh "$RUNNER_TEMP/pi-real" --check
+          test -f "$RUNNER_TEMP/pi-real/mcp/mcp.generated.json"
+          node "$RUNNER_TEMP/pi-real/mcp/burp-bridge/server.mjs" --doctor || true

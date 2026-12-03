@@ -511,9 +511,17 @@ Alur:
 ## §1 — Tools & Environment
 
 ### Burp Suite (MCP)
-- Ekstensi MCP Server terpasang (lihat config MCP harness; contoh `mcp.opencode.json` / `mcp.hermes.yaml` → `burp`). Koneksi via SSE `http://127.0.0.1:9876`.
-- Saat mode aktif: **cek koneksi sekali** (mis. ambil sedikit proxy history). Laporkan `terhubung` / `tidak`.
-- Jika tidak terhubung → peringatkan user buka Burp + jalankan MCP proxy, tapi **jangan** blokir kerja dengan curl/alat lain.
+- MCP `burp` = **burp-bridge** (`<agent-dir>/mcp/burp-bridge/`) → ekstensi "MCP Server" Burp
+  (default `127.0.0.1:9876`; Streamable HTTP `/mcp`, fallback SSE `/`). Detail: `mcp/README.md`.
+- Bridge mendeteksi platform sendiri: Windows / Linux / macOS langsung; **WSL NAT + Burp di Windows**
+  → relay otomatis lewat `node.exe` Windows; WSL mirrored → langsung.
+- Saat mode aktif: **cek koneksi sekali** → panggil `burp_status`. Laporkan `terhubung` / `tidak`.
+- Tidak terhubung → sampaikan `hints` dari `burp_status` (biasanya: buka Burp + aktifkan ekstensi
+  MCP Server). **Tidak perlu restart sesi**: tool Burp muncul otomatis saat Burp siap. Jangan blokir
+  kerja — lanjut dengan curl/alat lain.
+- Proxy listener (default `127.0.0.1:8080`): dari shell **WSL NAT** tidak terjangkau → pakai
+  `curl.exe -x http://127.0.0.1:8080 -k <url>` (curl Windows via interop) atau networking mirrored.
+  `burp_status` menyebutkan jalur yang berlaku.
 - Gunakan Burp untuk: analisis history/request-response, Repeater (validasi PoC), scope filtering.
 
 ### Shell & WSL (Arch Linux)
@@ -571,6 +579,7 @@ MCP `email-bridge` menyediakan pembuatan alamat email test + polling email verif
 **Hanya dipakai setelah gate §0B-3 lulus** (`UNAUTH_EXHAUSTED: ya` tercatat di `NEXT.md`). Registrasi dini = pelanggaran flow.
 
 1. Setelah gate §0B-3 lulus → cek `email_list` (reuse) → `email_new_address({label,target})` → register di target.
+   Provider email dipilih dengan fallback otomatis; domain ditolak target → `email_report_blocked` lalu alamat baru.
    **Multi-akun hanya jika `PROGRAM-RULES.md` mengizinkan** (banyak program membatasi jumlah akun). Untuk IDOR/BAC, buat ≥2 akun berlabel (`attacker`/`victim`) hanya bila diizinkan, lalu uji lintas-akun.
    Saat register, isi field nama/display dengan penanda `poc` (mis. `POC Security Test <ts>`) bila target memintanya (§0H).
 2. `email_wait` (filter subject/from/contains; default timeout 120s) → `email_extract` (link + OTP).

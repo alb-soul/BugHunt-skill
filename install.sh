@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# BugHunt-skill installer v1.2.1
+# BugHunt-skill installer v1.3.0
 # Pemakaian:
-#   ./install.sh pi|opencode|claude|hermes|<path-agent-dir> [--force] [--dry-run] [--check] [--no-instructions]
+#   ./install.sh pi|opencode|claude|hermes|<path-agent-dir> [--force] [--dry-run] [--check] [--no-instructions] [--no-mcp]
 #
 # Aman: --force hanya menghapus skill/prompt yang memang milik paket ini,
 # bukan seluruh isi direktori target.
@@ -16,12 +16,14 @@ FORCE=0
 DRY=0
 CHECK=0
 WRITE_INSTRUCTIONS=1
+INSTALL_MCP=1
 for a in "$@"; do
   case "$a" in
     --force) FORCE=1 ;;
     --dry-run) DRY=1 ;;
     --check) CHECK=1 ;;
     --no-instructions) WRITE_INSTRUCTIONS=0 ;;
+    --no-mcp) INSTALL_MCP=0 ;;
     *) echo "argumen tidak dikenal: $a" >&2; exit 2 ;;
   esac
 done
@@ -41,38 +43,41 @@ Opsi:
   --dry-run           lihat rencana
   --check             bandingkan instalasi dengan repo (tidak menulis)
   --no-instructions   jangan sentuh AGENTS.md/CLAUDE.md global
+  --no-mcp            jangan pasang MCP server (email-bridge, burp-bridge) ke <agent-dir>/mcp
 USAGE
   exit 2
 fi
 
-SKILLS_DIR=""; PROMPTS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=0
+SKILLS_DIR=""; PROMPTS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
 case "$TARGET_MODE" in
   pi)
     AGENT="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
     SKILLS_DIR="$AGENT/skills"; PROMPTS_DIR="$AGENT/prompts"
-    AGENTS_PATH="$AGENT/AGENTS.md"; EXT_DIR="$AGENT/extensions"
+    AGENTS_PATH="$AGENT/AGENTS.md"; EXT_DIR="$AGENT/extensions"; MCP_DIR="$AGENT/mcp"
     ;;
   opencode)
     OC="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
     SKILLS_DIR="$OC/skills"; PROMPTS_DIR="$OC/commands"
-    AGENTS_PATH="$OC/AGENTS.md"; EXT_DIR=""
+    AGENTS_PATH="$OC/AGENTS.md"; EXT_DIR=""; MCP_DIR="$OC/mcp"; MCP_FORMAT="opencode"
     ;;
   claude)
     CL="$HOME/.claude"
     SKILLS_DIR="$CL/skills"; PROMPTS_DIR="$CL/commands"
-    AGENTS_PATH="$CL/CLAUDE.md"; EXT_DIR=""
+    AGENTS_PATH="$CL/CLAUDE.md"; EXT_DIR=""; MCP_DIR="$CL/mcp"; MCP_FORMAT="claude"
     ;;
   hermes)
     H="${HERMES_HOME:-$HOME/.hermes}"
     SKILLS_DIR="$H/skills"; PROMPTS_DIR="$H/skills"
-    AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=1
+    AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=1; MCP_DIR="$H/mcp"; MCP_FORMAT="hermes"
     ;;
   *)
     AGENT="$TARGET_MODE"
     SKILLS_DIR="$AGENT/skills"; PROMPTS_DIR="$AGENT/prompts"
-    AGENTS_PATH="$AGENT/AGENTS.md"; EXT_DIR="$AGENT/extensions"
+    AGENTS_PATH="$AGENT/AGENTS.md"; EXT_DIR="$AGENT/extensions"; MCP_DIR="$AGENT/mcp"
     ;;
 esac
+MCP_SERVERS="email-bridge burp-bridge"
+[ -d "$SRC/mcp" ] || INSTALL_MCP=0
 
 hint() { printf '  %s\n' "$1"; }
 
@@ -81,6 +86,7 @@ hint "skills   : $SKILLS_DIR"
 hint "prompts  : $PROMPTS_DIR"
 [ -n "$AGENTS_PATH" ] && hint "instruksi: $AGENTS_PATH"
 [ -n "$EXT_DIR" ] && hint "extension: $EXT_DIR"
+[ "$INSTALL_MCP" -eq 1 ] && hint "mcp      : $MCP_DIR ($MCP_SERVERS)"
 [ "$HERMES_MODE" -eq 1 ] && hint "mode     : Hermes (skills + generated prompt wrappers)"
 
 # Daftar file milik paket (jangan pernah menghapus isi direktori lain).
@@ -124,6 +130,16 @@ if [ "$CHECK" -eq 1 ]; then
       n="${f%.md}"
       if [ ! -f "$SKILLS_DIR/$n/SKILL.md" ]; then
         echo "MISSING  skills/$n (wrapper Hermes)"; rc=1
+      fi
+    done
+  fi
+  if [ "$INSTALL_MCP" -eq 1 ]; then
+    for m in $MCP_SERVERS; do
+      if [ ! -d "$MCP_DIR/$m" ]; then
+        echo "MISSING  mcp/$m"; rc=1; continue
+      fi
+      if ! diff -rq -x node_modules "$SRC/mcp/$m" "$MCP_DIR/$m" >/dev/null 2>&1; then
+        echo "DRIFT    mcp/$m"; rc=1
       fi
     done
   fi
@@ -177,6 +193,105 @@ if [ -n "$EXT_DIR" ]; then
   run cp -R "$SRC/extensions/." "$EXT_DIR/"
 fi
 
+# ---------------------------------------------------------------- MCP servers
+# Path yang dipakai harness: bila target ada di drive Windows (/mnt/c/...) dan
+# installer dijalankan dari WSL, harness-nya Windows -> pakai path Windows.
+native_path() {
+  case "$1" in
+    /mnt/[a-z]/*) if command -v wslpath >/dev/null 2>&1; then wslpath -w "$1"; return; fi ;;
+  esac
+  printf '%s' "$1"
+}
+json_esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+
+write_mcp_snippet() {
+  local eb bb out
+  eb="$(json_esc "$(native_path "$MCP_DIR/email-bridge/server.mjs")")"
+  bb="$(json_esc "$(native_path "$MCP_DIR/burp-bridge/server.mjs")")"
+  case "$MCP_FORMAT" in
+    opencode)
+      out="$MCP_DIR/mcp.generated.json"
+      cat > "$out" <<EOF
+{
+  "\$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "email-bridge": { "type": "local", "command": ["node", "$eb"] },
+    "burp": { "type": "local", "command": ["node", "$bb"] }
+  }
+}
+EOF
+      ;;
+    hermes)
+      out="$MCP_DIR/mcp.generated.yaml"
+      cat > "$out" <<EOF
+# Tempel ke ~/.hermes/config.yaml
+mcp_servers:
+  email-bridge:
+    command: "node"
+    args: ["$eb"]
+    timeout: 300
+  burp:
+    command: "node"
+    args: ["$bb"]
+    timeout: 300
+EOF
+      ;;
+    *)
+      out="$MCP_DIR/mcp.generated.json"
+      cat > "$out" <<EOF
+{
+  "mcpServers": {
+    "email-bridge": { "command": "node", "args": ["$eb"] },
+    "burp": { "command": "node", "args": ["$bb"] }
+  }
+}
+EOF
+      ;;
+  esac
+  echo "  config MCP siap-tempel: $out"
+  if [ "$MCP_FORMAT" = "claude" ]; then
+    echo "  daftar ke Claude Code (scope user):"
+    echo "    claude mcp add --scope user email-bridge -- node \"$(native_path "$MCP_DIR/email-bridge/server.mjs")\""
+    echo "    claude mcp add --scope user burp -- node \"$(native_path "$MCP_DIR/burp-bridge/server.mjs")\""
+  fi
+}
+
+install_mcp() {
+  [ "$INSTALL_MCP" -eq 1 ] || return 0
+  local m
+  for m in $MCP_SERVERS; do
+    if [ "$DRY" -eq 1 ]; then
+      echo "  [dry-run] salin mcp/$m -> $MCP_DIR/$m (tanpa node_modules)"
+      continue
+    fi
+    mkdir -p "$MCP_DIR/$m"
+    if command -v tar >/dev/null 2>&1; then
+      (cd "$SRC/mcp/$m" && tar --exclude=node_modules -cf - .) | (cd "$MCP_DIR/$m" && tar -xf -)
+    else
+      cp -R "$SRC/mcp/$m/." "$MCP_DIR/$m/"
+    fi
+  done
+  if [ "$DRY" -eq 1 ]; then
+    echo "  [dry-run] npm ci --omit=dev di $MCP_DIR/email-bridge (burp-bridge tanpa dependency)"
+    echo "  [dry-run] tulis snippet config MCP ke $MCP_DIR"
+    return 0
+  fi
+  if command -v npm >/dev/null 2>&1; then
+    local npm_cmd="install"
+    [ -f "$MCP_DIR/email-bridge/package-lock.json" ] && npm_cmd="ci"
+    if (cd "$MCP_DIR/email-bridge" && npm "$npm_cmd" --omit=dev --no-audit --no-fund --silent >/dev/null 2>&1); then
+      echo "  email-bridge: dependency terpasang (npm $npm_cmd)"
+    else
+      echo "  !! npm $npm_cmd gagal di $MCP_DIR/email-bridge — jalankan manual"
+    fi
+  else
+    echo "  !! npm tidak ditemukan: jalankan 'npm ci --omit=dev' di $MCP_DIR/email-bridge (burp-bridge tidak butuh)"
+  fi
+  write_mcp_snippet
+}
+
+install_mcp
+
 # Instruksi global (append penanda agar tidak menimpa instruksi lain).
 if [ "$WRITE_INSTRUCTIONS" -eq 1 ] && [ -n "$AGENTS_PATH" ]; then
   if [ -f "$AGENTS_PATH" ] && grep -q "BugHunt-skill" "$AGENTS_PATH" 2>/dev/null; then
@@ -196,13 +311,18 @@ fi
 echo
 echo "Selesai. Langkah berikut:"
 if [ "$HERMES_MODE" -eq 1 ]; then
+  [ "$INSTALL_MCP" -eq 1 ] && echo "  0) MCP: tempel $MCP_DIR/mcp.generated.yaml ke ~/.hermes/config.yaml"
   echo "  1) Mulai sesi baru di direktori target, lalu jalankan /hunt-init."
   echo "     hunt-init menulis .hermes.md/AGENTS.md di target supaya kontrak ikut terbaca."
   echo "  2) Atau daftarkan repo sebagai external dir:"
   echo "     skills: { external_dirs: [\"$SRC/skills\"] }"
   echo "  3) Cek drift kapan saja: ./install.sh hermes --check"
 else
-  echo "  1) (opsional) MCP: lihat mcp.example.json / mcp.opencode.json / mcp.hermes.yaml."
+  if [ "$INSTALL_MCP" -eq 1 ]; then
+    echo "  1) MCP: daftarkan snippet di $MCP_DIR (lihat di atas). Diagnosa Burp: node \"$MCP_DIR/burp-bridge/server.mjs\" --doctor"
+  else
+    echo "  1) (opsional) MCP: lihat mcp/README.md dan mcp.*.json / mcp.hermes.yaml."
+  fi
   echo "  2) Mulai sesi baru supaya skill terbaca."
   echo "  3) Cek: /hunt-full, /hunt-init, /hunt-gate (pi) atau rujuk skills/<nama>/SKILL.md."
 fi

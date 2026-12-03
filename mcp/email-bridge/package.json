@@ -1,0 +1,21 @@
+{
+  "name": "bughunt-email-bridge",
+  "version": "2.0.0",
+  "description": "MCP server: burner inbox for authorized test accounts with multi-provider fallback (mail.tm, mail.gw, temp-mail.io, Guerrilla, Maildrop, Mailinator, FreeCustom, Boomlify, alias relays + IMAP).",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": { "email-bridge": "server.mjs" },
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/registry.test.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "imapflow": "^2.0.5",
+    "mailparser": "^3.7.2",
+    "zod": "^4.6.5"
+  }
+}

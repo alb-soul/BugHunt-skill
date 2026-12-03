@@ -5,64 +5,87 @@
 > dan `AKUN_DIBUTUHKAN_KARENA: <alasan>`. Menguji flow signup/login sebagai attack surface
 > anonim tetap boleh tanpa membuat akun.
 
-MCP server `email-bridge` memberi kemampuan AI membuat alamat email test dan membaca email
-verifikasi/OTP secara otomatis, supaya alur hunting ter-autentikasi **tidak terjeda** menunggu input manual.
+MCP server `email-bridge` (v2) membuat alamat email test dan membaca email verifikasi/OTP
+secara otomatis, dengan **fallback multi-provider**: bila satu layanan down, kena rate-limit,
+atau domainnya ditolak target, alamat berikutnya otomatis dibuat di layanan lain.
 
 ## Cara kerja
 
-MCP `email-bridge` didaftarkan di config MCP harness (contoh: `mcp.opencode.json`, `mcp.hermes.yaml`). Server: `<config-dir>/mcp-email/server.mjs`.
+Server dipasang installer ke `<agent-dir>/mcp/email-bridge/` dan didaftarkan sebagai MCP
+`email-bridge` (snippet siap-tempel: `<agent-dir>/mcp/mcp.generated.json`). Detail teknis,
+config, dan env: `mcp/README.md` di root repo.
 
-### Tools yang tersedia
+### Tools
 | Tool | Fungsi |
 |---|---|
-| `email_ready` | Cek backend siap (kredensial terisi) |
-| `email_new_address` | Buat alamat test baru (burner). Opsi `label` + `target`. Bisa dipanggil BERKALI-KALI. |
-| `email_list` | Daftar akun test yang pernah dibuat (address, label, target) — untuk reuse & bedakan peran |
-| `email_wait` | Polling sampai email verifikasi masuk (filter subject/from/contains, timeout default 120s) |
-| `email_extract` | Ekstrak link verifikasi + kandidat kode OTP dari text email |
+| `email_ready` | Provider mana yang siap / cooldown / butuh key |
+| `email_providers` | Tabel lengkap provider: urutan fallback, jenis, inbox publik?, error terakhir |
+| `email_new_address` | Buat alamat burner dengan fallback otomatis. Opsi: `label`, `target`, `provider` (paksa), `fallback`, `exclude` (provider id / domain), `preferPrivate` |
+| `email_list` | Akun test yang pernah dibuat (address, provider, label, target) — reuse & bedakan peran |
+| `email_inbox` / `email_read` | Lihat isi inbox sekarang / baca satu pesan |
+| `email_wait` | Tunggu email verifikasi yang cocok (filter subject/from/contains, default 120s). Ikut memeriksa pesan yang **sudah** masuk; `onlyNew:true` untuk mengabaikannya |
+| `email_extract` | Link verifikasi (diurutkan: verify/confirm/token dulu) + kandidat OTP |
+| `email_report_blocked` | Catat domain yang ditolak target → alamat berikutnya menghindari domain itu |
+| `email_manual_add` | Catat alamat dari provider manual (browser) agar ikut `email_list` |
+
+### Provider & urutan fallback default
+| # | Provider | Jenis | Catatan |
+|---|---|---|---|
+| 1–3 | FreeCustom.Email, Boomlify, Temp-Mail.org (RapidAPI) | API ber-key | dilewati bila key kosong |
+| 4–6 | Addy.io, SimpleLogin, Firefox Relay | alias → dibaca via IMAP | domain relay jarang diblokir; butuh key + IMAP |
+| 7 | IMAP plus-addressing | mailbox sendiri | app-password, read-only |
+| 8–10 | Mail.tm, Mail.gw, Temp-Mail.io | API publik, inbox privat | jalan tanpa config |
+| 11–13 | Guerrilla Mail, Maildrop, Mailinator | **inbox publik** | siapa pun bisa membaca inbox → hanya untuk akun throwaway |
+| — | YOPmail, Tmailor, Tempinbox.xyz, EmailOnDeck, Emailnator, TempMailSpot, One-off.email, Mohmal, 10 Minute Mail, Temp-Mail.org (web) | **manual** | CAPTCHA/Cloudflare atau tanpa API: tidak ikut fallback, dikerjakan lewat browser |
+
+- Provider yang gagal di-**cooldown** (5 menit, naik eksponensial s.d. 1 jam) lalu dilewati;
+  hasil `email_new_address` memuat `attempts` (provider mana dicoba, kenapa dilewati/gagal).
+- **Inbox publik**: OTP/link bisa dibaca orang lain. Untuk akun yang akan menyimpan data
+  (profil, pembayaran uji, dsb.) pakai `preferPrivate: true`.
+- **Captcha tidak di-bypass.** Provider manual: buka situsnya di browser, salin alamat,
+  daftarkan dengan `email_manual_add`, baca inbox di browser, lalu `email_extract` pada teksnya.
 
 ### Multi-akun (untuk IDOR / Broken Access Control)
 - `email_new_address` secara teknis bisa dipanggil berkali-kali, **tetapi** hanya
   gunakan multi-akun jika `PROGRAM-RULES.md` menyatakan akun test/multi-akun
   diizinkan atau tidak melarang. Banyak program membatasi jumlah akun.
-- **Selalu isi `label`** peran akun: `attacker` / `victim` / `user-a` / `user-b` / `admin`.
-  Contoh: `email_new_address({label:"attacker", target:"<target-domain>"})` lalu `{label:"victim"}`.
+- **Selalu isi `label`** peran akun: `attacker` / `victim` / `user-a` / `user-b` / `admin`,
+  dan `target` (dipakai juga untuk daftar domain yang diblokir per target).
 - `email_wait(address)` menargetkan **satu** address → tidak tercampur antar-akun.
-- **State persisten** di `mcp-email/state.json` → address + password tersimpan. Server restart pun
-  `email_list` masih ada & `email_wait` address lama tetap bisa (auto re-login).
-  Batasi permission file (600) dan jangan commit ke repo.
-
-### Dua backend
-1. **mailtm (default)** — `https://api.mail.tm`, tanpa kredensial, langsung jalan.
-   - Alamat format `hunt<random>@uberip.com`.
-   - Cocok untuk verifikasi email umum; sebagian target memblokir domain disposable.
-2. **imap** — inbox khusus/burner via **app-password** (Gmail/Outlook/Yahoo/dll).
-   - **Akses terbatas, read-only**: hanya SEARCH + FETCH INBOX. Tidak ada send, tidak ada delete,
-     tidak menyentuh folder lain. Dipakai cuma untuk membaca email verifikasi akun test.
-   - Butuh isi `config.json`: host/port/user/password + `baseAddress` untuk address plus-tagging.
-   - Cara pakai: buka `https://myaccount.google.com/apppasswords` (2FA harus aktif) → buat
-     app-password khusus hanya untuk bridge ini → isi di config. JANGAN pakai password login utama.
+- **State persisten** (`state.json`): address + kredensial inbox + kesehatan provider +
+  domain yang diblokir. Server restart pun `email_list` tetap ada & `email_wait` address lama
+  tetap jalan. Permission 600; jangan commit.
 
 ## Alur penggunaan (agent)
-1. `email_ready` → pastikan `ok:true`.
+1. `email_ready` → minimal satu provider di `readyInOrder`.
 2. **Cek gate §0B-3 di `NEXT.md`.** Belum lulus → STOP, kembali ke unauth hunt.
 3. Butuh akun test → cek `email_list` dulu (reuse?); kalau perlu baru → `email_new_address({label, target})`.
 4. Register di target dengan address itu.
-5. `email_wait` (filter seminimal mungkin: `contains:"verification"` atau `subject:"verify"`).
+   - Target menolak email ("email not allowed", "disposable", "invalid domain") →
+     `email_report_blocked({target, address})` lalu `email_new_address` lagi (domain lain otomatis).
+5. `email_wait` (filter seminimal mungkin: `contains:"verif"` atau `subject:"verify"`).
 6. `email_extract` → ambil link/OTP → selesaikan verifikasi → lanjut.
 7. Untuk IDOR/BAC: ulangi 3–6 dengan `label` berbeda (attacker/victim), lalu uji lintas-akun.
 
 ## Aturan (wajib)
 - Hanya untuk membuat akun test di target dalam scope program (§0A hunt-core).
 - Jangan spam registrasi / kirim ulang verifikasi; hormati rate-limit (§1B).
+  Fallback provider **bukan** izin membuat akun berulang di target.
 - Email pribadi user tidak pernah dipakai untuk mendaftar di target.
-- Jika `email_wait` timeout (120s): kirim ulang verifikasi di target SEKALI saja, panggil `email_wait` lagi.
-  Masih gagal → tandai `needs-auth-manual` di state, lanjut permukaan lain (§0C).
-- IMAP hanya untuk verifikasi akun test → jangan upload/del/move.
+- `email_wait` hasil `kind:"timeout"`: kirim ulang verifikasi di target SEKALI saja, panggil
+  `email_wait` lagi. Masih gagal → kemungkinan domain difilter: `email_report_blocked`, satu
+  alamat baru, satu percobaan. Tetap gagal → tandai `needs-auth-manual`, lanjut permukaan lain (§0C).
+- `email_wait` hasil `kind:"provider-error"`: provider alamat itu sedang bermasalah → buat
+  alamat baru (`exclude:["<provider>"]`) bila program mengizinkan akun tambahan.
+- IMAP hanya untuk verifikasi akun test: mailbox dibuka read-only (SEARCH + FETCH), tanpa
+  send/delete/move dan tanpa mengubah flag baca.
 
-## Setup IMAP (opsional, bila bundle mailtm diblokir target)
-1. Buka `~/.config/opencode/mcp-email/config.json`.
-2. Ubah `"backend": "imap"`, isi `imap.host` (mis. `imap.gmail.com`), `imap.user`
-   (mis. `hunt.test@gmail.com`), `imap.password` (app-password), `imap.baseAddress`
-   (mis. `hunt.test+` → address jadi `hunt.test+<token>@gmail.com`).
-3. Restart opencode (MCP dimuat saat start). Verifikasi via `/account`.
+## Setup provider ber-key / IMAP (opsional)
+Isi `config.json` di direktori state (lihat `mcp/README.md` §Config & state; contoh di
+`mcp/email-bridge/config.example.json`) atau set env, lalu restart harness (MCP dimuat saat start):
+- `FREECUSTOM_API_KEY`, `BOOMLIFY_API_KEY`, `RAPIDAPI_KEY` (Temp-Mail.org).
+- Alias: `ADDY_API_KEY` / `SIMPLELOGIN_API_KEY` / `FIREFOX_RELAY_API_KEY` **+ IMAP** mailbox tujuan forward.
+- IMAP: `imap.host` (mis. `imap.gmail.com`), `imap.user`, `imap.password` (**app-password**, bukan
+  password login; Gmail: `https://myaccount.google.com/apppasswords`, 2FA wajib aktif),
+  `imap.baseAddress` (mis. `qa.test@gmail.com` → alamat `qa.test+<token>@gmail.com`).
+Verifikasi lewat `/account` atau `email_ready`.

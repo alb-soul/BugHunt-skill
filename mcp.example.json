@@ -3,19 +3,16 @@
     "email-bridge": {
       "command": "node",
       "args": [
-        "{{HOME}}/.config/opencode/mcp-email/server.mjs"
+        "{{HOME}}/.pi/agent/mcp/email-bridge/server.mjs"
       ],
-      "description": "Provisioning akun uji & verifikasi email/OTP (last resort setelah UNAUTH_EXHAUSTED)"
+      "description": "Akun uji & verifikasi email/OTP dengan fallback multi-provider (last resort setelah UNAUTH_EXHAUSTED)"
     },
     "burp": {
-      "command": "java",
+      "command": "node",
       "args": [
-        "-jar",
-        "{{HOME}}/mcp-proxy-all.jar",
-        "--sse-url",
-        "http://127.0.0.1:9876"
+        "{{HOME}}/.pi/agent/mcp/burp-bridge/server.mjs"
       ],
-      "description": "Intersepsi / replay request lewat Burp MCP proxy"
+      "description": "Bridge ke ekstensi MCP Server Burp: deteksi platform (Windows/Linux/macOS/WSL), reconnect otomatis, tool burp_status"
     },
     "jsmon": {
       "url": "https://mcp.jsmon.sh/mcp",

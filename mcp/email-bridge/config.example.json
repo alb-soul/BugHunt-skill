@@ -1,0 +1,40 @@
+{
+  "providerOrder": [
+    "freecustom",
+    "boomlify",
+    "tempmailorg",
+    "addy",
+    "simplelogin",
+    "firefoxrelay",
+    "imap",
+    "mailtm",
+    "mailgw",
+    "tempmailio",
+    "guerrilla",
+    "maildrop",
+    "mailinator"
+  ],
+  "disabled": [],
+  "cooldownSec": 300,
+  "maxCooldownSec": 3600,
+  "pollIntervalMs": 3000,
+  "defaultTimeoutSec": 120,
+
+  "freecustom": { "apiKey": "", "domain": "" },
+  "boomlify": { "apiKey": "", "time": "" },
+  "tempmailorg": { "rapidApiKey": "" },
+
+  "addy": { "apiKey": "", "domain": "anonaddy.me" },
+  "simplelogin": { "apiKey": "" },
+  "firefoxrelay": { "apiKey": "" },
+
+  "imap": {
+    "host": "",
+    "port": 993,
+    "secure": true,
+    "user": "",
+    "password": "",
+    "mailbox": "INBOX",
+    "baseAddress": ""
+  }
+}
