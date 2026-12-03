@@ -2,7 +2,7 @@
      Jangan edit file ini langsung: edit AGENTS.md lalu jalankan
      `python3 scripts/sync_contract.py`. CI memeriksa keduanya identik. -->
 
-<!-- BugHunt-skill v1.3.0 — kontrak portabel.
+<!-- BugHunt-skill v1.3.1 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
@@ -105,7 +105,8 @@ Non-negotiables yang berlaku di setiap hunt:
   `scope.json` (allow/deny deterministik) · `PROGRAM-RULES.md` (automation/DoS/
   multi-account/WAF per policy)
 - runner lintas-harness: `scripts/hunt_runner.py` (ledger-driven loop) ·
-  `scripts/scope_check.py` · `skills/bughunt-core/scripts/hunt_init.py` · `scripts/sync_contract.py`
+  `skills/bughunt-core/scripts/scope_check.py` · `skills/bughunt-core/scripts/hunt_init.py` ·
+  `scripts/sync_contract.py` (runner & sync hanya di repo; skrip `skills/bughunt-core/scripts/` ikut terpasang)
 
 **Entry point hunting = `/hunt-full <target>` (= `/hunt-all auto`).**
 

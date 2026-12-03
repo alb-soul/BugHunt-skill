@@ -86,7 +86,11 @@ def strip_inline_code(text: str) -> str:
 
 def check_links() -> None:
     link_re = re.compile(r"\]\(([^)]+)\)")
-    ref_re = re.compile(r"`((?:\.\./|\./)?(?:skills/)?bughunt-core/[A-Za-z0-9_./-]+\.(?:md|py|json|sh|txt))`")
+    # Path bundle di dalam inline code, termasuk yang berada di tengah perintah
+    # (mis. `python3 skills/bughunt-core/scripts/x.py <dir>`). Path absolut/placeholder
+    # (`~/.claude/skills/bughunt-core/...`, `<skills-dir>/bughunt-core/...`) dilewati.
+    code_re = re.compile(r"`([^`\n]+)`")
+    ref_re = re.compile(r"(?<![\w<>/.~-])((?:\.\./|\./)?(?:skills/)?bughunt-core/[A-Za-z0-9_./-]*[A-Za-z0-9_-]\.(?:md|py|json|sh|txt))")
     missing = set()
     for f in glob.glob("**/*.md", recursive=True):
         if vendored(f) or f in SKIP_FILES:
@@ -108,10 +112,15 @@ def check_links() -> None:
                 continue
             targets.append(x)
         # referensi backtick ke bundle tetap diperiksa (di luar blok kode)
-        for m in ref_re.finditer(strip_fences(t)):
-            targets.append(m.group(1))
+        for span in code_re.finditer(strip_fences(t)):
+            for m in ref_re.finditer(span.group(1)):
+                targets.append(m.group(1))
         for x in targets:
-            cands = [os.path.normpath(os.path.join(base, x)), os.path.normpath(x)]
+            cands = [
+                os.path.normpath(os.path.join(base, x)),
+                os.path.normpath(x),
+                os.path.normpath(os.path.join("skills", x)),
+            ]
             if not any(os.path.exists(c) for c in cands):
                 missing.add(f"{f} -> {x}")
     for x in sorted(missing):

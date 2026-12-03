@@ -42,8 +42,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/target"
           cp skills/bughunt-core/templates/scope.json "$RUNNER_TEMP/target/scope.json"
-          python3 scripts/scope_check.py "$RUNNER_TEMP/target" example.com
-          ! python3 scripts/scope_check.py "$RUNNER_TEMP/target" out-of-scope.test
+          python3 skills/bughunt-core/scripts/scope_check.py "$RUNNER_TEMP/target" example.com
+          ! python3 skills/bughunt-core/scripts/scope_check.py "$RUNNER_TEMP/target" out-of-scope.test
+          python3 scripts/scope_check.py "$RUNNER_TEMP/target" example.com   # shim kompatibilitas
 
       - uses: actions/setup-node@v4
         with:
@@ -64,4 +65,5 @@ jobs:
           ./install.sh "$RUNNER_TEMP/pi-real"
           ./install.sh "$RUNNER_TEMP/pi-real" --check
           test -f "$RUNNER_TEMP/pi-real/mcp/mcp.generated.json"
+          test -f "$RUNNER_TEMP/pi-real/skills/bughunt-core/scripts/scope_check.py"
           node "$RUNNER_TEMP/pi-real/mcp/burp-bridge/server.mjs" --doctor || true

@@ -54,7 +54,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `/triage` | quick Gate Q1–Q8 (tanpa 4 pre-submit gate) | Go/no-go cepat |
 | `/report` | skill `report-writing` | Format H1/BC/Intigriti/Immunefi |
 | `/chain` | skill `bug-bounty` §Known A→B→C Chains + `triage-validation` | Bug A → B → C untuk severity naik |
-| `/autopilot` | prompt `/hunt-full` + `scripts/hunt_runner.py` | Loop otonom lintas-sesi (tanpa agent eksternal) |
+| `/autopilot` | prompt `/hunt-full` + `scripts/hunt_runner.py` (di repo, dijalankan user) | Loop otonom lintas-sesi (tanpa agent eksternal) |
 | `/account` | skill `account-provisioning` + hunt-core §0B-3/§1C | Akun test manual — hanya setelah `UNAUTH_EXHAUSTED` |
 | `/pickup` + `/remember` | hunt memory (journal/patterns JSONL) | Resume + log sesi |
 | `/surface` | skill `bb-methodology` + `hunt-checklist` M1 | Ranking attack surface |

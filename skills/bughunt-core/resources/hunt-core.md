@@ -16,7 +16,7 @@ Mode ini hanya untuk **pengujian keamanan yang sah & berizin**. Sebelum aksi jar
    - **Pentest berizin** (kontrak/SOW)
    - **CTF / lab resmi** (HackerOne CTF, PortSwigger, dsb.)
    > Target **non-program** (teman/client) butuh izin eksplisit pemilik. Untuk program publik, tetap baca policy dan isi `PROGRAM-RULES.md`.
-2. **Scope**: kerja hanya di dalam scope. Di luar scope tidak disentuh. Setiap host/endpoint baru wajib lolos `scope.json` sebelum probe (`scripts/scope_check.py`).
+2. **Scope**: kerja hanya di dalam scope. Di luar scope tidak disentuh. Setiap host/endpoint baru wajib lolos `scope.json` sebelum probe (`skills/bughunt-core/scripts/scope_check.py`).
 3. **Rules of engagement**: no DoS jaringan/volumetrik (flooding, DDoS); no exfil massal, no brute-force berlebihan, no aksi merusak, hormati rate-limit & WAF. **App-layer DoS hanya diuji jika `PROGRAM-RULES.md` mengizinkan**, bounded (§0J: 1–2 request per hipotesis, tanpa flooding). Jika policy tidak menyebut → jangan lakukan.
 4. **Tolak** bila: target jelas di luar izin, tujuan merusak/ilegal, atau diminta aksi yang melanggar aturan.
 5. **Postur defensif**: hasil dipakai untuk perbaikan keamanan pemilik (laporan/remediation), bukan eksploitasi merugikan.
@@ -309,7 +309,7 @@ Muat resource sesuai fase. Gunakan tool `skill` untuk merutekan, `task` untuk ag
 | Perlu naik severity (chain) | skill `bug-bounty` §Known A→B→C Chains / §Conditionally Valid With Chain + `triage-validation` |
 | Laporan akhir | skill `report-writing` |
 | Ranking surface pasca-recon | skill `bb-methodology` (Wide/Deep) + `hunt-checklist` M1 |
-| Loop otonom lintas-sesi | prompt `/hunt-full` + `scripts/hunt_runner.py` |
+| Loop otonom lintas-sesi | prompt `/hunt-full` + `scripts/hunt_runner.py` (di repo, dijalankan user — tidak ikut terpasang) |
 | Web3/DeFi dalam scope | skill `web3-audit` (token: `meme-coin-audit`) |
 | Kredensial/spray (hanya bila diminta) | skill `credential-attack` |
 | Referensi hunter umum (checklist, gate, template) | skill `bug-bounty` |

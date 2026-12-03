@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BugHunt-skill installer v1.3.0
+# BugHunt-skill installer v1.3.1
 # Pemakaian:
 #   ./install.sh pi|opencode|claude|hermes|<path-agent-dir> [--force] [--dry-run] [--check] [--no-instructions] [--no-mcp]
 #

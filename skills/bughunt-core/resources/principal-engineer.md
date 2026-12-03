@@ -97,7 +97,7 @@ Tulis peta bersih: apex → kategori → host → app → endpoint utama → par
 
 ### 2.5 Scope check + baseline + route oracle (sebelum sweep)
 - **Scope check** setiap host/endpoint baru terhadap `scope.json`
-  (`scripts/scope_check.py`). Yang tidak lolos = `out-of-scope`, jangan probe.
+  (`skills/bughunt-core/scripts/scope_check.py`). Yang tidak lolos = `out-of-scope`, jangan probe.
 - Baseline random path per host (status/len/body) — status tanpa baseline = noise.
 - Route oracle `GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD`; `405 + Allow:`
   berarti route ada dan wajib diuji tiap verb di `Allow`.

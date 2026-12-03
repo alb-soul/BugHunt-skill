@@ -1,13 +1,13 @@
 # BugHunt-skill
 
-**Status: v1.3.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.3.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 44 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 2 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               1.3.0
+├── VERSION               1.3.1
 ├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
@@ -18,7 +18,7 @@ BugHunt-skill/
 ├── mcp.hermes.yaml       snippet mcp_servers untuk ~/.hermes/config.yaml
 ├── scripts/
 │   ├── hunt_runner.py    loop otonom: ledger → harness → audit → ulangi
-│   ├── scope_check.py    gate scope deterministik
+│   ├── scope_check.py    shim → skills/bughunt-core/scripts/scope_check.py (gate scope, ikut terpasang)
 │   ├── make_hermes_skills.py  wrapper prompt → skill Hermes
 │   ├── sync_contract.py  sinkron AGENTS.md ↔ bughunt-core/contract.md
 │   └── validate_pack.py  CI statis (frontmatter, link, kontrak, path)
