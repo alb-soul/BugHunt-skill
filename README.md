@@ -86,6 +86,11 @@ Atau gunakan path target langsung: `./install.sh /mnt/c/Users/<user>/.config/ope
 | Hermes Agent | `~/.hermes/skills/` | di-generate sebagai skill wrapper | `<target>/.hermes.md` (via `/hunt-init`) | — |
 | Harness lain | `<skills-dir>/<nama>/SKILL.md` | sesuai mekanisme prompt-nya | sesuai kontrak instruksinya | — |
 
+> `install.sh <path>` juga menyalin `prompts/*.md` ke folder slash command **hanya bila
+> folder itu sudah ada** — `command/` (DeepAI Code global: `~/.dsh/command/`) atau
+> `commands/` (opencode/Claude). Dengan begitu `/hunt-full`, `/bughunting`, dll. tetap
+> tersedia; bila tidak ada folder command, prompt tetap terpasang di `<path>/prompts/`.
+
 ## Hermes Agent
 
 Hermes memuat skill **on-demand** dan hanya membaca `AGENTS.md` dari direktori kerja.

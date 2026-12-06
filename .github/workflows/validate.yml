@@ -39,6 +39,14 @@ jobs:
           ! ./install.sh --bogus
           ./install.sh "$RUNNER_TEMP/pi-agent" --dry-run
           HERMES_HOME="$RUNNER_TEMP/hermes-home" ./install.sh hermes --dry-run
+      - name: Installer menyalin slash command bila folder commands/ ada
+        run: |
+          mkdir -p "$RUNNER_TEMP/cmd-agent/commands"
+          ./install.sh "$RUNNER_TEMP/cmd-agent" --no-mcp >/dev/null
+          test -f "$RUNNER_TEMP/cmd-agent/commands/hunt-full.md"
+          ./install.sh "$RUNNER_TEMP/cmd-agent" --check --no-mcp >/dev/null
+          ./install.sh "$RUNNER_TEMP/plain-agent" --no-mcp >/dev/null
+          test ! -d "$RUNNER_TEMP/plain-agent/commands"
 
       - name: Scope gate smoke test (host + path)
         run: |

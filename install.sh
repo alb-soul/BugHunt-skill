@@ -25,6 +25,7 @@ Gunakan: ./install.sh <target> [opsi]
   claude     -> ~/.claude
   hermes     -> ${HERMES_HOME:-$HOME/.hermes}   (skills + prompt wrappers)
   <path>     direktori agent gaya pi (skills/ prompts/ extensions/ AGENTS.md)
+             bila <path>/commands ada, prompts juga disalin ke sana (slash command)
 
 Opsi:
   -h, --help          tampilkan bantuan ini
@@ -58,12 +59,14 @@ done
 
 if [ -z "$TARGET_MODE" ]; then usage; exit 2; fi
 
-SKILLS_DIR=""; PROMPTS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
+SKILLS_DIR=""; PROMPTS_DIR=""; COMMANDS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
 case "$TARGET_MODE" in
   pi)
     AGENT="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
     SKILLS_DIR="$AGENT/skills"; PROMPTS_DIR="$AGENT/prompts"
     AGENTS_PATH="$AGENT/AGENTS.md"; EXT_DIR="$AGENT/extensions"; MCP_DIR="$AGENT/mcp"
+    if [ -d "$AGENT/command" ]; then COMMANDS_DIR="$AGENT/command"
+    elif [ -d "$AGENT/commands" ]; then COMMANDS_DIR="$AGENT/commands"; fi
     ;;
   opencode)
     OC="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
@@ -84,6 +87,10 @@ case "$TARGET_MODE" in
     AGENT="$TARGET_MODE"
     SKILLS_DIR="$AGENT/skills"; PROMPTS_DIR="$AGENT/prompts"
     AGENTS_PATH="$AGENT/AGENTS.md"; EXT_DIR="$AGENT/extensions"; MCP_DIR="$AGENT/mcp"
+    # Harness seperti DeepAI Code (/commands) dan opencode memakai folder commands/.
+    # Pasang hanya ke folder yang MEMANG SUDAH ADA; jangan bikin folder baru.
+    if [ -d "$AGENT/command" ]; then COMMANDS_DIR="$AGENT/command"
+    elif [ -d "$AGENT/commands" ]; then COMMANDS_DIR="$AGENT/commands"; fi
     ;;
 esac
 MCP_SERVERS="email-bridge burp-bridge"
@@ -96,6 +103,7 @@ hint "skills   : $SKILLS_DIR"
 hint "prompts  : $PROMPTS_DIR"
 [ -n "$AGENTS_PATH" ] && hint "instruksi: $AGENTS_PATH"
 [ -n "$EXT_DIR" ] && hint "extension: $EXT_DIR"
+[ -n "$COMMANDS_DIR" ] && hint "commands : $COMMANDS_DIR (slash command)"
 [ "$INSTALL_MCP" -eq 1 ] && hint "mcp      : $MCP_DIR ($MCP_SERVERS)"
 [ "$HERMES_MODE" -eq 1 ] && hint "mode     : Hermes (skills + generated prompt wrappers)"
 
@@ -146,6 +154,14 @@ if [ "$CHECK" -eq 1 ]; then
         echo "MISSING  skills/$n (wrapper Hermes)"; rc=1
       fi
     done
+  elif [ -n "$COMMANDS_DIR" ]; then
+    for f in $PACK_PROMPTS; do
+      if [ ! -f "$COMMANDS_DIR/$f" ]; then
+        echo "MISSING  commands/$f"; rc=1
+      elif ! cmp -s "$SRC/prompts/$f" "$COMMANDS_DIR/$f"; then
+        echo "DRIFT    commands/$f"; rc=1
+      fi
+    done
   fi
   if [ "$INSTALL_MCP" -eq 1 ]; then
     for m in $MCP_SERVERS; do
@@ -186,6 +202,9 @@ if [ "$FORCE" -eq 1 ] && [ "$DRY" -eq 0 ]; then
   backup_target "$SKILLS_DIR"
   for d in $PACK_SKILLS; do rm -rf "${SKILLS_DIR:?}/$d"; done
   for f in $PACK_PROMPTS; do rm -f "${PROMPTS_DIR:?}/$f"; done
+  if [ -n "$COMMANDS_DIR" ] && [ "$COMMANDS_DIR" != "$PROMPTS_DIR" ]; then
+    for f in $PACK_PROMPTS; do rm -f "${COMMANDS_DIR:?}/$f"; done
+  fi
   if [ "$HERMES_MODE" -eq 1 ]; then
     for f in $PACK_PROMPTS; do
       n="${f%.md}"
@@ -206,6 +225,10 @@ if [ "$HERMES_MODE" -eq 1 ]; then
   fi
 else
   run cp -R "$SRC/prompts/." "$PROMPTS_DIR/"
+  if [ -n "$COMMANDS_DIR" ] && [ "$COMMANDS_DIR" != "$PROMPTS_DIR" ]; then
+    run mkdir -p "$COMMANDS_DIR"
+    run cp -R "$SRC/prompts/." "$COMMANDS_DIR/"
+  fi
 fi
 
 if [ -n "$EXT_DIR" ]; then
@@ -364,6 +387,9 @@ else
     echo "  1) (opsional) MCP: lihat mcp/README.md dan mcp.*.json / mcp.hermes.yaml."
   fi
   echo "  2) Mulai sesi baru supaya skill terbaca."
-  echo "  3) Cek: /hunt-full, /hunt-init, /hunt-gate (pi) atau rujuk skills/<nama>/SKILL.md."
+  echo "  3) Entry: /hunt-full, /hunt-init, /hunt-gate (pi) atau rujuk skills/<nama>/SKILL.md."
+  if [ -n "$COMMANDS_DIR" ] && [ "$COMMANDS_DIR" != "$PROMPTS_DIR" ]; then
+    echo "     Slash command juga tersedia di $COMMANDS_DIR (hunt-full.md, hunt-init.md, ...)."
+  fi
 fi
 echo "  Probe audit manual: python3 \"$SKILLS_DIR/bughunt-core/scripts/probe_audit.py\" . --coverage"
