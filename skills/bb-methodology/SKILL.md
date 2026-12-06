@@ -21,7 +21,11 @@ Before touching any tool:
 
 1. **Define**: "Today I target [feature/domain] to achieve [CIA impact]"
 2. **Select**: Choose 1-2 vuln classes (IDOR, Race Condition, etc.)
-3. **Execute**: Focus ONLY on selected techniques. No wandering.
+3. **Execute**: fokus pada teknik terpilih, TANPA keluar dari gate kontrak
+   (`bughunt-core` §0B-3/§0D). "No wandering" mengatur prioritas waktu, bukan
+   larangan menguji di luar daftar: open-set pass §0D-2 dan depth sweep §0I-2
+   tetap wajib sebelum exhausted. Hipotesis di luar rencana dicatat `[NOV-xx]`
+   lalu diuji setelah prioritas utama (atau segera bila murah).
 
 ### 5 Ultimate Goals (Pick One Per Session)
 

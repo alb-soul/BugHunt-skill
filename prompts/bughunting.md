@@ -4,6 +4,12 @@ description: Aktifkan mode bug hunting (persona + setup). Membantu analisis kode
 
 # /bughunting — Mode Bug Hunting / Web Security Research
 
+> **Lokasi skill:** path `../skills/...` relatif ke folder prompt ini (layout
+> repo/pi/claude). Bila tidak ditemukan, cari `bughunt-core/SKILL.md` di
+> `~/.pi/agent/skills`, `~/.claude/skills`, `~/.config/opencode/skills`,
+> `~/.hermes/skills`, atau `skills/` repo, lalu pakai path itu untuk semua
+> rujukan di bawah.
+
 Baca & ikuti: `../skills/bughunt-core/resources/hunt-core.md` dan overlay `../skills/bughunt-core/resources/principal-engineer.md`.
 
 $ARGUMENTS

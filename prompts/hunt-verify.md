@@ -2,6 +2,13 @@
 description: Verifikasi independen read-only atas temuan yang sudah ada (mdp_sec phase 8a/9) — verified / disproven / needs-evidence
 argument-hint: "<path-temuan-atau-direktori> [platform]"
 ---
+
+> **Lokasi skill:** path `../skills/...` relatif ke folder prompt ini (layout
+> repo/pi/claude). Bila tidak ditemukan, cari `bughunt-core/SKILL.md` di
+> `~/.pi/agent/skills`, `~/.claude/skills`, `~/.config/opencode/skills`,
+> `~/.hermes/skills`, atau `skills/` repo, lalu pakai path itu untuk semua
+> rujukan di bawah.
+
 Lakukan **independent verification pass** atas temuan di `$1` (jika kosong, tanya path), untuk platform `$2` (default: HackerOne). Kamu berperan sebagai verifikator, **bukan** hunter: tugasmu membuktikan atau menyanggah, bukan menambah eksplorasi.
 
 Muat skill `triage-validation` + `evidence-hygiene` + `report-writing`, dan ikuti `../skills/bughunt-core/resources/mdpsec-field-lessons.md` §1–§6.

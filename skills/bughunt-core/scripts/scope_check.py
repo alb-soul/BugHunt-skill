@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """scope_check.py — gate scope deterministik untuk hunt otonom.
 
-Discovery != authorization. Skrip ini memeriksa host/URL terhadap
+Discovery != authorization. Skrip ini memeriksa host/URL DAN path terhadap
 `<target-dir>/scope.json` SEBELUM baseline/probe.
 
 Lokasi canonical: skills/bughunt-core/scripts/scope_check.py (ikut terpasang ke
@@ -22,9 +22,15 @@ Format scope.json:
   "platform": "hackerone",
   "policy_url": "https://hackerone.com/acme",
   "in_scope": ["acme.com", "*.acme.com", "https://api.acme.com/v1/*"],
-  "out_of_scope": ["status.acme.com", "*.thirdparty.example"],
+  "out_of_scope": ["status.acme.com", "https://api.acme.com/v0/*"],
   "notes": ["automation allowed", "no DoS"]
 }
+
+Aturan pencocokan:
+  - Pola tanpa skema hanya mencocokkan host (perilaku lama).
+  - Pola dengan skema mencocokkan host + path; `*` di ujung path = prefix.
+  - Deny selalu dievaluasi sebelum allow.
+  - Path case-sensitive; host case-insensitive.
 """
 
 from __future__ import annotations
@@ -32,48 +38,80 @@ from __future__ import annotations
 import fnmatch
 import json
 import os
+import posixpath
+import re
 import sys
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 
-def norm_host(value: str) -> str:
+def split_value(value: str) -> tuple[str, str]:
+    """Kembalikan (host, path+query) dari host, URL, atau URL tanpa skema."""
     v = value.strip()
     if "://" in v:
-        v = urlparse(v).hostname or ""
-    else:
-        v = v.split("/", 1)[0]
-        v = v.split(":", 1)[0]
-    return v.strip().lower().rstrip(".")
+        u = urlparse(v)
+        host = (u.hostname or "").lower().rstrip(".")
+        path = normalize_path((u.path or "/") + (("?" + u.query) if u.query else ""))
+        return host, path
+    if v.startswith("//"):
+        u = urlparse("http:" + v)
+        host = (u.hostname or "").lower().rstrip(".")
+        path = normalize_path((u.path or "/") + (("?" + u.query) if u.query else ""))
+        return host, path
+    head, sep, tail = v.partition("/")
+    host = head.split(":", 1)[0].strip().lower().rstrip(".")
+    path = normalize_path(("/" + tail) if sep else "/")
+    return host, path
+
+
+def normalize_path(path: str) -> str:
+    """Normalisasi path sebelum dicocokkan: decode %2e, backslash, dot-segment.
+
+    Scope gate harus menilai path yang AKAN di-request server, bukan string
+    mentah yang bisa lolos prefix check dengan `/v1/../v0`.
+    """
+    query = ""
+    if "?" in path:
+        path, query = path.split("?", 1)
+        query = "?" + query
+    path = unquote(path).replace("\\", "/")
+    path = re.sub(r"/{2,}", "/", path)
+    trailing = path.endswith("/")
+    norm = posixpath.normpath(path)
+    if not norm.startswith("/"):
+        norm = "/" + norm
+    if trailing and not norm.endswith("/"):
+        norm += "/"
+    return norm + query
+
+def norm_host(value: str) -> str:
+    return split_value(value)[0]
 
 
 def norm_pattern(p: str) -> str:
-    p = p.strip().lower()
+    p = p.strip()
     if "://" in p:
-        return p
-    return p.rstrip("/")
+        return p.lower()
+    return p.lower().rstrip("/")
 
 
 def path_of(value: str) -> str:
-    if "://" in value:
-        u = urlparse(value)
-        return (u.path or "/") + (("?" + u.query) if u.query else "")
-    return "/" + value.split("/", 1)[1] if "/" in value else "/"
+    return split_value(value)[1]
 
 
-def match_host(host: str, pattern: str) -> bool:
-    pattern = norm_pattern(pattern)
-    if "://" in pattern:
-        pu = urlparse(pattern)
-        ph = (pu.hostname or "").lower()
-        if not host_matches(host, ph):
-            return False
-        # path prefix (wildcard di ujung)
-        pp = pu.path or "/"
-        vp = path_of(host if "://" in host else f"http://{host}/")
-        if pp.endswith("*"):
-            return vp.startswith(pp[:-1])
-        return vp == pp or vp.startswith(pp.rstrip("/") + "/")
-    return host_matches(host, pattern)
+def path_matches(value_path: str, pattern_path: str) -> bool:
+    """Cocokkan path. `*` di ujung = prefix; wildcard lain = fnmatch."""
+    pp = pattern_path or "/"
+    vp = value_path or "/"
+    if pp == "/":
+        return True
+    if pp.endswith("*"):
+        base = pp[:-1]
+        return vp.startswith(base) or fnmatch.fnmatchcase(vp, pp)
+    if "*" in pp or "?" in pp or "[" in pp:
+        return fnmatch.fnmatchcase(vp, pp)
+    if vp == pp:
+        return True
+    return vp.startswith(pp.rstrip("/") + "/")
 
 
 def host_matches(host: str, pattern: str) -> bool:
@@ -88,6 +126,22 @@ def host_matches(host: str, pattern: str) -> bool:
     return fnmatch.fnmatch(host, pattern)
 
 
+def match_host(value: str, pattern: str) -> bool:
+    """value boleh host atau URL; pattern boleh host atau URL ber-path."""
+    host, vpath = split_value(value)
+    p = norm_pattern(pattern)
+    if "://" not in p:
+        return host_matches(host, p)
+    pu = urlparse(p)
+    phost = (pu.hostname or "").lower().rstrip(".")
+    if not host_matches(host, phost):
+        return False
+    ppath = pu.path or "/"
+    if pu.query:
+        ppath += "?" + pu.query
+    return path_matches(vpath, ppath)
+
+
 def main() -> int:
     if len(sys.argv) < 3:
         print("usage: scope_check.py <target-dir> <host|url> [--json]", file=sys.stderr)
@@ -100,13 +154,14 @@ def main() -> int:
         print(json.dumps(result) if as_json else f"NO-SCOPE-FILE: {path}")
         return 3
     try:
-        data = json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
     except Exception as exc:  # noqa: BLE001
         result = {"verdict": "invalid-scope", "error": str(exc), "path": path}
         print(json.dumps(result) if as_json else f"INVALID: {exc}")
         return 3
 
-    host = norm_host(value)
+    host, vpath = split_value(value)
     if not host:
         print("INVALID input", file=sys.stderr)
         return 4
@@ -115,18 +170,18 @@ def main() -> int:
     out_patterns = data.get("out_of_scope") or []
 
     for p in out_patterns:
-        if match_host(host, p):
-            result = {"verdict": "out-of-scope", "value": value, "host": host, "matched": p}
-            print(json.dumps(result) if as_json else f"OUT-OF-SCOPE: {host} (deny: {p})")
+        if match_host(value, p):
+            result = {"verdict": "out-of-scope", "value": value, "host": host, "path": vpath, "matched": p}
+            print(json.dumps(result) if as_json else f"OUT-OF-SCOPE: {host}{vpath} (deny: {p})")
             return 2
     for p in in_patterns:
-        if match_host(host, p):
-            result = {"verdict": "in-scope", "value": value, "host": host, "matched": p}
-            print(json.dumps(result) if as_json else f"IN-SCOPE: {host} (allow: {p})")
+        if match_host(value, p):
+            result = {"verdict": "in-scope", "value": value, "host": host, "path": vpath, "matched": p}
+            print(json.dumps(result) if as_json else f"IN-SCOPE: {host}{vpath} (allow: {p})")
             return 0
 
-    result = {"verdict": "not-listed", "value": value, "host": host}
-    print(json.dumps(result) if as_json else f"NOT-LISTED: {host} (anggap out-of-scope)")
+    result = {"verdict": "not-listed", "value": value, "host": host, "path": vpath}
+    print(json.dumps(result) if as_json else f"NOT-LISTED: {host}{vpath} (anggap out-of-scope)")
     return 2
 
 

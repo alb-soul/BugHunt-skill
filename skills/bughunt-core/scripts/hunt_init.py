@@ -41,10 +41,14 @@ Kontrak hunt ada di skill `bughunt-core` (file: `skills/bughunt-core/contract.md
 - **Scope**: `scope.json` di direktori ini — wajib dicek sebelum host/endpoint baru.
 - **Policy**: `PROGRAM-RULES.md` — DoS/multi-account/automation/WAF mengikuti isi file.
 - **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `RADAR.md`, `DEADENDS.md`.
-- **Gate**: `python3 <skills>/bughunt-core/scripts/probe_audit.py . --coverage`.
+- **Gate**: `python3 <skills>/bughunt-core/scripts/probe_audit.py . --coverage --depth --min-mut 40`.
+- **Depth**: route 401/403 wajib `MUT n/N` (≥40 varian, `mutate_path.py` + `diff_probe.py`) sebelum DEAD.
+- **Open-set**: sebelum exhausted wajib `NOVELTY: 20/20 seed=<hex>` (20 hipotesis di luar skill, §0D-2).
 
-Jangan menutup sesi dengan ringkasan selama masih ada baris `OPEN`/`AUTH-BLOCKED`
-yang feasible. Setiap respons berakhir dengan probe yang sudah dijalankan + hasil.
+Jangan menutup sesi dengan ringkasan selama masih ada baris `OPEN`, item `DEPTH`
+(MUT/NOVELTY), atau probe feasible di `NEXT.md`. `AUTH-BLOCKED` adalah residual —
+laporkan, bukan klaim closed. Setiap respons berakhir dengan probe yang sudah
+dijalankan + hasil.
 """
 
 
@@ -129,7 +133,7 @@ def main() -> int:
     print(f"skipped: {', '.join(skipped) if skipped else '-'}")
     print("\nLangkah berikut:")
     print("  1. Isi scope.json + PROGRAM-RULES.md (jangan menebak policy).")
-    print(f"  2. Audit: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --coverage")
+    print(f"  2. Audit: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --coverage --depth --min-mut 40")
     print("  3. Mulai probe pertama dari NEXT.md.")
     return 0
 

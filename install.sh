@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BugHunt-skill installer v1.3.1
+# BugHunt-skill installer (versi mengikuti file VERSION)
 # Pemakaian:
 #   ./install.sh pi|opencode|claude|hermes|<path-agent-dir> [--force] [--dry-run] [--check] [--no-instructions] [--no-mcp]
 #
@@ -9,26 +9,14 @@ set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VERSION="$(cat "$SRC/VERSION" 2>/dev/null || echo "dev")"
-TARGET_MODE="${1:-}"
-[ "$#" -gt 0 ] && shift || true
-
+TARGET_MODE=""
 FORCE=0
 DRY=0
 CHECK=0
 WRITE_INSTRUCTIONS=1
 INSTALL_MCP=1
-for a in "$@"; do
-  case "$a" in
-    --force) FORCE=1 ;;
-    --dry-run) DRY=1 ;;
-    --check) CHECK=1 ;;
-    --no-instructions) WRITE_INSTRUCTIONS=0 ;;
-    --no-mcp) INSTALL_MCP=0 ;;
-    *) echo "argumen tidak dikenal: $a" >&2; exit 2 ;;
-  esac
-done
 
-if [ -z "$TARGET_MODE" ]; then
+usage() {
   cat >&2 <<'USAGE'
 Gunakan: ./install.sh <target> [opsi]
 
@@ -39,14 +27,36 @@ Gunakan: ./install.sh <target> [opsi]
   <path>     direktori agent gaya pi (skills/ prompts/ extensions/ AGENTS.md)
 
 Opsi:
+  -h, --help          tampilkan bantuan ini
   --force             timpa hanya file milik paket (bukan seluruh direktori)
   --dry-run           lihat rencana
   --check             bandingkan instalasi dengan repo (tidak menulis)
   --no-instructions   jangan sentuh AGENTS.md/CLAUDE.md global
-  --no-mcp            jangan pasang MCP server (email-bridge, burp-bridge) ke <agent-dir>/mcp
+  --no-mcp            jangan pasang MCP server (email-bridge, burp-bridge)
 USAGE
-  exit 2
-fi
+}
+
+for a in "$@"; do
+  case "$a" in
+    -h|--help) usage; exit 0 ;;
+    --force) FORCE=1 ;;
+    --dry-run) DRY=1 ;;
+    --check) CHECK=1 ;;
+    --no-instructions) WRITE_INSTRUCTIONS=0 ;;
+    --no-mcp) INSTALL_MCP=0 ;;
+    --*) echo "argumen tidak dikenal: $a" >&2; usage; exit 2 ;;
+    *)
+      if [ -z "$TARGET_MODE" ]; then
+        TARGET_MODE="$a"
+      else
+        echo "target ganda: $TARGET_MODE dan $a" >&2
+        exit 2
+      fi
+      ;;
+  esac
+done
+
+if [ -z "$TARGET_MODE" ]; then usage; exit 2; fi
 
 SKILLS_DIR=""; PROMPTS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
 case "$TARGET_MODE" in
@@ -90,8 +100,8 @@ hint "prompts  : $PROMPTS_DIR"
 [ "$HERMES_MODE" -eq 1 ] && hint "mode     : Hermes (skills + generated prompt wrappers)"
 
 # Daftar file milik paket (jangan pernah menghapus isi direktori lain).
-PACK_SKILLS="$(cd "$SRC/skills" && find . -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)"
-PACK_PROMPTS="$(cd "$SRC/prompts" && find . -maxdepth 1 -type f -name '*.md' -printf '%f\n' | sort)"
+PACK_SKILLS="$(cd "$SRC/skills" && for d in */; do printf '%s\n' "${d%/}"; done | sort)"
+PACK_PROMPTS="$(cd "$SRC/prompts" && for f in *.md; do [ -f "$f" ] && printf '%s\n' "$f"; done | sort)"
 
 backup_target() {
   [ -d "$1" ] || return 0
@@ -120,11 +130,15 @@ if [ "$CHECK" -eq 1 ]; then
       echo "DRIFT    skills/$d"; rc=1
     fi
   done
-  for f in $PACK_PROMPTS; do
-    if [ -f "$PROMPTS_DIR/$f" ] && ! cmp -s "$SRC/prompts/$f" "$PROMPTS_DIR/$f"; then
-      echo "DRIFT    prompts/$f"; rc=1
-    fi
-  done
+  if [ "$HERMES_MODE" -eq 0 ]; then
+    for f in $PACK_PROMPTS; do
+      if [ ! -f "$PROMPTS_DIR/$f" ]; then
+        echo "MISSING  prompts/$f"; rc=1
+      elif ! cmp -s "$SRC/prompts/$f" "$PROMPTS_DIR/$f"; then
+        echo "DRIFT    prompts/$f"; rc=1
+      fi
+    done
+  fi
   if [ "$HERMES_MODE" -eq 1 ]; then
     for f in $PACK_PROMPTS; do
       n="${f%.md}"
@@ -146,7 +160,13 @@ if [ "$CHECK" -eq 1 ]; then
   if [ -d "$SKILLS_DIR/_shared" ]; then
     echo "STALE    skills/_shared (layout v1.1.x) — hapus manual: rm -rf \"$SKILLS_DIR/_shared\""
   fi
+  if [ -n "$AGENTS_PATH" ] && [ -f "$AGENTS_PATH" ] && grep -qF "BugHunt-skill" "$AGENTS_PATH" 2>/dev/null; then
+    if ! grep -qF "<!-- BEGIN BugHunt-skill contract -->" "$AGENTS_PATH"; then
+      echo "STALE    instruksi global (blok lama; install ulang tanpa --no-instructions)"; rc=1
+    fi
+  fi
   [ "$rc" -eq 0 ] && echo "OK: instalasi identik dengan repo (v$VERSION)"
+
   exit "$rc"
 fi
 
@@ -292,22 +312,42 @@ install_mcp() {
 
 install_mcp
 
-# Instruksi global (append penanda agar tidak menimpa instruksi lain).
+# Instruksi global: blok ber-marker, diganti utuh saat reinstall.
+BEGIN_MARK="<!-- BEGIN BugHunt-skill contract -->"
+END_MARK="<!-- END BugHunt-skill contract -->"
 if [ "$WRITE_INSTRUCTIONS" -eq 1 ] && [ -n "$AGENTS_PATH" ]; then
-  if [ -f "$AGENTS_PATH" ] && grep -q "BugHunt-skill" "$AGENTS_PATH" 2>/dev/null; then
-    echo "  instruksi global sudah memuat BugHunt-skill, dilewati"
-  elif [ "$DRY" -eq 1 ]; then
-    echo "  [dry-run] tulis $AGENTS_PATH (append)"
-  else
-    mkdir -p "$(dirname "$AGENTS_PATH")"
-    {
-      [ -f "$AGENTS_PATH" ] && { echo; echo "---"; echo; }
-      echo "<!-- BugHunt-skill v$VERSION (portable). Skills: $SKILLS_DIR . Kontrak lengkap: $SRC/AGENTS.md -->"
-      cat "$SRC/AGENTS.md"
-    } >> "$AGENTS_PATH"
-  fi
-fi
+  BLOCK="$(mktemp)"
+  {
+    echo "$BEGIN_MARK"
+    echo "<!-- BugHunt-skill v$VERSION (portable). Skills: $SKILLS_DIR . Kontrak lengkap: $SRC/AGENTS.md -->"
+    cat "$SRC/AGENTS.md"
+    echo "$END_MARK"
+  } > "$BLOCK"
 
+  if [ "$DRY" -eq 1 ]; then
+    echo "  [dry-run] tulis/ganti blok kontrak di $AGENTS_PATH"
+  elif [ ! -f "$AGENTS_PATH" ]; then
+    mkdir -p "$(dirname "$AGENTS_PATH")"
+    mv "$BLOCK" "$AGENTS_PATH"
+    echo "  instruksi global: blok kontrak ditulis (v$VERSION)"
+  elif grep -qF "$BEGIN_MARK" "$AGENTS_PATH"; then
+    TMP="$(mktemp)"
+    awk -v b="$BEGIN_MARK" -v e="$END_MARK" '$0==b {skip=1; next} $0==e {skip=0; next} !skip {print}' "$AGENTS_PATH" > "$TMP"
+    cat "$BLOCK" >> "$TMP"
+    mv "$TMP" "$AGENTS_PATH"
+    echo "  instruksi global: blok kontrak diperbarui (v$VERSION)"
+  elif grep -qF "<!-- BugHunt-skill" "$AGENTS_PATH"; then
+    TMP="$(mktemp)"
+    awk '/<!-- BugHunt-skill/{exit} {print}' "$AGENTS_PATH" > "$TMP"
+    cat "$BLOCK" >> "$TMP"
+    mv "$TMP" "$AGENTS_PATH"
+    echo "  instruksi global: blok lama diganti (v$VERSION)"
+  else
+    { [ -s "$AGENTS_PATH" ] && { echo; echo "---"; echo; }; cat "$BLOCK"; } >> "$AGENTS_PATH"
+    echo "  instruksi global: blok kontrak ditambahkan (v$VERSION)"
+  fi
+  rm -f "$BLOCK"
+fi
 echo
 echo "Selesai. Langkah berikut:"
 if [ "$HERMES_MODE" -eq 1 ]; then

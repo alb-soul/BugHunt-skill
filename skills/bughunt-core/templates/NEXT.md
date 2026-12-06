@@ -16,16 +16,20 @@
 - Baseline calibrate: <host> → <random path: kode/len> ; <host> → <...>
 - Phase 0 inventory: `<path/PHASE0-INVENTORY.md>` — <status>
 - Coverage matrix: <x/y asset fully covered> · residual risk: <ringkas>
-- Bypass 401/403 terakhir: <endpoint> → <BYPASSED/FAILED/NOT TESTED>
+- Bypass 401/403 terakhir: <endpoint> → <BYPASSED/FAILED/MUT n/N/AUTH-BLOCKED/NOT TESTED>
+- MUT sweep: <n>/40 varian untuk <endpoint> (seed <hex>) — <belum | selesai>
+- Open-set pass (§0D-2): NOVELTY <x>/20 seed=<hex> — <belum | selesai>
 - Expansion round terakhir: #<n> → +<A> host baru, +<B> endpoint baru
-- Konvergensi: <belum | tercapai (2 round terakhir nol item baru)>
+- Konvergensi: <belum | tercapai (surface 2 round nol + depth 0 + NOVELTY 20/20)>
 
 ## Probe berikutnya (prioritas, dijalankan atas-ke-bawah)
-1. `<host>` `<endpoint>` — kelas: <idor/ssrf/cache/...> — ide: <payload/hipotesis>
-2. ...
-3. ...
-4. ...
-5. ...
+<!-- Contoh — hapus komentar dan ganti dengan probe nyata:
+1. `api.example.com` `/api/v1/users/{id}` — kelas: IDOR — ide: ganti id +1
+2. `api.example.com` `/api/ws/kunden` — kelas: auth-bypass — ide: MUT 40/40
+3. `www.example.com` `/search?q=` — kelas: XSS — ide: `<img src=x onerror=...>`
+4. `api.example.com` `/v1/export` — kelas: IDOR — ide: tenant B
+5. `www.example.com` `/login` — kelas: OAuth — ide: redirect_uri
+-->
 
 ## Sedang digali
 - <surface> — hipotesis: <...> — tes berikutnya: <...>
@@ -37,7 +41,7 @@
 | Item | Tipe | Sumber (provenance) | Scope | Baseline | Kelas | Status |
 |---|---|---|---|---|---|---|
 | `<host/endpoint>` | host/endpoint/param/key | js/response/error/robots/oauth | in/out | <kode> | <kelas> | <antre/baseline/dihunt> |
-| ... | | | | | |
+| ... | | | | | | |
 
 ## Butuh user
 - [ ] <kredensial/akun/scope/...>

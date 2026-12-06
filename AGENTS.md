@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v1.3.1 — kontrak portabel.
+<!-- BugHunt-skill v1.4.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
@@ -6,10 +6,11 @@
      dijalankan `wsl -d Arch -- <tool> [args]`. MCP opsional: lihat mcp.example.json. -->
 # Kontrak Bug Hunting Otonom (GLOBAL — berlaku di semua project/sesi)
 
-> **Aktivasi.** Kontrak ini hanya aktif saat (a) sesi berada di direktori target
-> hunt yang punya `scope.json`/`NEXT.md`, atau (b) user memanggil `/hunt-full`,
-> `/hunt-init`, atau meminta hunt. Di luar itu, kembali ke perilaku asisten normal
-> (jangan memaksa setiap respons berakhir dengan probe).
+> **Aktivasi (batas keberlakuan).** Kontrak ini aktif saat (a) sesi berada di
+> direktori target hunt yang punya `scope.json`/`NEXT.md`, atau (b) user memanggil
+> `/hunt-full`, `/hunt-init`, atau meminta hunt. Di luar itu, kembali ke perilaku
+> asisten normal: jangan memaksa format respons, ledger, atau probe.
+> Selama hunt aktif, aturan "setiap respons berakhir dengan aksi" (§2) berlaku.
 
 > File ini **canonical** dan dimuat otomatis di setiap sesi agent, di
 > mana pun CWD-nya. Kalau ada `AGENTS.md` di project (mis. workspace
@@ -34,7 +35,12 @@ Non-negotiables yang berlaku di setiap hunt:
 2. **401/403/access-denied gate wajib**: setiap 401/403/404 mencurigakan
    melewati 7 kategori bypass (path/encoding, method, header, parameter,
    protocol, auth context, tech/WAF) sebelum ditandai "protected"; status
-   `BYPASSED/FAILED/NOT TESTED` + bukti di `PROBES.md`.
+   `BYPASSED/FAILED/MUT n/N/AUTH-BLOCKED/NOT TESTED` + bukti di `PROBES.md`.
+   `FAILED` pada route 401/403 baru sah setelah **minimal 40 varian path**
+   (`mutate_path.py`) diuji dengan pengirim yang mempertahankan path mentah
+   (`diff_probe.py`); tanpa anotasi `MUT n/N` statusnya belum ditutup (audit
+   keluar `DEPTH`). `AUTH-BLOCKED` tidak butuh sweep — itu residual yang butuh
+   akun/izin policy.
 3. **Second-order impact & chaining wajib** untuk setiap finding: apa chain-nya,
    bisa ATO/mass data/priv-esc/RCE/pivot, siapa terdampak, preconditions.
 4. **Error handling + feature flag + hidden functionality** diuji per app,
@@ -52,7 +58,9 @@ Non-negotiables yang berlaku di setiap hunt:
 
 ## Stack global
 
-**DeepAI Code (tambahan lokal):** `skills/bughunt-core/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/bughunt-core/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/bughunt-core/scripts/probe_audit.py` (pemeriksa deterministik).
+**DeepAI Code (tambahan lokal):** `skills/bughunt-core/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/bughunt-core/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/bughunt-core/scripts/probe_audit.py` (pemeriksa deterministik),
+`skills/bughunt-core/scripts/mutate_path.py` (generator varian path) dan
+`skills/bughunt-core/scripts/diff_probe.py` (oracle diferensial control vs varian).
 
 - 44 skill (detail + routing: `skills/bughunt-core/resources/bughunting-map.md`; atribusi:
   `skills/bughunt-core/THIRD-PARTY-NOTICE.md`):
@@ -124,7 +132,7 @@ skill/agent per fase (§0G) → **UNAUTH_EXHAUSTED gate (§0B-3) baru akun** (§
 dengan hunt aktif clientside+serverside+input-validation+bizlogic selama fase
 anonim → write-guard + penanda `poc-` (§0H) → filter severity + skip-list (§0H)
 → **BTF inline** pada tiap endpoint ber-state (hunt-core §0L, checklist M16) →
-loop sampai Surface Completion Gate (§0D) → laporan agregat.
+loop sampai Surface Completion Gate (§0D) + open-set pass (§0D-2) → laporan agregat.
 
 **Scope gate (wajib):** setiap host/endpoint baru dari ekspansi §0E-2 harus
 lolos `python3 skills/bughunt-core/scripts/scope_check.py <dir-target> <host>`
@@ -182,12 +190,12 @@ sebelum menulis laporan. Bahasa Indonesia.
 
 ---
 
-# Kontrak Hunting Otonom (WAJIB — berlaku setiap turn)
+# Kontrak Hunting Otonom (WAJIB selama hunt aktif)
 
 **1. Mode default = AUTO.** Berjalan mandiri sampai Surface Completion Gate
 (§0D) lolos. Jangan berhenti karena "kelihatan tidak ada bug".
 
-**2. Setiap respons HARUS berakhir dengan aksi yang dieksekusi** (probe +
+**2. Selama hunt aktif, setiap respons HARUS berakhir dengan aksi yang dieksekusi** (probe +
 hasilnya), BUKAN rangkuman. Dilarang menutup dengan "mau lanjut ke mana?".
 Selama masih ada probe feasible, lanjutkan probe berikutnya di turn yang sama;
 ringkasan hanya saat Surface Completion Gate lolos, blocker valid, atau user
@@ -213,6 +221,12 @@ item baru**. Contoh yang wajib dibaca: `PATCH /v1/users/{id}` pada sebuah target
 tidak pernah muncul di recon awal — ia ketemu dari JS bundle + route-oracle sweep
 ketika sedang hunting. Jangan ulang kesalahan itu.
 
+**4c. Secret/token mati tetap peta.** API key, JWT, basic-auth, atau token
+yang ditemukan di JS/source/response wajib dicatat **endpoint pemakainya**
+(host + path) dan diuji minimal 1 request — walau token sudah expired/401.
+Token mati bukan DEAD untuk endpoint; ia hanya DEAD untuk nilai itu. Endpoint
+yang baru diketahui dari secret masuk `surface.txt` + baseline + 1 vuln class.
+
 **5. File state wajib** di direktori target (template di
 `skills/bughunt-core/templates/`): `NEXT.md` · `DEADENDS.md` · `RADAR.md` ·
 `surface.txt` · `HUNT_LOG.md`. Update tiap 5 siklus; sesi baru harus bisa lanjut
@@ -221,6 +235,8 @@ hanya dengan membaca file ini.
 **6. ACCESS MODE wajib (§0B-2).** Tentukan `RICH` / `PARTIAL` / `UNAUTH` dari
 bukti, tulis di `NEXT.md`. Gagal akses = **reprioritaskan**, jangan berhenti dan
 jangan bubble up kecuali butuh kredensial yang tak bisa dibuat sendiri.
+`AUTH-BLOCKED` = residual (butuh akun yang tidak diizinkan policy), bukan
+"closed" dan bukan blocker yang menghentikan sesi; catat di coverage matrix.
 
 **7. Baseline calibration wajib (§0F-G).** Probe random path per host SEBELUM
 sweep. Status code tanpa baseline = noise. Host dengan 502/503 seragam = DEAD
@@ -249,7 +265,14 @@ consumer yang mempercayainya → jadi chain.
 >=1 vuln class per host · 0 param ID belum dites · 0 JS belum di-analyze ·
 0 subdomain baru belum dicek · Radar **A–G** applicable terisi HIT/DEAD/N-A ·
 semua hipotesis Tier-1 punya status + bukti (bukan target jumlah baris) ·
-0 host tanpa status scope. Jika belum → LANJUT.
+0 host tanpa status scope · **setiap unit 401/403 punya `MUT n/N` (N≥40) atau
+`AUTH-BLOCKED`** · **open-set pass §0D-2 selesai (`NOVELTY: 20/20 seed=<n>`,
+20 probe yang tidak disalin dari skill)**. Jika belum → LANJUT.
+
+**12b. Budget sesi (biar tidak infinite).** Default: 90 menit ATAU 40 probe
+(mana yang dulu), ditulis di `NEXT.md`. Budget habis ≠ exhausted: tulis
+"BUDGET HABIS" + sisa OPEN/depth, lalu laporan interim. `hunt_runner.py`
+memakai `--max-minutes 60 --max-iter 10`; naikkan eksplisit bila perlu.
 
 **13. Non-Classic Radar (§0F) wajib per surface** — jangan hanya main scanner.
 Radar A cache · B misconfig · C unauth/PII · D client-side · E server-side

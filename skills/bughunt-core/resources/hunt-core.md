@@ -54,12 +54,12 @@ ACCESS_MODE: UNAUTH | alasan: registrasi butuh SMS, tidak ada nomor riset | kons
 |---|-------|---------------|
 | U1 | Surface inventory | semua host/endpoint/param/JS/subdomain/port masuk `surface.txt`; **setiap host lolos `scope.json`**; baseline per host (§0F-G); route oracle 7 verb (§0F-G2) |
 | U2 | Source & secret | semua JS bundle, source map, robots/sitemap/`.well-known`, error response, APK/IPA, extension dianalisis; tiap kandidat secret diuji validitas + scope (bukan sekadar grep) |
-| U3 | Restricted bypass | setiap `401/403/405/406/429` dicoba ≥2 teknik saat triage, lalu 7 kategori (§0I-2) sebelum status `FAILED`; catat `BYPASSED/FAILED/AUTH-BLOCKED` + bukti di `PROBES.md` |
+| U3 | Restricted bypass | setiap `401/403/405/406/429` dicoba ≥2 teknik saat triage, lalu 7 kategori (§0I-2); route 401/403 butuh **sweep path ≥40 varian** (`mutate_path.py`) sebelum `FAILED`; catat `BYPASSED/FAILED/MUT n/N/AUTH-BLOCKED` + bukti di `PROBES.md` |
 | U4 | Misconfig | object storage, debug/actuator/console/`.git`/`.env`/backup, CORS credentialed, cache poison/deception, SSRF/redirect, takeover |
 | U5 | Leak & PII | endpoint/response/error/API docs/GraphQL yang mengembalikan data tanpa auth; field over-fetching; objek ID tanpa auth |
 | U6 | Unauth action | apply/subscribe/contact/report/upload/reset/enum diuji sebatas write-guard (§0H): non-destruktif, data sendiri, marker `poc-` bila memungkinkan |
 | U7 | Infra/network | DNS/CNAME/takeover, port non-web, CI/CD, mobile/extension statis |
-| U8 | Konvergensi | 2 expansion round berturut-turut 0 host/endpoint baru; 0 lead surface OPEN yang **bisa diuji anonim**; baris khusus auth = `AUTH-BLOCKED` (bukan `N-A`) |
+| U8 | Konvergensi | 2 expansion round berturut-turut 0 host/endpoint baru; 0 route 401/403 tanpa `MUT n/N`; open-set pass §0D-2 selesai (`NOVELTY: 20/20`); 0 lead surface OPEN yang **bisa diuji anonim**; baris khusus auth = `AUTH-BLOCKED` (bukan `N-A`, bukan closed) |
 
 **FASE U = HUNT AKTIF, bukan inventaris pasif.** Selama gate belum lulus, setiap unit surface wajib melewati matriks kelas yang applicable — probe dan buktikan, bukan hanya daftar/ping. Injeksi bisa muncul di mana saja (path, query, body, header, filename, redirect, search/sort, template, GraphQL args, bahkan endpoint tanpa auth), jadi hunt clientside + serverside + business logic berjalan **bersamaan** di fase ini:
 
@@ -106,7 +106,7 @@ Aturan eksekusi FASE U:
 
 ### §0D — Anti-Berhenti & Surface Completion Gate (WAJIB)
 
-**Kontrak eksekusi (berlaku tiap turn):**
+**Kontrak eksekusi (berlaku tiap turn selama hunt aktif — lihat §Aktivasi di `AGENTS.md`):**
 1. **Turn tidak boleh kosong.** Setiap respons WAJIB berakhir dengan probe yang SUDAH dijalankan + hasilnya. **DILARANG** menutup turn dengan ringkasan/daftar "next step" selama masih ada probe feasible. Ringkasan hanya boleh saat: (a) Surface Completion Gate §0D lolos, (b) blocker valid §0B, atau (c) user bertanya. Selain itu: ambil probe berikutnya dari `NEXT.md`, jalankan, catat hasil.
 2. Hipotesis dianggap mati HANYA setelah **>=2 tes independen**; catat 1 baris di `DEADENDS.md`.
 3. Finding wajib PoC (request+response nyata). "Could potentially" = dilarang.
@@ -114,6 +114,7 @@ Aturan eksekusi FASE U:
 5. Append tiap aksi ke `HUNT_LOG.md` (timestamp | cmd | hasil 1 baris).
 6. Jangan ganti target/pindah permukaan selama masih ada item actionable di `NEXT.md`.
 7. **Continuous hunt (WAJIB).** Jangan berhenti karena "sudah banyak probe", "sudah dapat beberapa lead", atau "menunggu konfirmasi". Selama masih ada host/endpoint/JS/lead OPEN dan tidak ada blocker valid §0B → **lanjut probe berikutnya dalam turn yang sama**. Auto-hunt berhenti hanya di gate §0D atau blocker keras (kredensial tak bisa dibuat, aksi destruktif, fuzzing besar, scope ambigu).
+8. **Budget sesi (biar tidak infinite).** Default 90 menit ATAU 40 probe, mana yang lebih dulu; tulis di `NEXT.md`. Budget habis ≠ exhausted: tulis `BUDGET HABIS` + sisa OPEN/depth, lalu laporan interim. Runner memakai `--max-minutes 60 --max-iter 10`; naikkan eksplisit bila perlu.
 
 **Surface Completion Gate — boleh klaim "surface exhausted" HANYA jika SEMUA:**
 - [ ] semua host di `surface.txt` sudah dites >=1 vuln class
@@ -129,6 +130,12 @@ Aturan eksekusi FASE U:
 - [ ] 0 baris `INJECTION-MAP.md` `UNTESTED` untuk `Sanitizer TIDAK`/`TAK-YAKIN` (bila source/JS/spec ada)
 - [ ] 0 respons 401/403/404 mencurigakan tanpa hasil bypass 7-kategori
       (`BYPASSED`/`FAILED`/`AUTH-BLOCKED`/`NOT TESTED` + bukti)
+- [ ] **setiap route 401/403** sudah disapu `mutate_path.py` minimal **40 varian**
+      dan baris `MUT n/N` tertulis (atau `AUTH-BLOCKED`) — §0I-2
+- [ ] **open-set pass §0D-2** selesai: `NOVELTY: 20/20 seed=<4hex>` + 20 baris
+      `[NOV-xx]` di `PROBES.md` (hipotesis tidak disalin dari skill)
+- [ ] 0 secret/token mati tanpa endpoint pemakainya dicatat + 1 probe
+      (nilai mati ≠ endpoint mati — AGENTS.md §4c)
 - [ ] 0 temuan manual tanpa triage/PoC; 0 nuclei medium/high tanpa review
 - [ ] semua hipotesis Tier-1 punya status + bukti (bukan target jumlah baris)
 - [ ] 0 host di `surface.txt` tanpa status scope (`in-scope`/`out-of-scope`)
@@ -137,6 +144,50 @@ Aturan eksekusi FASE U:
 - [ ] `PHASE0-INVENTORY.md` + coverage matrix + residual risk terisi
 - Jika belum lolos → **LANJUT. Jangan tanya.**
 - Saat mengklaim selesai: **tulis gate di atas + buktinya**, baru berhenti.
+
+### §0D-2 — Open-Set Pass (anti "checklist tunnel vision")
+
+Checklist menjawab *"apakah semua yang SAYA tahu sudah dicoba?"* — bukan
+*"apakah ada yang TIDAK ada di daftar?"*. Dua mode gagal yang berbeda:
+
+| Mode gagal | Contoh | Ditangkap oleh |
+|---|---|---|
+| Surface convergence | host/endpoint baru tidak dihunt | §0E-2 (0 baru 2 round) |
+| **Depth convergence** | route sama, varian path/encoding tidak diuji | `MUT n/N` §0I-2 |
+| **Search completeness** | hipotesis di luar skill tidak pernah muncul | **§0D-2 (pass ini)** |
+
+Kasus nyata: `/api/ws/kunden` 401. Re-run "hunt full" menyimpulkan exhausted
+karena tidak ada host/endpoint baru — padahal `/%61pi/ws/kunden` membuka PII.
+Tidak ada satu pun baris checklist yang meminta varian encoding segmen itu.
+
+**Protokol (sebelum klaim exhausted, sekali per target):**
+
+1. **Tulis 20 hipotesis dari nol** — tanpa membuka skill, template, atau
+   `PROBES.md`. Boleh dari teknologi, response aneh, intuisi arsitektur, atau
+   pertanyaan "kalau saya developer yang malas, di mana saya lupa?".
+2. Simpan sebagai baris nyata `[NOV-01] … | OPEN` di `PROBES.md` (di luar blok
+   kode — audit mengabaikan fence), lalu jalankan. Format hasil (wajib ada):
+   ```
+   NOVELTY: 20/20 seed=7f3a
+   - [NOV-01] hypothesis ... | DEAD (bukti: req-123.log) | 2026-12-01
+   ```
+   `20/20` = 20 hipotesis, 20 dijalankan. `seed` = 4 hex acak agar pass tidak
+   bisa dipalsukan dengan daftar yang sama tiap run.
+3. **Larangan menyalin.** Hipotesis yang sudah ada di M1–M17, §0I-2, atau
+   skill lain tidak dihitung; ganti dengan yang baru. Kalau 20 terasa mustahil,
+   itu tandanya surface belum dipahami — baca response/JS lagi, jangan paksakan.
+4. **Boleh reuse request** yang sudah ada, tetapi tiap hipotesis butuh bukti
+   request/response nyata. HIT → lead/triage; DEAD → alasan 1 baris.
+5. **Temuan meta tetap temuan:** jika pass ini memunculkan kelas baru
+   (mis. HTTP/2 :path, WS handshake sibling, signed-URL path), tambahkan ke
+   `RADAR.md` dan `hunt-news.md` agar run berikutnya tidak buta lagi.
+
+**Gate:** `probe_audit.py --depth` menandai `NOVELTY` hilang, `NOVELTY` < 20/20,
+atau baris `[NOV-xx]` < 20 sebagai depth item pada target yang punya route
+401/403. Tanpa itu target **belum exhausted** (audit keluar `DEPTH`), bukan
+selesai.
+
+---
 
 ### §0E — Base Recon Ingestion (user-provided recon)
 
@@ -202,6 +253,12 @@ baseline → hunt. Jangan ever "nanti saja".
 
 Satu **expansion round** = satu kali sweep harvest atas semua surface aktif.
 Loop **berhenti** hanya kalau **2 round berturut-turut menghasilkan 0 host baru dan 0 endpoint baru**.
+
+> **Metrik ini tidak menangkap kedalaman.** Varian path pada route yang sama
+> (mis. `/api/ws/kunden` → `/%61pi/ws/kunden`) tidak menambah host/endpoint,
+> jadi 2 round bisa "0 baru" padahal filter auth belum diuji. Konvergensi
+> surface ≠ konvergensi depth. Klaim exhausted juga wajib `MUT n/N` per route
+> 401/403 (§0I-2) + open-set pass §0D-2.
 
 Selama masih ada item baru → **LANJUT**, jangan buru-buru pindah ke penulisan laporan.
 
@@ -304,6 +361,7 @@ Muat resource sesuai fase. Gunakan tool `skill` untuk merutekan, `task` untuk ag
 | Request bertanda tangan / anti-bot (sign/sig/hmac/X-Sensor) | skill `client-reverse` |
 | Repo publik / GitHub Actions / CI-CD | skill `cicd-security` |
 | 403 challenge bot-management (DataDome/Akamai/Kasada/PX/Imperva/AWS WAF/CAPTCHA/JA3) | skill `hunt-antibot` + `resources/flaresolverr.md` (Cloudflare) |
+| Route 401/403/404, path normalization, 404→200 | skill `hunt-parser-bypass` §1b + `mutate_path.py` + `diff_probe.py` |
 | Buntu / butuh arah metodologi | skill `bb-methodology` |
 | Validasi temuan sebelum lapor | skill `triage-validation` (+ `/hunt-verify` untuk verifikasi independen) |
 | Perlu naik severity (chain) | skill `bug-bounty` §Known A→B→C Chains / §Conditionally Valid With Chain + `triage-validation` |
@@ -403,7 +461,7 @@ Tech Lead" **tanpa mengganti** aturan di atas. Detail lengkap:
 ### §0I-2 — 401/403/access-denied gate
 Setiap 403/401/404 mencurigakan wajib melewati **7 kategori** sebelum ditandai
 "protected":
-1. **Path & encoding** — case (UPPER/lower/mixed per segmen, mis. `/api/v1` → `/API/v1/devices` — filter case-sensitive, router tidak, lihat evidence vendor MDM), double-slash prefix `//path` & `//admin` & `path//` (prefix `//` sering jatuh ke SPA-fallback/rewrite berbeda layer — catat isi body 200-nya, jangan klaim HIT dari status saja), `/./`, `/../`, `..;/`, double encode, Unicode, null byte, trailing `%20/%09/%0a/#/?/;`.
+1. **Path & encoding** — jalankan `mutate_path.py` (≥40 varian; satu keluarga per baris): case per segmen & all-cap (filter case-sensitive, router tidak), percent-encode 1 segmen (`/%61pi/ws/kunden`), encode seluruh segmen (`/%61%70%69/...`), double-encode (`/%2561pi/...`), `//` prefix/suffix, `/./`, `/../`, `..;/`, `%2e%2e`, `%2f`, trailing `%20/%09/%0a/#/?/;/.`/`..`, semicolon path-param, overlong UTF-8, null byte. **Kirim path mentah** (`curl --path-as-is`, `http.client`, `diff_probe.py`) — client yang menormalisasi `..`/`//` diam-diam membuang mutasi. Bukti nyata: `/api/ws/kunden` 401, `/%61pi/ws/kunden` 200 + PII.
 2. **Method** — verb tampering + `X-HTTP-Method-Override`/`X-Original-Method`.
 3. **Header** — `X-Original-URL`, `X-Rewrite-URL`, `X-Override-URL`,
    `X-Forwarded-For`, `X-Real-IP`, `X-Client-IP`, `True-Client-IP`,
@@ -415,10 +473,13 @@ Setiap 403/401/404 mencurigakan wajib melewati **7 kategori** sebelum ditandai
 7. **Tech/WAF-specific** — Cloudflare/AWS/F5/Imperva/Envoy-Istio/Spring-Tomcat
    matrix/JWT verifier.
 
-Catat `BYPASSED` / `FAILED` / `NOT TESTED` + bukti di `PROBES.md`. `401→404/405`
-adalah **peta**, bukan HIT; `200+data` adalah HIT. `DEAD` hanya setelah >=2
-teknik/famili terbukti ditolak. Payload: `security-arsenal`; eksekutor:
-`/bypass-403`; baris matriks: `hunt-checklist` M12.
+Catat `BYPASSED` / `FAILED` / `MUT n/N` / `AUTH-BLOCKED` + bukti di `PROBES.md`.
+`401→404/405` adalah **peta**, bukan HIT; `200+data` adalah HIT. `DEAD` hanya
+setelah **≥40 varian path** (`mutate_path.py`) + teknik/famili lain ditolak, dan
+anotasi `MUT n/N` tertulis. `AUTH-BLOCKED` = residual (butuh akun yang tidak
+diizinkan policy), bukan closed dan bukan blocker loop. Payload:
+`security-arsenal`; eksekutor: `mutate_path.py` + `diff_probe.py` + skill
+`hunt-parser-bypass` §1b; baris matriks: `hunt-checklist` M12.
 
 ### §0I-3 — Second-order impact & chaining
 Untuk setiap finding, jawab eksplisit: chain apa, bisa jadi ATO/mass data/

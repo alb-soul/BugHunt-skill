@@ -20,6 +20,7 @@ and method tampering — the standard battery from disclosed reports.
 |---|---|
 | IP spoofing headers | `X-Forwarded-For: 127.0.0.1`, `True-Client-IP`, `CF-Connecting-IP`, `X-Originating-IP`, `X-ProxyUser-Ip`, `Client-IP`, `Forwarded`, `X-Remote-Addr`, `X-Remote-IP`, `Via`, `X-HTTP-Method-Override` |
 | Path tricks | `/%2e/`, `/%252e/`, `/.xxx`, `/xxx/`, `/xxx;/`, `/xxx..;/`, `/xxx%20`, `/xxx%09`, `//xxx`, `/./xxx` |
+| Segment encoding | `/%61pi/...`, `/api/%77s/...`, `/api/ws/%6Bunden`, `/%2561pi/...` (kirim path mentah `--path-as-is`; sweep ≥40 via `mutate_path.py`) |
 | Suffix tricks | `/xxx.json`, `/xxx.html`, `/xxx.css`, `/xxx#` |
 | Method tampering | POST, PUT, PATCH, TRACE on a GET-only endpoint |
 | Content-Type confusion | `application/json` POST, `multipart/form-data` POST, dual Content-Type header trick |
@@ -31,7 +32,16 @@ and method tampering — the standard battery from disclosed reports.
 | Auth-context checks | unauth vs low-priv vs high-priv, expired cookie/JWT claim swap |
 
 When `byp4xx` (`lobuhi/byp4xx`) is installed it is used directly; otherwise the
-built-in fallback runs the same set with `curl`.
+built-in fallback runs the same set with `curl`. For the segment-encoding family,
+use the deterministic generator + differential oracle instead of curl's client
+normalization:
+
+```bash
+python3 skills/bughunt-core/scripts/mutate_path.py https://target/api/ws/kunden --limit 60
+python3 skills/bughunt-core/scripts/diff_probe.py https://target/api/ws/kunden --from-mutate --max 60 --delay 0.3
+```
+
+Annotate the ledger `MUT <done>/40 seed=<hex>` before marking DEAD.
 
 ## WAF Fingerprinting
 

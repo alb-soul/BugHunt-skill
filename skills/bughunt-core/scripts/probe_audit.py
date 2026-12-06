@@ -1,20 +1,31 @@
 #!/usr/bin/env python3
 """probe_audit.py — pemeriksa deterministik ledger hunt.
 
-Menjawab satu pertanyaan tanpa LLM: "masih ada probe yang BELUM dijalankan?"
+Menjawab dua pertanyaan tanpa LLM:
+  1. "masih ada probe yang BELUM dijalankan?"  (mode default)
+  2. "probe mana yang ditutup DEAD padahal belum disapu?" (--depth)
 
 Dipakai oleh:
-  - extension `hunt-gate` (hook agent_before_settle) — memblokir klaim selesai
+  - extension `hunt-gate` (hook agent_before_settle)
   - manusia / prompt: `/hunt-gate`
   - runner: `scripts/hunt_runner.py`
   - CI / pre-report check
 
 Pemakaian:
   python3 probe_audit.py [dir-target] [--json] [--max N] [--coverage]
+  python3 probe_audit.py [dir-target] --depth [--min-mut 40]
+
+Semantik status:
+  OPEN / NOT TESTED / PARTIAL / TODO  -> pekerjaan yang masih bisa dikerjakan
+  AUTH-BLOCKED                       -> residual: butuh akun yang tidak diizinkan
+                                        PROGRAM-RULES. Tidak memblokir gate, tetapi
+                                        TIDAK dihitung "sudah diuji".
+  HIT / DEAD / N-A                   -> tertutup
 
 Exit code:
-  0 = bersih (tidak ada baris terbuka)
-  1 = masih ada baris OPEN / NOT TESTED / UNTESTED / AUTH-BLOCKED
+  0 = bersih/residual (tidak ada baris OPEN/DEPTH yang bisa dikerjakan)
+  1 = masih ada baris OPEN / NOT TESTED / PARTIAL / DEPTH (MUT/NOVELTY)
+  2 = argumen salah
   3 = tidak ada ledger hunt di direktori itu (bukan sesi hunt; jangan diblokir)
 """
 
@@ -26,7 +37,7 @@ import os
 import re
 import sys
 
-# Status yang berarti "belum selesai / butuh perhatian".
+# Status yang berarti "belum selesai dan masih bisa dikerjakan".
 OPEN_TOKENS = (
     "NOT TESTED",
     "NOT-TESTED",
@@ -35,8 +46,14 @@ OPEN_TOKENS = (
     "TODO",
     "PENDING",
     "PARTIAL",
+)
+# Residual: butuh kredensial/izin yang tidak tersedia. Bukan "selesai",
+# tetapi juga bukan alasan memutar loop tanpa henti.
+BLOCKED_TOKENS = (
     "AUTH-BLOCKED",
     "AUTH BLOCKED",
+    "BLOCKED-AUTH",
+    "AUTH-REQUIRED",
 )
 # Status yang berarti "sudah ada hasil".
 CLOSED_TOKENS = (
@@ -59,6 +76,13 @@ LEDGER_FILES = ("PROBES.md", "INJECTION-MAP.md", "NEXT.md", "DEADENDS.md", "surf
 TAG_ROW = re.compile(r"^\s*[-*]\s*\[([A-Za-z0-9][A-Za-z0-9 _/.\-]{0,48})\]\s*(.*)$")
 # Baris checklist: - [ ] / - [x]
 CHECK_ROW = re.compile(r"^\s*[-*]\s*\[( |x|X)\]\s*(.*)$")
+# Anotasi sweep mutasi: "MUT 24/40" / "MUT: 24/40" / "MUT 24/40 seed=123".
+MUT_RE = re.compile(r"\bMUT\s*[:=]?\s*(\d+)\s*/\s*(\d+)\b", re.I)
+# Baris yang menyiratkan route terlarang / uji auth bypass.
+RESTRICTED_HINT = re.compile(
+    r"\b(401|403|auth|otorisasi|authoriz|bypass|protected|terlarang|restricted|login|token)\b",
+    re.I,
+)
 # Header tabel yang tidak boleh dianggap sebagai probe.
 HEADER_HINTS = (
     "asset/endpoint",
@@ -81,6 +105,18 @@ def read(path: str) -> str:
         return ""
 
 
+def strip_fences(text: str) -> str:
+    """Buang blok kode berpagar: contoh di template tidak boleh memenuhi gate."""
+    out = []
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if not in_fence:
+            out.append(line)
+    return "\n".join(out)
+
 def _norm(cell: str) -> str:
     s = cell.strip().strip("`*_ ")
     s = re.sub(r"\s+", " ", s).upper()
@@ -88,13 +124,7 @@ def _norm(cell: str) -> str:
 
 
 def _status_from_cell(cell: str) -> str | None:
-    """Kembalikan 'open' / 'closed' / None untuk satu sel status.
-
-    Sengaja ketat: hanya sel yang *dimulai* dengan token status (atau seluruh
-    sel adalah daftar token) yang dianggap status. Ini mencegah prosa seperti
-    "Status hidup: 🔄 In progress" atau metadata `ACCESS_MODE: <RICH|PARTIAL>`
-    dianggap probe terbuka.
-    """
+    """Kembalikan 'open' / 'blocked' / 'closed' / None untuk satu sel status."""
     s = _norm(cell)
     if not s:
         return None
@@ -103,22 +133,31 @@ def _status_from_cell(cell: str) -> str | None:
     if "/" in s and re.fullmatch(r"[A-Z0-9/\-() ]+", s):
         tokens = [t.strip() for t in re.split(r"[/|]", s) if t.strip()]
         if len(tokens) >= 2 and all(
-            any(tok == t or tok.startswith(t + " ") for t in OPEN_TOKENS + CLOSED_TOKENS)
+            any(tok == t or tok.startswith(t + " ") for t in OPEN_TOKENS + BLOCKED_TOKENS + CLOSED_TOKENS)
             for tok in tokens
         ):
             return "open"
 
-    # Status gabungan "BYPASSED / FAILED / NOT TESTED" → belum diisi.
-    if s == "BYPASSED / FAILED / NOT TESTED" or s == "BYPASSED/FAILED/NOT TESTED":
+    # Status gabungan "BYPASSED / FAILED / NOT TESTED" -> belum diisi.
+    if s in ("BYPASSED / FAILED / NOT TESTED", "BYPASSED/FAILED/NOT TESTED"):
         return "open"
 
     # Token harus di awal sel, diikuti pemisah yang wajar.
-    for t in OPEN_TOKENS:
-        if s == t or s.startswith(t + " ") or s.startswith(t + "(") or s.startswith(t + ":") or s.startswith(t + " -"):
-            return "open"
-    for t in CLOSED_TOKENS:
-        if s == t or s.startswith(t + " ") or s.startswith(t + "(") or s.startswith(t + ":") or s.startswith(t + " -"):
-            return "closed"
+    for bucket, status in (
+        (OPEN_TOKENS, "open"),
+        (BLOCKED_TOKENS, "blocked"),
+        (CLOSED_TOKENS, "closed"),
+    ):
+        for t in bucket:
+            if (
+                s == t
+                or s.startswith(t + " ")
+                or s.startswith(t + "(")
+                or s.startswith(t + ":")
+                or s.startswith(t + " -")
+                or s.startswith(t + "|")
+            ):
+                return status
     return None
 
 
@@ -126,7 +165,6 @@ def _is_header(cells: list[str]) -> bool:
     joined = " | ".join(_norm(c) for c in cells)
     if any(h in joined.lower() for h in HEADER_HINTS):
         return True
-    # Baris header tabel markdown: semua sel berisi tanda atau label status.
     if cells and all(set(c.strip()) <= set("-: ") for c in cells):
         return True
     if any("✅" in c or "🔄" in c or "⚠️" in c for c in cells):
@@ -135,51 +173,47 @@ def _is_header(cells: list[str]) -> bool:
 
 
 def classify_line(line: str) -> tuple[str | None, str]:
-    """Kembalikan (status, teks-bersih). status = open/closed/None."""
+    """Kembalikan (status, teks-bersih). status = open/blocked/closed/None."""
     stripped = line.strip()
     if not stripped or stripped.startswith(("#", ">")):
         return None, stripped
 
-    # Hanya baris yang memang berbentuk probe/checklist.
     if "|" not in line and not TAG_ROW.match(line) and not CHECK_ROW.match(line):
         return None, stripped
 
-    # Metadata tabel (bukan probe).
     if re.match(r"^\s*(ACCESS_MODE|SCOPE|TARGET|BASELINE|DATE|PROGRAM|HOST)\s*:", stripped, re.I):
         return None, stripped
 
-    # Checklist: - [ ] / - [x]. Hanya dianggap probe bila ada pipe atau tag.
     m = CHECK_ROW.match(line)
     if m:
         return ("closed" if m.group(1).lower() == "x" else "open"), stripped
 
-    # Baris tabel / bullet dengan tag.
     cells = []
     if "|" in line:
         cells = [c.strip() for c in stripped.strip("|").split("|")]
         if len(cells) >= 2 and _is_header(cells):
             return None, stripped
 
-    # Cari status di sel-sel (prioritas sel terakhir yang match).
     found = []
     for c in cells or [stripped]:
         s = _status_from_cell(c)
         if s:
             found.append(s)
     if found:
-        # Jika ada konflik open+closed, anggap open (lebih aman).
-        return ("open" if "open" in found else "closed"), stripped
+        # Konflik open+blocked+closed: yang paling butuh perhatian menang.
+        for status in ("open", "blocked", "closed"):
+            if status in found:
+                return status, stripped
 
-    # Bullet dengan tag tapi tanpa status eksplisit = belum diisi.
     m = TAG_ROW.match(line)
     if m:
         return "open", stripped
 
-    # Bullet di PROBES tanpa tag dan tanpa status: abaikan (prosa).
     return None, stripped
 
 
 def scan_probes(path: str) -> list[dict]:
+    """Semua baris belum tertutup (open + blocked), dengan flag `blocked`."""
     out = []
     in_fence = False
     for i, line in enumerate(read(path).splitlines(), 1):
@@ -189,15 +223,28 @@ def scan_probes(path: str) -> list[dict]:
         if in_fence:
             continue
         status, text = classify_line(line)
-        if status != "open":
+        if status not in ("open", "blocked"):
             continue
-        out.append({"file": os.path.basename(path), "line": i, "text": text[:220]})
+        out.append(
+            {
+                "file": os.path.basename(path),
+                "line": i,
+                "text": text[:260],
+                "blocked": status == "blocked",
+            }
+        )
     return out
 
 
 def scan_injection_map(path: str) -> list[dict]:
     out = []
+    in_fence = False
     for i, line in enumerate(read(path).splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
         if not line.strip().startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -221,8 +268,15 @@ def scan_next(path: str) -> list[dict]:
     """Ambil item di bawah heading 'Probe berikutnya' saja (bukan semua bullet)."""
     out = []
     active = False
+    in_comment = False
     for i, line in enumerate(read(path).splitlines(), 1):
         s = line.strip()
+        if in_comment or s.startswith("<!--"):
+            if "-->" not in s:
+                in_comment = True
+                continue
+            in_comment = False
+            continue
         if s.startswith("#"):
             active = "probe berikutnya" in s.lower() or "next probe" in s.lower()
             continue
@@ -288,7 +342,6 @@ def scan_surface_coverage(target: str) -> list[dict]:
     surface = os.path.join(target, "surface.txt")
     if not os.path.isfile(surface):
         return []
-    # Jangan campur NEXT.md: "disebut di antrean" ≠ "sudah diuji".
     evidence = "\n".join(
         [
             read(os.path.join(target, "PROBES.md")),
@@ -314,56 +367,147 @@ def scan_surface_coverage(target: str) -> list[dict]:
             {
                 "file": "surface.txt",
                 "line": i,
-                "text": "belum ada test event / exclusion: " + entry[:160],
+                "text": "COVERAGE-GAP: belum ada status tertutup untuk " + key,
             }
         )
     return out
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit ledger hunt (PROBES/INJECTION-MAP/NEXT).")
-    parser.add_argument("target", nargs="?", default=os.getcwd())
-    parser.add_argument("--json", action="store_true", dest="as_json")
-    parser.add_argument("--coverage", action="store_true")
-    parser.add_argument("--max", type=int, default=15, dest="max_items")
-    args = parser.parse_args()
+def _mut_annotation(text: str) -> tuple[int, int] | None:
+    m = MUT_RE.search(text)
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2))
 
-    target = args.target
+
+def scan_depth(target: str, min_mut: int = 40) -> list[dict]:
+    """Baris DEAD/FAILED pada surface terlarang yang belum punya sweep MUT.
+
+    Aturan kontrak: route 401/403 tidak boleh ditutup DEAD sebelum
+    `MUT >= min_mut` varian dengan seed tercatat. Fungsi ini menemukan
+    baris yang melanggar — termasuk yang menulis `MUT 5/10` (target < min).
+    """
+    path = os.path.join(target, "PROBES.md")
+    body = strip_fences(read(path))
+    out = []
+    for i, line in enumerate(body.splitlines(), 1):
+        status, text = classify_line(line)
+        if status != "closed":
+            continue
+        upper = text.upper()
+        if not any(t in upper for t in ("DEAD", "FAILED")):
+            continue
+        if not RESTRICTED_HINT.search(text):
+            continue
+        mut = _mut_annotation(text)
+        if mut is None:
+            out.append(
+                {
+                    "file": "PROBES.md",
+                    "line": i,
+                    "text": text[:240],
+                    "reason": f"DEAD pada surface terlarang tanpa anotasi MUT n/{min_mut}",
+                }
+            )
+            continue
+        done, planned = mut
+        if planned < min_mut:
+            out.append(
+                {
+                    "file": "PROBES.md",
+                    "line": i,
+                    "text": text[:240],
+                    "reason": f"target sweep {planned} < minimum {min_mut}",
+                }
+            )
+        elif done < planned:
+            out.append(
+                {
+                    "file": "PROBES.md",
+                    "line": i,
+                    "text": text[:240],
+                    "reason": f"sweep belum selesai: {done}/{planned}",
+                }
+            )
+    novelty = re.search(r"NOVELTY:\s*(\d+)\s*/\s*(\d+)\s+seed=([0-9a-fA-F]{4,})", body)
+    has_restricted = any(
+        classify_line(l)[0] == "closed" and RESTRICTED_HINT.search(l)
+        for l in body.splitlines()
+    )
+    if has_restricted:
+        ok = bool(novelty) and int(novelty.group(1)) >= 20 and int(novelty.group(2)) >= 20
+        nov_rows = len(re.findall(r"^\s*[-*]\s*\[NOV-", body, re.M))
+        reason = ""
+        if not ok:
+            reason = (
+                "open-set pass §0D-2 belum ada (tulis NOVELTY: 20/20 seed=<4hex>)"
+                if not novelty
+                else f"NOVELTY {novelty.group(1)}/{novelty.group(2)} < 20/20"
+            )
+        elif nov_rows < 20:
+            reason = f"baris [NOV-xx] baru {nov_rows}/20"
+        if reason:
+            out.append(
+                {
+                    "file": "PROBES.md",
+                    "line": 1,
+                    "text": "NOVELTY: 20/20 seed=<4hex> + 20 baris [NOV-xx]",
+                    "reason": reason,
+                }
+            )
+    return out
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Audit ledger hunt (deterministik).")
+    p.add_argument("target", nargs="?", default=".")
+    p.add_argument("--json", action="store_true", dest="as_json")
+    p.add_argument("--max", type=int, default=20, dest="max_items")
+    p.add_argument("--coverage", action="store_true", help="ikut audit surface.txt (M17)")
+    p.add_argument("--depth", action="store_true", help="audit kedalaman sweep MUT (401/403)")
+    p.add_argument("--min-mut", type=int, default=40, help="minimum varian MUT untuk route terlarang")
+    p.add_argument("--strict", action="store_true", help="AUTH-BLOCKED dihitung sebagai blocker (lama)")
+    args = p.parse_args()
+
+    target = os.path.abspath(args.target)
     if not os.path.isdir(target):
-        print(f"probe_audit: direktori tidak ditemukan: {target}", file=sys.stderr)
-        return 3
+        print(f"direktori tidak ditemukan: {target}", file=sys.stderr)
+        return 2
 
     present = [f for f in LEDGER_FILES if os.path.isfile(os.path.join(target, f))]
     if not present:
-        result = {
-            "verdict": "no-ledger",
-            "target": target,
-            "note": "tidak ada PROBES.md/INJECTION-MAP.md/NEXT.md — bukan sesi hunt",
-        }
-        print(json.dumps(result) if args.as_json else result["note"])
+        if args.as_json:
+            print(json.dumps({"verdict": "no-ledger", "open_count": 0, "blocked_count": 0}))
+        else:
+            ledger_list = ", ".join(LEDGER_FILES)
+            print(f"NO-LEDGER: tidak ada {ledger_list} di {target}")
         return 3
 
-    open_items: list[dict] = []
-    probes = os.path.join(target, "PROBES.md")
-    injmap = os.path.join(target, "INJECTION-MAP.md")
-    nextf = os.path.join(target, "NEXT.md")
+    probes = scan_probes(os.path.join(target, "PROBES.md"))
+    open_items = [x for x in probes if not x.get("blocked")]
+    blocked_items = [x for x in probes if x.get("blocked")]
+    open_items += scan_injection_map(os.path.join(target, "INJECTION-MAP.md"))
+    next_items = scan_next(os.path.join(target, "NEXT.md"))
+    depth_items = scan_depth(target, args.min_mut) if args.depth else []
 
-    if os.path.isfile(probes):
-        open_items += scan_probes(probes)
-    if os.path.isfile(injmap):
-        open_items += scan_injection_map(injmap)
-    next_items = scan_next(nextf) if os.path.isfile(nextf) else []
-    coverage_items = scan_surface_coverage(target) if args.coverage else []
-    open_items += coverage_items
+    coverage_items: list[dict] = []
+    if args.coverage:
+        coverage_items = scan_surface_coverage(target)
+
+    verdict = "blocked" if (open_items or depth_items) else ("residual" if blocked_items else "clean")
+    if args.strict and blocked_items:
+        verdict = "blocked"
 
     result = {
-        "verdict": "blocked" if open_items else "clean",
-        "target": target,
-        "ledger": present,
+        "verdict": verdict,
         "open_count": len(open_items),
+        "blocked_count": len(blocked_items),
         "coverage_count": len(coverage_items),
+        "depth_count": len(depth_items),
         "next_count": len(next_items),
         "open_items": open_items[: args.max_items],
+        "blocked_items": blocked_items[: args.max_items],
+        "depth_items": depth_items[: args.max_items],
         "next_items": next_items[: args.max_items],
     }
 
@@ -372,17 +516,26 @@ def main() -> int:
     else:
         print(f"LEDGER: {', '.join(present)}")
         print(
-            f"OPEN: {len(open_items)} | COVERAGE-GAP: {len(coverage_items)} | NEXT: {len(next_items)}"
+            f"OPEN: {len(open_items)} | BLOCKED-AUTH: {len(blocked_items)} | "
+            f"COVERAGE-GAP: {len(coverage_items)} | DEPTH: {len(depth_items)} | NEXT: {len(next_items)}"
         )
         for it in open_items[: args.max_items]:
             print(f"  [{it['file']}:{it['line']}] {it['text']}")
         if len(open_items) > args.max_items:
             print(f"  ... {len(open_items) - args.max_items} baris terbuka lainnya")
+        for it in blocked_items[: args.max_items]:
+            print(f"  BLOCKED [{it['file']}:{it['line']}] {it['text']}")
+        for it in depth_items[: args.max_items]:
+            print(f"  DEPTH [{it['file']}:{it['line']}] {it['reason']}: {it['text']}")
         for it in next_items[: args.max_items]:
             print(f"  NEXT [{it['file']}:{it['line']}] {it['text']}")
         print("VERDICT:", result["verdict"])
 
-    return 1 if open_items else 0
+    if open_items or depth_items:
+        return 1
+    if args.strict and blocked_items:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

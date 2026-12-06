@@ -1,13 +1,13 @@
 # BugHunt-skill
 
-**Status: v1.3.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.4.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 44 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 2 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               1.3.1
+├── VERSION               1.4.0
 ├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
@@ -23,7 +23,7 @@ BugHunt-skill/
 │   ├── sync_contract.py  sinkron AGENTS.md ↔ bughunt-core/contract.md
 │   └── validate_pack.py  CI statis (frontmatter, link, kontrak, path)
 ├── skills/
-│   ├── bughunt-core/     skill kontrak + resources/ + templates/ + scripts/ + commands/
+│   ├── bughunt-core/     skill kontrak + resources/ + templates/ + scripts/ (audit, mutate, diff) + commands/
 │   └── <43 skill>/SKILL.md   (+ references/, scripts/ bila ada)
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
@@ -35,6 +35,7 @@ BugHunt-skill/
 
 - **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`AUTH-BLOCKED`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak.
 - **Anti-miss.** Matriks M1–M17 (bypass 401/403 7 kategori, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
+- **Depth + open-set (v1.4.0).** Route 401/403 wajib `MUT n/N` (≥40 varian `mutate_path.py` + oracle `diff_probe.py`); klaim exhausted butuh `NOVELTY: 20/20 seed=…`. Alasannya: varian path pada route yang sama tidak menambah host/endpoint, jadi metrik surface saja bisa "converged" palsu.
 - **Scope-first.** `scope.json` + `scope_check.py` memastikan host hasil ekspansi tidak otomatis dianggap boleh diuji (discovery ≠ authorization).
 - **Policy-first.** `PROGRAM-RULES.md` menentukan boleh/tidaknya automation, DoS, multi-akun, dan WAF/origin bypass.
 - **Anti-overclaim.** 4-rung proof (R1 reach → R2 primitive → R3 impact → **R4 delivery**), So-What test, bucket DIG/CANDIDATE/NA/MERGED, gate rate-limit & SSRF, dedupe/material contribution.

@@ -2,6 +2,12 @@
 description: Mapping surface hasil Recon-wild (AI-powered). Analisis INDEX.md + secrets/cspp/endpoints/web-services untuk kasih hint prioritas, chain vuln, dan fokus hunting selanjutnya. Usage: /mapping /path/to/apex
 ---
 
+> **Lokasi skill:** path `../skills/...` relatif ke folder prompt ini (layout
+> repo/pi/claude). Bila tidak ditemukan, cari `bughunt-core/SKILL.md` di
+> `~/.pi/agent/skills`, `~/.claude/skills`, `~/.config/opencode/skills`,
+> `~/.hermes/skills`, atau `skills/` repo, lalu pakai path itu untuk semua
+> rujukan di bawah.
+
 # /mapping — AI Mapping Surface Recon-wild
 
 `$ARGUMENTS`

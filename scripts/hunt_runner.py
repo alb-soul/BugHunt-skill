@@ -2,13 +2,14 @@
 """hunt_runner.py — loop otonom deterministik lintas harness.
 
 Masalah yang diselesaikan: kontrak "jangan berhenti" hanyalah teks; extension
-`hunt-gate` hanya ada di pi. Runner ini membaca ledger, memilih satu probe,
-memanggil harness, lalu mengaudit lagi — sampai bersih / blocker / budget.
+`hunt-gate` hanya ada di pi. Runner ini membaca ledger, memilih satu probe
+(atau satu sweep depth), memanggil harness, lalu mengaudit lagi — sampai
+bersih / blocker / budget.
 
 Pemakaian:
   python3 scripts/hunt_runner.py <target-dir> --harness hermes
   python3 scripts/hunt_runner.py <target-dir> --harness opencode --max-iter 20
-  python3 scripts/hunt_runner.py <target-dir> --cmd 'mytool run {prompt}'
+  python3 scripts/hunt_runner.py <target-dir> --cmd "mytool run {prompt}"
   python3 scripts/hunt_runner.py <target-dir> --harness hermes --dry-run
 
 Prasyarat:
@@ -17,7 +18,8 @@ Prasyarat:
   - Budget: default 10 iterasi / 60 menit; runner berhenti sendiri.
 
 Catatan: runner TIDAK menggantikan penilaian manusia. Ia hanya memastikan
-ledger tidak ditinggalkan dengan baris OPEN tanpa alasan.
+ledger tidak ditinggalkan dengan baris OPEN tanpa alasan, dan bahwa route
+401/403 tidak ditutup DEAD sebelum sweep MUT dijalankan.
 """
 
 from __future__ import annotations
@@ -32,8 +34,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-AUDIT = os.path.join(HERE, "..", "skills", "bughunt-core", "scripts", "probe_audit.py")
-AUDIT = os.path.normpath(AUDIT)
+SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "skills", "bughunt-core", "scripts"))
+AUDIT = os.path.join(SCRIPTS, "probe_audit.py")
 
 HARNESS = {
     "hermes": ["hermes", "chat", "--toolsets", "skills", "-q", "{prompt}"],
@@ -42,12 +44,23 @@ HARNESS = {
 }
 
 
-def audit(target: str) -> dict:
-    cmd = [sys.executable, AUDIT, target, "--json", "--coverage"]
+def render_argv(template: str | list[str], prompt: str) -> list[str]:
+    """Substitusi {prompt} TANPA memecah prompt menjadi banyak argumen.
+
+    Template di-shlex-split dulu, lalu {prompt} diganti utuh di token yang
+    memuatnya. Bug lama: split dilakukan setelah prompt disisipkan, sehingga
+    prompt ber-spasi menjadi argv terpisah.
+    """
+    parts = shlex.split(template) if isinstance(template, str) else list(template)
+    return [part.replace("{prompt}", prompt) for part in parts]
+
+
+def audit(target: str, min_mut: int) -> dict:
+    cmd = [sys.executable, AUDIT, target, "--json", "--coverage", "--depth", "--min-mut", str(min_mut)]
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
-        return {"verdict": "audit-timeout", "open_count": 0}
+        return {"verdict": "audit-timeout", "open_count": 0, "blocked_count": 0, "depth_count": 0}
     raw = (res.stdout or "").strip()
     for line in reversed(raw.splitlines()):
         line = line.strip()
@@ -56,12 +69,29 @@ def audit(target: str) -> dict:
                 return json.loads(line)
             except json.JSONDecodeError:
                 continue
-    return {"verdict": "audit-error", "open_count": 0, "stderr": res.stderr[-500:]}
+    return {"verdict": "audit-error", "open_count": 0, "blocked_count": 0, "depth_count": 0, "stderr": res.stderr[-500:]}
 
 
-def first_open(a: dict) -> dict | None:
+def next_work(a: dict) -> dict | None:
+    """Pilih baris OPEN dulu; kalau habis, pilih sweep depth."""
     items = a.get("open_items") or []
-    return items[0] if items else None
+    if items:
+        item = dict(items[0])
+        item["kind"] = "probe"
+        return item
+    depth = a.get("depth_items") or []
+    if depth:
+        item = dict(depth[0])
+        item["kind"] = "depth"
+        return item
+    return None
+
+
+def progress_key(a: dict) -> str:
+    """Identitas pekerjaan, bukan sekadar jumlah. OPEN=5 tetap bisa berubah isi."""
+    rows = [(x.get("file"), x.get("text")) for x in (a.get("open_items") or [])]
+    rows += [(x.get("file"), x.get("reason"), x.get("text")) for x in (a.get("depth_items") or [])]
+    return json.dumps(sorted(rows, key=str), ensure_ascii=False)
 
 
 def log(target: str, msg: str) -> None:
@@ -74,16 +104,29 @@ def log(target: str, msg: str) -> None:
 def build_prompt(target: str, item: dict) -> str:
     where = f"{item.get('file')}:{item.get('line')}"
     text = item.get("text", "")
-    return (
+    common = (
         f"Lanjutkan hunt otonom di direktori `{target}`.\n"
-        f"Muat skill `bughunt-core` (kontrak) dan `hunt-checklist` bila belum.\n"
-        f"Kerjakan SATU probe berikut, dengan bukti request/response nyata:\n"
+        "Muat skill `bughunt-core` (kontrak) dan `hunt-checklist` bila belum.\n"
+        "Aturan: cek scope.json dulu, patuhi PROGRAM-RULES.md, write hanya di "
+        "akun test sendiri + marker poc-, jangan DoS jaringan.\n\n"
+    )
+    if item.get("kind") == "depth":
+        return common + (
+            "KERJAKAN SWEEP KEDALAMAN (bukan probe baru):\n"
+            f"- lokasi: {where}\n- alasan: {item.get('reason')}\n- baris: {text}\n\n"
+            f"Gunakan `python3 {SCRIPTS}/mutate_path.py <url> --limit 60` + "
+            f"`python3 {SCRIPTS}/diff_probe.py <url> --from-mutate --max 60` "
+            "dari skill bughunt-core. Minimal 40 varian, simpan seed/daftar "
+            "varian, lalu tulis `MUT <n>/<N>` pada baris PROBES.md. "
+            "Divergence (bukan hanya 200) wajib direplay dan dinilai dampaknya. "
+            "Setelah selesai, lanjut ke baris depth berikutnya bila ada."
+        )
+    return common + (
+        "Kerjakan SATU probe berikut, dengan bukti request/response nyata:\n"
         f"- lokasi: {where}\n- probe: {text}\n\n"
-        "Aturan: cek scope.json dulu (host baru), patuhi PROGRAM-RULES.md, "
-        "write hanya di akun test sendiri + marker poc-, jangan DoS jaringan. "
         "Setelah selesai: update PROBES.md/INJECTION-MAP.md dengan status "
         "HIT/DEAD/N-A/AUTH-BLOCKED + bukti, lalu tulis probe berikutnya ke NEXT.md. "
-        "Jangan menutup dengan ringkasan; jalankan probe berikutnya bila masih ada."
+        "Untuk route 401/403, DEAD hanya sah bila ada anotasi MUT n/N."
     )
 
 
@@ -91,10 +134,11 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Autonomous hunt runner (ledger-driven).")
     p.add_argument("target")
     p.add_argument("--harness", choices=sorted(HARNESS), default="hermes")
-    p.add_argument("--cmd", help="template command; gunakan {prompt}")
+    p.add_argument("--cmd", help="template command; gunakan {prompt} sebagai satu argumen")
     p.add_argument("--max-iter", type=int, default=10)
     p.add_argument("--max-minutes", type=int, default=60)
     p.add_argument("--iter-timeout", type=int, default=1800)
+    p.add_argument("--min-mut", type=int, default=40)
     p.add_argument("--stop-on-hit", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
@@ -107,41 +151,44 @@ def main() -> int:
         print("peringatan: scope.json belum ada; runner tetap jalan tetapi scope gate manual.", file=sys.stderr)
 
     started = time.monotonic()
-    prev_open = None
+    prev = None
     stale = 0
 
     for i in range(1, args.max_iter + 1):
         if (time.monotonic() - started) / 60 > args.max_minutes:
             print(f"STOP: budget waktu {args.max_minutes} menit habis")
-            break
+            log(target, f"runner stop: budget {args.max_minutes}m")
+            return 1
 
-        a = audit(target)
-        item = first_open(a)
+        a = audit(target, args.min_mut)
+        item = next_work(a)
         if not item:
-            print(f"CLEAN: tidak ada baris OPEN (verdict={a.get('verdict')})")
+            residual = a.get("blocked_count", 0)
+            print(f"CLEAN: tidak ada OPEN/depth (verdict={a.get('verdict')}, AUTH-BLOCKED={residual})")
+            log(target, f"runner clean: blocked={residual}")
             return 0
 
-        open_count = a.get("open_count", 0)
-        if prev_open == open_count:
+        key = progress_key(a)
+        if prev == key:
             stale += 1
         else:
             stale = 0
-        prev_open = open_count
+        prev = key
         if stale >= 2:
-            print(f"STOP: tidak ada progres 2 iterasi (OPEN={open_count}); tulis blocker di NEXT.md")
-            log(target, f"runner stop: no progress, OPEN={open_count}")
+            print("STOP: tidak ada progres 2 iterasi; tulis blocker di NEXT.md")
+            log(target, "runner stop: no progress")
             return 1
 
         prompt = build_prompt(target, item)
         if args.cmd:
-            cmd = shlex.split(args.cmd.replace("{prompt}", prompt))
+            cmd = render_argv(args.cmd, prompt)
         else:
-            cmd = [part.replace("{prompt}", prompt) for part in HARNESS[args.harness]]
+            cmd = render_argv(HARNESS[args.harness], prompt)
 
-        print(f"[{i}/{args.max_iter}] OPEN={open_count} -> {item.get('file')}:{item.get('line')}")
-        log(target, f"iter {i}: {item.get('file')}:{item.get('line')} OPEN={open_count}")
+        print(f"[{i}/{args.max_iter}] {item.get('kind').upper()} -> {item.get('file')}:{item.get('line')}")
+        log(target, f"iter {i}: {item.get('file')}:{item.get('line')} kind={item.get('kind')}")
         if args.dry_run:
-            print("  DRY:", " ".join(shlex.quote(c) for c in cmd[:6]), "...")
+            print("  DRY:", " ".join(shlex.quote(c) for c in cmd))
             return 0
 
         try:
@@ -155,9 +202,11 @@ def main() -> int:
 
         if args.stop_on_hit:
             probes = os.path.join(target, "PROBES.md")
-            if os.path.isfile(probes) and "HIT (" in open(probes, encoding="utf-8").read():
-                print("STOP: HIT ditemukan (--stop-on-hit)")
-                return 0
+            if os.path.isfile(probes):
+                with open(probes, encoding="utf-8") as fh:
+                    if "HIT (" in fh.read():
+                        print("STOP: HIT ditemukan (--stop-on-hit)")
+                        return 0
 
     print(f"STOP: max iterasi {args.max_iter} tercapai; ledger mungkin masih OPEN")
     return 1

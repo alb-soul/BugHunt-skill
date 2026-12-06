@@ -26,6 +26,21 @@ CSWSH (Cross-Site WebSocket Hijacking) with a cookie-authenticated handshake and
 
 ---
 
+## HTTP sibling under a WS prefix (sering terlewat)
+
+Banyak stack menaruh `/api/ws/*` di router yang **tidak** memakai middleware
+auth yang sama dengan gateway WS. Handshake `wss://` bisa 401/403, tetapi
+**HTTP GET/POST biasa ke path yang sama** tetap dilayani (sering 200 + JSON).
+
+- Uji HTTP sibling untuk setiap path WS: `GET`, `POST`, `OPTIONS`.
+- Uji varian encoding segmen dengan path mentah: `/%61pi/ws/kunden`,
+  `/api/%77s/kunden`, `/%2561pi/...` (`mutate_path.py` + `diff_probe.py`).
+- Baseline control + random path dulu; `401→404/405` = peta, `200+data` = HIT.
+- Handshake 101 bukan bukti authz; frame tanpa authz tetap harus diuji terpisah.
+- Route HTTP ini masuk `surface.txt` sebagai endpoint sendiri (bukan "WS only").
+
+---
+
 ## Grounding — Reference Cases (read before hunting)
 
 These are public, verifiable references. Use them to calibrate what a *real* WS finding looks like and how it was proven. Do not invent additional report IDs or payouts.

@@ -24,7 +24,7 @@ jobs:
       - name: Pack structure, links, contract sync
         run: python3 scripts/validate_pack.py
 
-      - name: Unit tests (probe_audit)
+      - name: Unit tests (audit, scope, mutate, diff)
         run: python3 -m unittest discover -s skills/bughunt-core/scripts -p "test_*.py" -v
 
       - name: Python syntax
@@ -33,18 +33,33 @@ jobs:
       - name: Shell syntax
         run: bash -n install.sh
 
-      - name: Installer dry-run (pi + hermes)
+      - name: Installer dry-run (pi + hermes) dan flag
         run: |
+          ./install.sh --help >/dev/null
+          ! ./install.sh --bogus
           ./install.sh "$RUNNER_TEMP/pi-agent" --dry-run
           HERMES_HOME="$RUNNER_TEMP/hermes-home" ./install.sh hermes --dry-run
 
-      - name: Scope gate smoke test
+      - name: Scope gate smoke test (host + path)
         run: |
           mkdir -p "$RUNNER_TEMP/target"
           cp skills/bughunt-core/templates/scope.json "$RUNNER_TEMP/target/scope.json"
           python3 skills/bughunt-core/scripts/scope_check.py "$RUNNER_TEMP/target" example.com
           ! python3 skills/bughunt-core/scripts/scope_check.py "$RUNNER_TEMP/target" out-of-scope.test
           python3 scripts/scope_check.py "$RUNNER_TEMP/target" example.com   # shim kompatibilitas
+          mkdir -p "$RUNNER_TEMP/path-scope"
+          printf '%s\n' '{"in_scope":["https://api.example.com/v1/*"],"out_of_scope":[]}' > "$RUNNER_TEMP/path-scope/scope.json"
+          ! python3 skills/bughunt-core/scripts/scope_check.py "$RUNNER_TEMP/path-scope" https://api.example.com/v0/admin
+          python3 skills/bughunt-core/scripts/scope_check.py "$RUNNER_TEMP/path-scope" https://api.example.com/v1/users
+
+      - name: Fresh scaffold audit (depth + coverage bersih)
+        run: |
+          python3 skills/bughunt-core/scripts/hunt_init.py "$RUNNER_TEMP/scaffold" example.com >/dev/null
+          python3 skills/bughunt-core/scripts/probe_audit.py "$RUNNER_TEMP/scaffold" --coverage --depth --min-mut 40 > "$RUNNER_TEMP/audit.txt" || true
+          grep -q "OPEN: 14" "$RUNNER_TEMP/audit.txt"
+          grep -q "DEPTH: 0" "$RUNNER_TEMP/audit.txt"
+          grep -q "COVERAGE-GAP: 0" "$RUNNER_TEMP/audit.txt"
+          grep -q "NEXT: 0" "$RUNNER_TEMP/audit.txt"
 
       - uses: actions/setup-node@v4
         with:

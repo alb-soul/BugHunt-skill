@@ -4,6 +4,12 @@ description: Hunting surface bug sisi client (sebagian besar tanpa perlu otorisa
 
 # /hunt-clientside — Hunting Surface Bug Sisi Client
 
+> **Lokasi skill:** path `../skills/...` relatif ke folder prompt ini (layout
+> repo/pi/claude). Bila tidak ditemukan, cari `bughunt-core/SKILL.md` di
+> `~/.pi/agent/skills`, `~/.claude/skills`, `~/.config/opencode/skills`,
+> `~/.hermes/skills`, atau `skills/` repo, lalu pakai path itu untuk semua
+> rujukan di bawah.
+
 Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket) dan `../skills/bughunt-core/resources/hunt-core.md`.
 
 $ARGUMENTS

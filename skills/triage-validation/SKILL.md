@@ -131,7 +131,7 @@ Check the NEVER SUBMIT list below. If it's on this list without a chain → **KI
 For any finding made under an authenticated hunt, record the answer to each:
 
 ```
-1. Session ID:        [12-char BBHUNT_SESSION_ID hash from audit.jsonl]
+1. Session ID:        [tag request/log yang kamu pakai — BBHUNT_SESSION_ID bila MCP audit logger aktif, atau nama file log sendiri]
 2. Identity:          [low-priv user A / high-priv user B / API key / etc.]
 3. Anonymous repro:   Does the same request work with NO auth header?
 4. Cross-identity:    Does it work under session B with the same data scope?
@@ -149,9 +149,11 @@ Why this matters:
 - **Always check both directions**: a finding that only reproduces under
   one identity is often a real, scoped permission boundary, not a vuln.
 
-`audit.jsonl` entries are tagged with `session_id`. Re-run the request
-under each identity and confirm the bug holds before writing the report.
-This is the most common reason "confirmed IDOR" findings come back as N/A.
+Kalau MCP audit logger aktif (`audit.jsonl`), entri bertag `session_id`;
+kalau tidak, simpan `session-A.txt`/`session-B.txt` + timestamp sendiri.
+Mekanisme logging **opsional**, kewajiban identitas **tidak**: re-run request
+di tiap identitas dan pastikan bug bertahan sebelum menulis laporan. Ini
+penyebab paling umum "confirmed IDOR" berubah N/A.
 
 If you cannot answer the identity questions, treat the finding as unproven.
 Blank answers auto-fail on auth-related findings.

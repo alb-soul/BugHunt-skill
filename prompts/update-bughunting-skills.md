@@ -2,6 +2,12 @@
 description: Update pengetahuan bug hunting dari internet — halaman baru HowToHunt gitbook, rilis nuclei-templates terbaru, ~20 item teknik/CVE/temuan terbaru dengan pola payload konkret. Hasil ditulis ber-tanggal ke resources/hunt-news.md. Manual on-demand. Usage: /update-bughunting-skills
 ---
 
+> **Lokasi skill:** path `../skills/...` relatif ke folder prompt ini (layout
+> repo/pi/claude). Bila tidak ditemukan, cari `bughunt-core/SKILL.md` di
+> `~/.pi/agent/skills`, `~/.claude/skills`, `~/.config/opencode/skills`,
+> `~/.hermes/skills`, atau `skills/` repo, lalu pakai path itu untuk semua
+> rujukan di bawah.
+
 # /update-bughunting-skills — Update Knowledge Base Hunting
 
 $ARGUMENTS

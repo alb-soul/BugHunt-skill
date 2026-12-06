@@ -2,6 +2,13 @@
 description: Scaffold state hunt (PROBES, INJECTION-MAP, NEXT, DEADENDS, HUNT_LOG, scope.json, PROGRAM-RULES) sebelum mulai probing
 argument-hint: "[direktori-target] [daftar-surface]"
 ---
+
+> **Lokasi skill:** path `../skills/...` relatif ke folder prompt ini (layout
+> repo/pi/claude). Bila tidak ditemukan, cari `bughunt-core/SKILL.md` di
+> `~/.pi/agent/skills`, `~/.claude/skills`, `~/.config/opencode/skills`,
+> `~/.hermes/skills`, atau `skills/` repo, lalu pakai path itu untuk semua
+> rujukan di bawah.
+
 Buat kerangka state hunt di `$1` (default: direktori kerja saat ini), untuk surface `$2` (default: turunan dari recon yang ada).
 
 **Kenapa ini wajib lebih dulu:** kontrak `hunt-core` §0D dan `hunt-checklist` M1–M17 hanya bisa ditegakkan kalau ledger-nya ada. Extension/runner `hunt-gate` membaca `PROBES.md` / `INJECTION-MAP.md` / `NEXT.md`; tanpa file itu, tidak ada yang bisa memblokir klaim "selesai".
@@ -18,9 +25,9 @@ Buat kerangka state hunt di `$1` (default: direktori kerja saat ini), untuk surf
 5. Tulis 5 probe konkret pertama ke `NEXT.md` (bukan "test semua").
 6. Verifikasi:
    ```bash
-   python3 ../skills/bughunt-core/scripts/probe_audit.py "<dir>" --coverage
+   python3 ../skills/bughunt-core/scripts/probe_audit.py "<dir>" --coverage --depth --min-mut 40
    ```
-   `OPEN > 0` wajar di awal. Kalau `no-ledger`, file belum tersimpan di path yang benar.
+   `OPEN > 0` wajar di awal; `DEPTH 0` juga wajar (belum ada route 401/403 yang ditutup). Kalau `no-ledger`, file belum tersimpan di path yang benar.
 7. Ringkas: file yang dibuat, jumlah baris OPEN, dan probe pertama yang akan dijalankan.
 
 **Aturan**: tulis hanya `poc-*` untuk artefak bukti; jangan menyentuh aset di luar scope yang tercatat di `scope.json`.

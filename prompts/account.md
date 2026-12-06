@@ -4,6 +4,12 @@ description: Akun test last-resort via email-bridge. Prasyarat hunt-core §0B-3 
 
 # /account — Akun Test Last Resort (bug hunting)
 
+> **Lokasi skill:** path `../skills/...` relatif ke folder prompt ini (layout
+> repo/pi/claude). Bila tidak ditemukan, cari `bughunt-core/SKILL.md` di
+> `~/.pi/agent/skills`, `~/.claude/skills`, `~/.config/opencode/skills`,
+> `~/.hermes/skills`, atau `skills/` repo, lalu pakai path itu untuk semua
+> rujukan di bawah.
+
 Ikuti & baca: `../skills/bughunt-core/resources/email-bridge.md`
 
 Alur lengkap (multi-akun, verifikasi/OTP, session injection, diff IDOR): skill

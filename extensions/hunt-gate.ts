@@ -8,7 +8,8 @@
  *
  * Perilaku:
  *  - hanya aktif bila direktori kerja punya PROBES.md / INJECTION-MAP.md / NEXT.md
- *  - bila ada baris OPEN / NOT TESTED / UNTESTED → sisipkan ringkasan + minta lanjut
+ *  - baris OPEN / NOT TESTED / PARTIAL / sweep depth → sisipkan ringkasan + minta lanjut
+ *  - AUTH-BLOCKED adalah residual (butuh akun yang tidak diizinkan) → TIDAK memaksa loop
  *  - maksimum 3 continuation per run (anti-loop)
  *  - `/hunt-gate` untuk audit on-demand
  */
@@ -41,16 +42,22 @@ function resolveScript(): string {
 }
 
 const SCRIPT = resolveScript();
-
 const MAX_CONTINUATIONS = 3;
+const MIN_MUT = 40;
 
+type Item = { file: string; line: number; text: string };
+type DepthItem = Item & { reason: string };
 type AuditResult = {
-  verdict: "blocked" | "clean" | "no-ledger";
+  verdict: "blocked" | "clean" | "residual" | "no-ledger";
   open_count?: number;
+  blocked_count?: number;
   coverage_count?: number;
+  depth_count?: number;
   next_count?: number;
-  open_items?: { file: string; line: number; text: string }[];
-  next_items?: { file: string; line: number; text: string }[];
+  open_items?: Item[];
+  blocked_items?: Item[];
+  depth_items?: DepthItem[];
+  next_items?: Item[];
   note?: string;
 };
 
@@ -65,7 +72,7 @@ export default function huntGate(pi: any) {
     for (const bin of ["python", "py", "python3"]) {
       let stdout = "";
       try {
-        const res = await pi.exec(bin, [SCRIPT, cwd, "--json", "--coverage"], { cwd, timeout: 25000 });
+        const res = await pi.exec(bin, [SCRIPT, cwd, "--json", "--coverage", "--depth", "--min-mut", String(MIN_MUT)], { cwd, timeout: 25000 });
         stdout = res?.stdout ?? "";
       } catch (err: any) {
         // sebagian runtime melempar untuk exit code != 0 — stdout tetap bisa dipakai
@@ -87,11 +94,18 @@ export default function huntGate(pi: any) {
 
   function render(r: AuditResult, max = 10): string {
     const open = r.open_items || [];
+    const depth = r.depth_items || [];
+    const blocked = r.blocked_items || [];
     const next = r.next_items || [];
     const lines: string[] = [];
-    lines.push(`hunt-gate: ${r.open_count ?? 0} baris ledger masih terbuka (${r.coverage_count ?? 0} coverage-gap), ${r.next_count ?? 0} item di NEXT.md.`);
-    for (const it of open.slice(0, max)) lines.push(`- ${it.file}:${it.line} ${it.text}`);
-    if (open.length > max) lines.push(`- ... ${open.length - max} baris lain (jalankan /hunt-gate)`);
+    lines.push(
+      `hunt-gate: ${r.open_count ?? 0} OPEN, ${depth.length} sweep depth belum tuntas, ` +
+        `${blocked.length} AUTH-BLOCKED (residual), ${r.coverage_count ?? 0} coverage-gap, ${r.next_count ?? 0} NEXT.`,
+    );
+    for (const it of open.slice(0, max)) lines.push(`- OPEN ${it.file}:${it.line} ${it.text}`);
+    for (const it of depth.slice(0, max)) lines.push(`- DEPTH ${it.file}:${it.line} ${it.reason}`);
+    for (const it of blocked.slice(0, 3)) lines.push(`- BLOCKED ${it.file}:${it.line} ${it.text}`);
+    if (open.length + depth.length > max) lines.push(`- ... ${open.length + depth.length - max} item lain (jalankan /hunt-gate)`);
     for (const it of next.slice(0, 5)) lines.push(`- NEXT ${it.text}`);
     return lines.join("\n");
   }
@@ -102,15 +116,18 @@ export default function huntGate(pi: any) {
     if (continuations >= MAX_CONTINUATIONS) return;
 
     const r = await audit(ctx.cwd);
-    if (!r || r.verdict !== "blocked" || !r.open_count) return;
+    if (!r || r.verdict === "no-ledger") return;
+    const actionable = (r.open_count ?? 0) > 0 || (r.depth_items?.length ?? 0) > 0;
+    if (!actionable) return;
 
     continuations += 1;
     const content = [
-      "[hunt-gate] BELUM SELESAI. Ledger menunjukkan probe yang belum dijalankan:",
+      "[hunt-gate] BELUM SELESAI. Ledger menunjukkan pekerjaan yang masih bisa dikerjakan:",
       render(r),
       "",
-      "Lanjutkan sekarang: jalankan probe yang terbuka, catat hasilnya di PROBES.md / INJECTION-MAP.md (HIT/DEAD/N-A + bukti), lalu lanjut ke baris berikutnya.",
-      "Jangan menutup sesi dengan ringkasan selama masih ada baris OPEN/NOT TESTED yang feasible.",
+      "Lanjutkan sekarang: jalankan probe OPEN, atau tuntaskan sweep MUT pada route 401/403.",
+      `Route 401/403 baru boleh DEAD bila ada anotasi MUT n/N (minimum ${MIN_MUT} varian).`,
+      "AUTH-BLOCKED bukan alasan memutar loop; catat sebagai residual bila akun tidak diizinkan.",
       `(gate ${continuations}/${MAX_CONTINUATIONS})`,
     ].join("\n");
 
@@ -121,7 +138,7 @@ export default function huntGate(pi: any) {
   });
 
   pi.registerCommand("hunt-gate", {
-    description: "Audit ledger hunt: tampilkan probe yang belum dijalankan (PROBES.md / INJECTION-MAP.md / NEXT.md)",
+    description: "Audit ledger hunt: probe OPEN, sweep depth 401/403, dan residual AUTH-BLOCKED",
     handler: async (_args: string, ctx: any) => {
       const r = await audit(ctx.cwd);
       if (!r) {
@@ -132,17 +149,19 @@ export default function huntGate(pi: any) {
         ctx.ui.notify("hunt-gate: tidak ada PROBES.md / INJECTION-MAP.md / NEXT.md di direktori ini", "info");
         return;
       }
-      if (r.verdict === "clean") {
-        ctx.ui.notify("hunt-gate: bersih — 0 baris terbuka", "info");
+      const actionable = (r.open_count ?? 0) > 0 || (r.depth_items?.length ?? 0) > 0;
+      if (!actionable) {
+        const residual = r.blocked_count ?? 0;
+        ctx.ui.notify(`hunt-gate: bersih — 0 OPEN, ${residual} AUTH-BLOCKED (residual)`, "info");
         pi.sendMessage({
           customType: "hunt-gate",
-          content: "hunt-gate: ledger bersih (0 baris OPEN/UNTESTED). Gate §0D tetap perlu dicek manual sebelum klaim selesai.",
+          content: `hunt-gate: ledger bersih. AUTH-BLOCKED=${residual} dicatat sebagai residual, bukan "sudah diuji". Tetap cek §0D manual (NOVELTY pass) sebelum klaim selesai.`,
           display: true,
         });
         return;
       }
       const content = render(r, 20);
-      ctx.ui.notify(`hunt-gate: ${r.open_count} baris terbuka`, "warning");
+      ctx.ui.notify(`hunt-gate: ${r.open_count ?? 0} OPEN, ${r.depth_items?.length ?? 0} depth`, "warning");
       pi.sendMessage({ customType: "hunt-gate", content, display: true });
     },
   });

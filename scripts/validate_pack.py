@@ -159,6 +159,27 @@ def check_contract() -> None:
     print("contract: checked")
 
 
+
+EXTENSION_COMMANDS = {"hunt-gate"}
+
+
+def check_commands() -> None:
+    """Setiap `/hunt-x` di dokumentasi harus punya prompts/hunt-x.md (atau command extension)."""
+    prompts = {os.path.splitext(x)[0] for x in os.listdir("prompts") if x.endswith(".md")}
+    refs: dict[str, set[str]] = {}
+    for f in glob.glob("**/*.md", recursive=True):
+        if vendored(f) or f.startswith("REVIEW") or "THIRD-PARTY" in f:
+            continue
+        t = strip_fences(open(f, encoding="utf-8", errors="replace").read())
+        for m in re.finditer(r"(?<![\w/.-])/(hunt-[a-z0-9][a-z0-9-]*)(?![A-Za-z0-9._/-])", t):
+            refs.setdefault(m.group(1), set()).add(f)
+    for name, files in sorted(refs.items()):
+        if name in prompts or name in EXTENSION_COMMANDS:
+            continue
+        problems.append(f"dead command /{name}: {", ".join(sorted(files))}")
+    print(f"commands: {len(refs)} refs, {len(prompts)} prompts")
+
+
 def check_counts() -> None:
     n = len([d for d in os.listdir("skills") if os.path.isdir(os.path.join("skills", d))])
     for f in ("README.md", "AGENTS.md", "skills/bughunt-core/resources/bughunting-map.md"):
@@ -205,6 +226,7 @@ def main() -> int:
     check_links()
     check_patterns()
     check_contract()
+    check_commands()
     check_counts()
     check_dangling()
     check_agent_dangling()

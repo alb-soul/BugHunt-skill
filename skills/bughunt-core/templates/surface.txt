@@ -8,9 +8,11 @@
 # - Bangun dari base recon user, JANGAN recon ulang dari nol.
 # - Jangan hapus baris lama; tandai `dead` (000/DNS) bila mati.
 # - Provenance + tanggal wajib untuk tiap entri baru.
-
-host	app.target.com	base	TANGGAL	new
-url	https://app.target.com/login	base	TANGGAL	new
-endpoint	https://app.target.com/api/v1/users/{id}	js	TANGGAL	new
-param	https://app.target.com/search?q=	manual	TANGGAL	new
-js	https://app.target.com/static/app.js	base	TANGGAL	new
+# - Baris di bawah ini hanya contoh (diawali #) agar scaffold tidak
+#   menghasilkan coverage-gap palsu. Hapus # saat menambah entri nyata.
+#
+# host	app.target.com	base	TANGGAL	new
+# url	https://app.target.com/login	base	TANGGAL	new
+# endpoint	https://app.target.com/api/v1/users/{id}	js	TANGGAL	new
+# param	https://app.target.com/search?q=	manual	TANGGAL	new
+# js	https://app.target.com/static/app.js	base	TANGGAL	new

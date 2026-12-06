@@ -147,19 +147,21 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 > **Gate tambahan dari overlay `principal-engineer` (hunt-core §0I-2).** M3
 > menguji bypass dalam konteks IDOR; M12 adalah gate tersendiri untuk **setiap**
 > 401/403/404 mencurigakan sebelum endpoint ditandai "protected". Wajib dicatat
-> `BYPASSED` / `FAILED` / `NOT TESTED` + bukti. Payload: `security-arsenal`
-> (§403 Quick Reference + Family Modern); eksekutor: `/bypass-403`.
+> `BYPASSED` / `FAILED` / `MUT n/N` / `AUTH-BLOCKED` / `NOT TESTED` + bukti.
+> Payload: `security-arsenal` (§403 Quick Reference + Family Modern); eksekutor:
+> `mutate_path.py` + `diff_probe.py` + skill `hunt-parser-bypass` §1b.
 
 - [ ] Baseline kontrol (random path) + catat status/len/body; bandingkan tiap varian
 - [ ] 1. **Path & encoding** — case, `/./`, `/../`, `..;/`, double encode, Unicode, null byte, trailing `%20/%09/%0a/#/?/;`
 - [ ] 1b. **Static-extension / dot-segment** — `?refID=1/.css`, `/.js`, `;.css`, `%2e.css`, `/.&./.&./`, `..;/` → `200 + data` = HIT (pola `UserInfo.aspx?refID=1/.css`) → Route: `hunt-parser-bypass` §1–2
+- [ ] 1c. **Segment percent-encoding** — `/%61pi/...`, `/api/%77s/...`, `/api/ws/%6Bunden`, double `/%2561pi/...`, `%2e%2e`, overlong `%C0%AF`; kirim **path mentah** (`curl --path-as-is` / `diff_probe.py`). Pola nyata: `/api/ws/kunden` 401 → `/%61pi/ws/kunden` 200 + PII. Minimal **40 varian** (`mutate_path.py`) sebelum DEAD; tulis `MUT n/N` → Route: `hunt-parser-bypass` §1b
 - [ ] 2. **Method** — GET/POST/PUT/PATCH/DELETE/TRACE + `X-HTTP-Method-Override`, `X-Original-Method`
 - [ ] 3. **Header** — `X-Original-URL`, `X-Rewrite-URL`, `X-Override-URL`, `X-Forwarded-For`, `X-Real-IP`, `X-Client-IP`, `True-Client-IP`, `X-Forwarded-Host`, `Referer`, `Origin`
 - [ ] 4. **Parameter tricks** — `?admin=true`, `?debug=1`, `?feature=x`, duplicate/array
 - [ ] 5. **Protocol** — HTTP/1.0 vs 1.1 vs 2, absolute-form request line, `--path-as-is`
 - [ ] 6. **Auth context** — unauth/low-priv/high-priv, cookie/JWT manipulation, expired session
 - [ ] 7. **Tech/WAF-specific** — Cloudflare/AWS/F5/Imperva/Envoy-Istio/Spring-Tomcat matrix/JWT verifier
-- [ ] Verdict: `200 + data` berbeda baseline = **BYPASSED/HIT**; `401→404/405` = peta; `DEAD` setelah >=2 teknik/famili
+- [ ] Verdict: `200 + data` berbeda baseline = **BYPASSED/HIT**; `401→404/405` = peta; `DEAD` setelah **>=40 varian path** + famili lain ditolak + `MUT n/N`; `AUTH-BLOCKED` = residual (bukan closed)
 
 ### M13 — Error handling, feature flag, hidden functionality (per app/endpoint)
 
