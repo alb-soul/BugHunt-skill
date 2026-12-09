@@ -61,7 +61,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `fokus <kelas>` (di `/hunt-full`) | pin 1 vuln class + satelit rule (lihat bawah) | Surface completion boleh dipinjam |
 | `lanjut dari <path>` (di `/hunt-full`) | resume dari file state (NEXT/RADAR/DEADENDS) | Lanjut sesi lama |
 
-## Skills (44) — ringkasan 1 baris
+## Skills (45) — ringkasan 1 baris
 
 > 19 di antaranya ditambahkan 2026-11-12: 17 diport dari Claude-BugHunter
 > (commit `4a2d93e`) + 2 original (`source-audit`, `account-provisioning`).
@@ -109,6 +109,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `hunt-springboot` | Actuator, SpEL, H2, Jolokia, Spring4Shell |
 | `hunt-laravel` | Debug/Ignition, Telescope/Horizon, signed URL, mass assignment |
 | `hunt-aspnet` | ViewState/machineKey, request validator, ELMAH/trace.axd |
+| `hunt-python-web` ★ | Django template → context traversal → eval RCE; Flask signed cookie → pickle RCE; Werkzeug; XML importer XXE |
 | `m365-entra-attack` | Enum, spray, CA bypass, ROPC/SAML flow M365/Entra |
 | `okta-attack` | Tenant discovery, factor enum, spray discipline, redirect_uri |
 | `cloud-iam-deep` | AWS/Azure/GCP credential → privilege escalation + Cognito |
@@ -181,6 +182,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `resources/scripting-conventions.md` | Bakuan python-first + pola shell rusak yang dilarang |
 | `resources/hunt-news.md` | Feed knowledge update (diisi `/update-bughunting-skills`) |
 | `resources/field-tips-2026-11.md` | Tips lapangan X 2026-11 + peta fase + sitasi |
+| `resources/field-tips-2026-12.md` | Write-up 2026-12: URL parser XSS→ATO, payload splitting, Django/Flask RCE, RSC DoS, n8n PP, h3 TE, XXE |
 | `resources/mdpsec-field-lessons.md` | 4-rung proof, So-What, gate rate-limit/SSRF, M17 |
 | `templates/` | `surface.txt` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` · `HUNT_LOG.md` · `PROBES.md` |
 

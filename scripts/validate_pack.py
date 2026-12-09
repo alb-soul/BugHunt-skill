@@ -184,7 +184,7 @@ def check_counts() -> None:
     n = len([d for d in os.listdir("skills") if os.path.isdir(os.path.join("skills", d))])
     for f in ("README.md", "AGENTS.md", "skills/bughunt-core/resources/bughunting-map.md"):
         t = open(f, encoding="utf-8").read()
-        if f"44 skill" not in t and f"44 skills" not in t and f"skills/ ({n})" not in t and f"Skills ({n})" not in t:
+        if f"{n} skill" not in t and f"{n} skills" not in t and f"skills/ ({n})" not in t and f"Skills ({n})" not in t:
             problems.append(f"count mismatch ({n} skills) in {f}")
     print(f"counts: {n} skills")
 

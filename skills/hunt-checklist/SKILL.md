@@ -59,6 +59,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 - [ ] 2FA/MFA: skip-2FA langsung ke /dashboard, manipulasi respons, forced profile linking, absennya `state` → Route: `web2-vuln-classes` → HTH: [2fa](https://kathan19.gitbook.io/howtohunt/mfa-bypass/mfa_bypasses.md), [2fa-bypass](https://kathan19.gitbook.io/howtohunt/mfa-bypass/2fa_bypass.md)
 - [ ] Password reset: token bocor via Referer, array-email takeover, OTP reset brute-force, ganti email+password via API, manipulasi respons → Route: `web2-vuln-classes` → HTH: [reset-flaws](https://kathan19.gitbook.io/howtohunt/password-reset-functionality/password_reset_flaws_by_sm4rty.md), [reset-leak](https://kathan19.gitbook.io/howtohunt/password-reset-functionality/password_reset_token_leakage.md), [reset-ato](https://kathan19.gitbook.io/howtohunt/password-reset-functionality/account_takeover_by_password_reset_functionality.md)
 - [ ] Session: flag cookie, scope, durasi, multi-session, randomness, token baru saat login/logout, session puzzling, fixation → Route: `web2-vuln-classes` → HTH: [session](https://kathan19.gitbook.io/howtohunt/broken-auth-and-session-management/session_based_bugs.md), [checklist-auth](https://kathan19.gitbook.io/howtohunt/checklist/web-application-pentesting-checklist.md)
+- [ ] Sibling credential-attach: `addLogin`/`link`/`connect` vs `changeEmail`/`changePassword` — cek re-auth per operasi; Flask signed cookie decode → forge/pickle → Route: `web2-vuln-classes` §13 Path 6, `hunt-python-web` §5, `hunt-session` Phase 11
 - [ ] Rate-limit login/OTP/reset: testem HEAD/verb-tamper, spoof header IP, tambah `/`, ubah UA/cookie → Route: `web2-vuln-classes` → HTH: [ratelimit-bypass](https://kathan19.gitbook.io/howtohunt/rate-limit/ratelimitbypass.md)
 
 ### M3 — Access control / IDOR (per ID/endpoint objek)
@@ -76,8 +77,10 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 ### M4 — Injection (per parameter/input)
 
 - [ ] XSS: reflected (gau+GF+dalfox), stored (nama/alamat/upload/komentar), blind (collaborator), DOM (sink audit), WAF bypass (case/newline/double-encode/recursive/polyglot) → Route: `security-arsenal` → HTH: [xss](https://kathan19.gitbook.io/howtohunt/xss/xss.md), [xss-bypass](https://kathan19.gitbook.io/howtohunt/xss/xss_bypass.md), [csp](https://kathan19.gitbook.io/howtohunt/xss/bypass_csp.md), [postmessage-xss](https://kathan19.gitbook.io/howtohunt/xss/post_message_xss.md)
+- [ ] URL parser / redirect sink: `next_url` → `javascript:`/`data:`/`lol:javascript:`; `new URL(v,base).pathname` differential; WAF token split (`'jav'+'ascript:'`, `\x3c`, `'dat'+'a:'`, `window.name`) → Route: `hunt-dom` Phase 7, `hunt-parser-bypass` §3b
 - [ ] SQLi: error/boolean/time/union + WAF bypass + second-order → Route: `security-arsenal`, `argus` (blind/OOB) → HTH: [sqli](https://kathan19.gitbook.io/howtohunt/sqli/sql_injection.md)
 - [ ] SSTI: high-value sink (email/notification builder, PDF/invoice/report exporter, legacy SSR/CMS, webhook formatter, AI prompt wrapper) → polyglot `${{<%[%'"}}%\` + `{{7*7}}`/`${7*7}`/`<%= 7*7 %>`/`#{7*7}`/`*{7*7}`; blind = OOB/time/error oracle; RCE benign + WAF bypass `|attr` → Route: `hunt-ssti`, `security-arsenal` → HTH: [ssti](https://kathan19.gitbook.io/howtohunt/ssti/ssti.md)
+- [ ] Django: `{{6|add:7}}` → 13 / `{% if 1 %}`; custom tag second render; context Path/record/generator → `sys.modules` → RCE → Route: `hunt-python-web` §3, `hunt-ssti` §4b
 - [ ] XXE: SVG/XML/office upload, file://, expect://, billion-laughs (bounded 1–2 req) → Route: `security-arsenal`, `argus` (OOB) → HTH: [xxe](https://kathan19.gitbook.io/howtohunt/xxe/xxe_methods.md)
 - [ ] Command/OS injection: `;sleep`, `$()`, backtick di filename/param; WAF bypass obfuscation `e\c\h\o$IFS-e$IFS'\x63...'|/???/\b**\h`; bounded, no destructive → Route: `security-arsenal`, `hunt-parser-bypass` §3
 - [ ] LDAP/XPath/NoSQL operator (`{"$ne":null}`, `$where`, `||`) di field ID/login → Route: `input-validation`, `argus` (NoSQL)
@@ -108,6 +111,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 - [ ] Extension ladder: blacklist (.phtml/.phar/.svg/.gif/.csv/.xml/.html) → whitelist bypass (`file.php.jpg`, `%00`, `/.`, `#`, double-ext) → Route: `security-arsenal` → HTH: [file-upload](https://kathan19.gitbook.io/howtohunt/file-upload-bypass/file_upload.md)
 - [ ] Content-Type + magic bytes + EXIF polyglot + `.htaccess`/web.config + zip-slip (tanpa RCE destruktif) → HTH: [file-upload](https://kathan19.gitbook.io/howtohunt/file-upload-bypass/file_upload.md)
 - [ ] Dampak baca: SVG-stored-XSS, XXE via SVG, SSRF via xlink:href/upload-URL, CSV injection, filename SQLi/LFI (`../../`), nama file XSS → HTH: [file-upload](https://kathan19.gitbook.io/howtohunt/file-upload-bypass/file_upload.md)
+- [ ] XML importer XXE: Android XML/XLIFF/.resx/stringsdict/DOCX — `DOCTYPE ENTITY SYSTEM file:///etc/passwd` + `http://169.254.169.254/`; blind ke collaborator → Route: `hunt-python-web` §7, `security-arsenal`
 - [ ] Metadata/description/filename/alt-text: PDF engine (Gotenberg), EXIF, SVG/DOCX XML, `Content-Disposition` → error-based/blind OOB; jangan unggah file berbahaya → Route: `hunt-parser-bypass` §6, `web2-vuln-classes` §9
 - [ ] Penyimpanan: akses langsung webroot? host/port sama? terikat auth? AV scan? size/count limit? → HTH: [checklist-upload](https://kathan19.gitbook.io/howtohunt/checklist/web-application-pentesting-checklist.md)
 
@@ -133,6 +137,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 - [ ] Cache: poisoning (unkeyed header) + deception (`.css` suffix di endpoint sensitif) + X-Forwarded-Host refleksi → Route: `web2-vuln-classes`
 - [ ] Cloud: S3 listing/write, takeover CNAME, origin IP (findorigin), docker socket, debug/.git/backup, version leak, EXIF GPS → Route: `web2-recon` → HTH: [s3](https://kathan19.gitbook.io/howtohunt/misconfigurations/s3-bucket_misconfig.md), [takeover-easy](https://kathan19.gitbook.io/howtohunt/subdomain-takeover/easy_methods.md), [exif](https://kathan19.gitbook.io/howtohunt/exif-geo-data-not-stripped/exif_geo.md), [version-leak](https://kathan19.gitbook.io/howtohunt/sensitive-info-leaks/version_leak.md)
 - [ ] WAF bypass via header bila terblok (range/CT/encoding) → HTH: [waf-headers](https://kathan19.gitbook.io/howtohunt/waf-bypasses/waf_bypass_using_headers.md)
+- [ ] Transfer-Encoding case oracle: `ChunKed`/`Chunked`/`CHUNKED`; tanpa terminating `0` → server bug langsung 200 vs benar hang → Route: `web2-vuln-classes` §17
 - [ ] CMS/JIRA terdeteksi (AEM/Drupal/WP/Moodle/Jira) → checklist spesifik → HTH: [cms](https://kathan19.gitbook.io/howtohunt/cms/wordpress.md), [jira](https://kathan19.gitbook.io/howtohunt/jira-attack/jira.md)
 
 ### M11 — Kripto / secret / mobile / LLM (kondisional)
@@ -183,6 +188,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 - [ ] **ReDoS/algorithmic complexity** — field yang divalidasi server (email, URL, slug, keyword, filename, search); payload `(a+)+$`, `a@a!`, 10k `a`, regex/wildcard; ukur TTFB, bukan total.
 - [ ] **Unbounded width/pagination** — array 1k–10k+ (tag/links/images/ids), `limit`/`pageSize`/`offset` raksasa/negatif; cek 5xx/timeout/response size.
+- [ ] **Quadratic form parsing** — React RSC `$K` pointer × field (CVE-2026-23870): 10k×10k ~900KB; 1 request, policy-gated → Route: `hunt-nextjs` Phase 2b.
 - [ ] **Depth/nesting** — JSON/XML 100–10k level, nested GraphQL/recursive object; cari parser error/5xx/stack overflow.
 - [ ] **Type confusion/numeric edge** — `[]`/`{}`/`true`/`null`/`1e309`/`2^63`/`-1`/string pada field angka/ID; cari 5xx/panic/reset (bukan 400).
 - [ ] **Decompression/zip bomb** — 3MF/zip/image/office kecil yang mengembang besar; bounded (jangan kirim yang bisa mematikan service).

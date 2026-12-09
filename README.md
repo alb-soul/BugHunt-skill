@@ -1,13 +1,13 @@
 # BugHunt-skill
 
-**Status: v1.4.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.5.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-44 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 2 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
+45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 2 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               1.4.0
+├── VERSION               1.5.0
 ├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
@@ -24,7 +24,7 @@ BugHunt-skill/
 │   └── validate_pack.py  CI statis (frontmatter, link, kontrak, path)
 ├── skills/
 │   ├── bughunt-core/     skill kontrak + resources/ + templates/ + scripts/ (audit, mutate, diff) + commands/
-│   └── <43 skill>/SKILL.md   (+ references/, scripts/ bila ada)
+│   └── <45 skill>/SKILL.md   (+ references/, scripts/ bila ada)
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
 │                         bughunting, account, mapping, update-bughunting-skills
@@ -40,6 +40,7 @@ BugHunt-skill/
 - **Policy-first.** `PROGRAM-RULES.md` menentukan boleh/tidaknya automation, DoS, multi-akun, dan WAF/origin bypass.
 - **Anti-overclaim.** 4-rung proof (R1 reach → R2 primitive → R3 impact → **R4 delivery**), So-What test, bucket DIG/CANDIDATE/NA/MERGED, gate rate-limit & SSRF, dedupe/material contribution.
 - **Field-proven 2026-11.** `hunt-ssti` (SSTI recon→RCE), `hunt-parser-bypass` (static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot) + `field-tips-2026-11.md`.
+- **Field-proven 2026-12.** `hunt-python-web` (Django template context → RCE, Flask signed cookie → pickle RCE, XML importer XXE) + URL-parser XSS→ATO, payload splitting, RSC DoS, n8n PP, h3 TE di `field-tips-2026-12.md`.
 - **Portabel.** Rujukan relatif terhadap skill (`../bughunt-core/...`). Contoh path environment boleh ada di dokumentasi, tetapi logika tidak bergantung pada path mesin.
 
 ## Instalasi

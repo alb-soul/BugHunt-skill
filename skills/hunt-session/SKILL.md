@@ -284,6 +284,22 @@ object session (`{"__proto__":{"session":{...}}}` atau polyglot di
 `hunt-parser-bypass` §5), lalu replay token. Wajib ada control token yang
 harus gagal. Detail: `hunt-nodejs` Phase 2–3.
 
+### Phase 11 — Flask signed cookie → pickle (Python)
+
+Cookie `session=payload.timestamp.signature` hanya ditandatangani, tidak
+dienkripsi. Payload diawali `.` = zlib; JSON key `" b"` = bytes → base64 →
+pickle. Jika secret (sering OAuth client secret) dipakai sebagai `SECRET_KEY`,
+verifikasi offline:
+
+```python
+derived = hmac.digest(secret, b"cookie-session", "sha1")
+expected = hmac.digest(derived, f"{payload}.{ts}".encode(), "sha1")
+```
+
+Cocok = forge session; jika callback `pickle.loads` → RCE (proof time-based
+`time.sleep(N)`). Kontrol wajib: tanpa cookie, signature diubah, flow key
+tidak ada. Detail: `hunt-python-web` §5.
+
 ---
 
 ## Chain Table
@@ -299,6 +315,8 @@ harus gagal. Detail: `hunt-nodejs` Phase 2–3.
 | Predictable ID | Compute/brute another user's session | Cross-user ATO |
 | OTP lockout normalization | Fresh quota per email/phone variant → brute 6-digit OTP | ATO (High/Critical) |
 | Prototype-polluted session store | Forge `sessions[token]` via `__proto__` | ATO (Critical) |
+| Flask secret reuse | OAuth secret = `SECRET_KEY` → forge session | Session forgery → ATO |
+| Flask pickle sink | Forged session → `pickle.loads` | RCE (Critical) |
 
 ---
 

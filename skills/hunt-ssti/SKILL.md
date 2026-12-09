@@ -111,9 +111,31 @@ Response body bukan satu-satunya oracle. Urutan yang dipakai:
 | Velocity (Java) | `#set($x='')#set($rt=$x.class.forName('java.lang.Runtime'))...` |
 | SpEL / Thymeleaf | `*{T(java.lang.Runtime).getRuntime().exec('id')}` (SpEL) |
 | Handlebars | gadget prototype pollution → lihat `hunt-nodejs` |
+| Django (Python) | `{{6|add:7}}` → `13`; `{% if 1 %}YES{% endif %}` → `YES` |
 
 **Aturan proof:** command `id`/`whoami`/`hostname`; output harus muncul di
 response, PDF, email, atau OOB. Simpan request + response + timestamp.
+
+## 4b. Django — context traversal → RCE
+
+Django tidak mendukung `*`; pembeda utamanya `|add` dan `{% %}`. Yang
+berbahaya adalah **objek context**, bukan sintaksnya. Rantai nyata
+(Google Formbox, $75k):
+
+1. Input user di-compile sebagai template — error page, atau custom tag
+   `{% load csp_render %}{% render_csp form.data.payload %}` yang me-render
+   parameter mentah dengan context penuh.
+2. `Path` object di context → `.parents`, `.iterdir`, `.read_text` (file read).
+3. `form_meta.all` → record form lain tanpa access check (IDOR via template).
+4. `.iterdir` → generator → `.gi_frame.f_globals.sys.modules` → semua modul.
+5. `sys.modules` → client DB → transaksi begin/rollback → refresh credential.
+6. `gc.get_objects()` → token; source `eval(form_definition)` → RCE.
+
+Django hanya memblokir nama berawalan `_` dan method `alters_data`;
+`gi_frame` dan `f_globals` legal. HTML escaping tidak menutup jalur ini.
+Detail lengkap + kontrol: `hunt-python-web` §3.
+
+---
 
 ## 5. Sandbox / WAF bypass (Phase 4)
 
@@ -152,6 +174,7 @@ Teknik lain:
   - SSTI di PDF exporter → file read → secret → ATO.
   - SSTI di admin panel → RCE.
   - SSTI di AI prompt wrapper → prompt/template escape → data exfil.
+  - SSTI Django → context traversal → file/record lain → credential → RCE.
 
 ## 7. Checklist per endpoint
 
@@ -161,6 +184,7 @@ Teknik lain:
 - [ ] Jika async: OOB DNS/HTTP + time-based + error oracle.
 - [ ] Eskalasi ke RCE dengan command benign.
 - [ ] Jika diblokir: `|attr` + hex/unicode + request arg pivot.
+- [ ] Django: `{{6|add:7}}` + map objek context (Path/record/generator) → `hunt-python-web` §3.
 - [ ] Catat di `PROBES.md` (status HIT/DEAD/N-A) dan `INJECTION-MAP.md`.
 - [ ] Simpan bukti: request, response/PDF/email, timestamp, engine.
 

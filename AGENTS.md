@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v1.4.0 — kontrak portabel.
+<!-- BugHunt-skill v1.5.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
@@ -46,7 +46,9 @@ Non-negotiables yang berlaku di setiap hunt:
 4. **Error handling + feature flag + hidden functionality** diuji per app,
    bukan hanya endpoint yang terlihat.
 5. **Impact maximization**: estimasi user/data terdampak, mass-exploitability,
-   business impact; dilarang overclaim.
+   business impact; dilarang overclaim. Iterasi vektor CVSS (cari `A:H` yang
+   terbukti) sebelum menutup; kandidat yang dimatikan automation/agent harus
+   diverifikasi manual sebelum masuk `DEADENDS`.
 6. **Coverage matrix + residual risk** wajib di living report; status
    ✅/🔄/⏳/🔥/⚠️; area tidak boleh "done" tanpa multi-teknik.
 7. **Many roads**: prioritaskan high-impact, tapi jangan tinggalkan aset
@@ -62,7 +64,7 @@ Non-negotiables yang berlaku di setiap hunt:
 `skills/bughunt-core/scripts/mutate_path.py` (generator varian path) dan
 `skills/bughunt-core/scripts/diff_probe.py` (oracle diferensial control vs varian).
 
-- 44 skill (detail + routing: `skills/bughunt-core/resources/bughunting-map.md`; atribusi:
+- 45 skill (detail + routing: `skills/bughunt-core/resources/bughunting-map.md`; atribusi:
   `skills/bughunt-core/THIRD-PARTY-NOTICE.md`):
   - inti/metode: `bughunt-core` (kontrak + resource), `bug-bounty`, `bb-methodology`, `hunt-checklist` (matriks probe
     anti-miss M1-M17 per endpoint/host/fitur, HowToHunt; dimuat tiap mulai hunt +
@@ -77,7 +79,8 @@ Non-negotiables yang berlaku di setiap hunt:
     differential + WAF/OTP bypass), `hunt-antibot` (bot-management non-CF +
     CAPTCHA/TLS fingerprint)
   - framework: `hunt-nextjs`, `hunt-nodejs`, `hunt-springboot`,
-    `hunt-laravel`, `hunt-aspnet`
+    `hunt-laravel`, `hunt-aspnet`, `hunt-python-web` (Django/Flask:
+    template context → RCE, signed cookie → pickle, XXE importer)
   - API/LLM: `graphql-audit`, `argus`
   - auth/identitas: `credential-attack`, `account-provisioning`,
     `m365-entra-attack`, `okta-attack`
@@ -101,7 +104,9 @@ Non-negotiables yang berlaku di setiap hunt:
   `scripting-conventions.md` (python-first, WAJIB sebelum nulis script) ·
   `hunt-news.md` (feed knowledge update) · `mdpsec-field-lessons.md` (4-rung
   proof, So-What, gate rate-limit/SSRF, M17) · `field-tips-2026-11.md` (tips
-  lapangan X 2026-11 + peta fase)
+  lapangan X 2026-11 + peta fase) · `field-tips-2026-12.md` (write-up 2026-12:
+  URL parser XSS→ATO, payload splitting, Django/Flask RCE, RSC DoS, n8n PP,
+  h3 TE, XXE)
 - templates: `surface.txt` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` ·
   `HUNT_LOG.md` · `PROBES.md` (matriks probe per unit surface) ·
   `PHASE0-INVENTORY.md` (living inventory + prioritization + coverage + residual) ·

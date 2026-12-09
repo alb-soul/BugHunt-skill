@@ -276,6 +276,13 @@ Aturan:
 - Nilai mass-exploitability: otomatis vs manual, satu request vs banyak.
 - Pertimbangkan business impact: finansial, PII, sistem internal, reputasi.
 - Pilih severity dari impact yang **terbukti**, bukan potensi.
+- **Iterasi CVSS, jangan berhenti di A:N.** Cari vektor availability yang
+  terbukti (shared queue/cache/lock/global state) sebelum menutup. A:N → A:H
+  bisa menaikkan High ke Critical (contoh nyata: bounty ~2x).
+- **Map semua fungsionalitas sebelum final severity.** Baca modul account
+  settings lengkap (termasuk source map lama/unminified), bukan hanya UI.
+- **Agent/automation kill ≠ dead.** WAF block, 403, timeout, atau “agent
+  bilang dead” bukan bukti. Verifikasi manual sebelum menulis DEADENDS.
 - Jika impact hanya "lihat data non-sensitif" dan program tidak membayar info
   disclosure → kill.
 

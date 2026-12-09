@@ -55,6 +55,10 @@ export CSV, GraphQL introspection, error messages, sitemap, Wayback.
 10. **GraphQL** — alias IDOR, `node`, nested resolver, mutation dengan ID asing.
 11. **WebSocket** — subscribe/room/namespace lain (lihat `hunt-websocket`).
 12. **Second-order** — objek AIds yang dipakai endpoint lain (invoice → payment).
+13. **Re-auth differential per operasi akun** — `changeEmail`/`changePassword`
+    minta password, tetapi `addLogin`/`link`/`connect`/`set-password` tidak.
+    Endpoint tanpa re-auth = kandidat ATO dengan token/session curian
+    (lihat `web2-vuln-classes` §13 Path 6).
 
 ## 3. Teknik pembeda respons
 

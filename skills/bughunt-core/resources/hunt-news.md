@@ -7,6 +7,20 @@ memilih teknik bypass.
 
 Status: terisi (batch manual pertama dari engagement internal 2026-11-05; overlay flow-abuse 2026-11-14).
 
+## 2026-12-09 — Write-up batch (URL parser XSS→ATO, Django/Flask RCE)
+
+Sumber lengkap + peta fase: `field-tips-2026-12.md`. Skill baru: `hunt-python-web`.
+
+1. **URL parser quirk → DOM XSS → ATO** — sanitizer `new URL(v, base).pathname` membuang satu skema dan memperlihatkan skema kedua: `lol:javascript:alert(1)` → pathname `javascript:alert(1)`. WAF blokir `alert`/`(`/`<`/`data:` → concat + `\x3c` + split `'dat'+'a:'` + remote base64 script. Setelah XSS: baca `/api/me/bootstrap` → bearer token → `addLogin` tanpa password → email attacker jadi primary → hapus login sosial → permanent ATO. Detail: `hunt-dom` Phase 7, `web2-vuln-classes` §13 Path 6.
+2. **XSS payload splitting** — nested `<scr<script>ipt>`, `'jav'+'ascript:'`, entity encoding, HTML comment, dynamic DOM `eval`; filter match raw string, browser reassembly. Detail: `hunt-parser-bypass` §3b.
+3. **Django template → RCE** — `{{6|add:7}}` = 13; HTML escape tidak menutup template eval. Second render via custom tag `{% render_csp form.data.payload %}`; context `Path` → `iterdir` → `gi_frame.f_globals.sys.modules` → Datastore client → `gc.get_objects()` token → `eval(form_definition)`. Detail: `hunt-python-web` §3, `hunt-ssti` §4b.
+4. **Flask signed cookie → pickle RCE** — `session=payload.timestamp.sig` signed not encrypted; `" b"` = bytes → pickle. OAuth client secret dipakai sebagai `SECRET_KEY`; verifikasi `hmac(secret, b"cookie-session", sha1)`. Forge → `pickle.loads` → RCE; proof `time.sleep(N)`. Detail: `hunt-python-web` §5, `hunt-session` Phase 11.
+5. **React RSC quadratic DoS** — `$K` pointer × field, 10k×10k ~900KB, sinkron sebelum auth check (CVE-2026-23870). Policy-gated, 1 request. Detail: `hunt-nextjs` Phase 2b.
+6. **n8n prototype pollution → RCE** — dynamic key `schemaName="__proto__"` + `fieldName="GIT_SSH_COMMAND"` → simple-git env → Git node (CVE-2026-33696). Detail: `hunt-nodejs` Phase 3.
+7. **h3 TE case smuggling** — `.includes("chunked")` case-sensitive; `Transfer-Encoding: ChunKed` → desync (CVE-2026-23527). Oracle: tanpa terminating `0`, h3 langsung 200. Detail: `web2-vuln-classes` §17.
+8. **XML importer XXE** — Android XML/XLIFF/.resx/stringsdict tanpa hardening → `/etc/passwd`/metadata (CVE-2026-32251). Detail: `web2-vuln-classes` §9, `hunt-python-web` §7.
+9. **Mindset** — chain-first (bukan alert-first), error page sebagai test bench, route diff, source map lama untuk modul account, sibling re-auth differential, iterasi CVSS (cari `A:H`), dan jangan percaya "agent bilang dead" tanpa verifikasi.
+
 ## 2026-11-21 — Field tips X batch (SSTI, parser bypass, GTM)
 
 Sumber lengkap + peta fase: `field-tips-2026-11.md`. Skill baru: `hunt-ssti`, `hunt-parser-bypass`.

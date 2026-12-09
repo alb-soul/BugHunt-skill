@@ -118,3 +118,22 @@ thread publik X. Ringkasan faktual + sitasi per sumber; bukan reproduksi penuh.
 
 Konten asli milik penulis masing-masing; dipakai sebagai rujukan teknis dengan
 atribusi. Tidak ada klaim kepemilikan.
+
+## 5. Write-up 2026-12
+
+`skills/bughunt-core/resources/field-tips-2026-12.md` merangkum write-up publik.
+Ringkasan faktual + sitasi; bukan reproduksi penuh.
+
+| Penulis / sumber | Topik | URL |
+|---|---|---|
+| mushroom.cat | URL parser quirk → DOM XSS → ATO | https://mushroom.cat/bugbounty/one-link-account-takeover-url-parser-xss |
+| Shady Farouk | XSS payload splitting | https://medium.com/@shadyfarouk1986/advanced-xss-filter-bypass-methods-using-payload-splitting-c8e32497461a |
+| Simon Koeck | Django template → RCE (Formbox) | https://simonkoeck.com/writeups/google-formbox-django-template-rce |
+| Simon Koeck | Flask signed cookie → pickle RCE (DevSite) | https://simonkoeck.com/writeups/google-devsite-flask-session-pickle-rce |
+| Simon Koeck | React RSC quadratic DoS | https://simonkoeck.com/writeups/react-rsc-formdata-event-loop-dos |
+| Simon Koeck | n8n prototype pollution → RCE | https://simonkoeck.com/writeups/n8n-gsuiteadmin-prototype-pollution-rce |
+| Simon Koeck | h3 TE case-sensitivity smuggling | https://simonkoeck.com/writeups/h3-transfer-encoding-request-smuggling |
+| Simon Koeck | Tolgee XXE via translation import | https://simonkoeck.com/writeups/tolgee-xxe-translation-import |
+
+Konten asli milik penulis masing-masing; dipakai sebagai rujukan teknis dengan
+atribusi. Tidak ada klaim kepemilikan.
