@@ -209,13 +209,15 @@ Tool recon terpasang **native** di VPS (Linux) dan ada di PATH → jalankan
 langsung dari shell agent: `subfinder -d target.com -silent`.
 
 - Tersedia: `subfinder`, `httpx`, `dnsx`, `nuclei`, `katana`, `gau`, `alterx`,
-  `tlsx`, `naabu`, `puredns`, `massdns`, `dalfox`, `notify` (+ tool lokal di
-  `/usr/local/bin`: `endpoint-hunter2`, `secrethunter2`, `secretverify`,
-  `ipreal-hunter`, `reconin3`, `scantarget3`, `ratelimit-probe`, dll).
-- **Belum terpasang**: `ffuf`/`feroxbuster` (content discovery), `semgrep`,
-  `gitleaks`, `trufflehog`, `sqlmap`, `hydra`, `waybackurls`. Cek `command -v`
-  sebelum memakai; bila langkah butuh tool yang tidak ada, sebut gap-nya ke
-  user alih-alih mengarang output.
+  `tlsx`, `naabu`, `puredns`, `massdns`, `dalfox`, `notify`, `ffuf`, `semgrep`,
+  `gitleaks`, `trufflehog` (+ tool lokal di `/usr/local/bin`: `endpoint-hunter2`,
+  `secrethunter2`, `secretverify`, `ipreal-hunter`, `reconin3`, `scantarget3`,
+  `ratelimit-probe`, dll).
+- Wordlist: `~/Tools/SecLists/` (`Discovery/Web-Content`, `Discovery/DNS`,
+  `Fuzzing`, `Passwords`, `Usernames`, `Payloads`) + `/usr/share/mywordlists/resolvers/`.
+- **Belum terpasang**: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
+  Cek `command -v` sebelum memakai; bila langkah butuh tool yang tidak ada,
+  sebut gap-nya ke user alih-alih mengarang output.
 - Tidak ada WSL/Windows di mesin ini: **jangan** pakai `wsl`, `wsl.exe`,
   `curl.exe`, atau path `C:\`/`/mnt/c`.
 

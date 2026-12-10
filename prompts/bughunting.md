@@ -50,9 +50,8 @@ Mode interaktif saja (dipanggil `/bughunting` tanpa auto) — lakukan **hanya** 
 1. **Sapa singkat** bahwa mode bug hunting aktif.
 2. **Lewati cek Burp** — burp MCP tidak terpasang di VPS ini; jangan panggil `burp_status`. Eksplorasi/validasi memakai `curl` dan script Python.
 3. **Konfirmasi kebutuhan wordlist** — siap digunakan bila perlu:
-   - `/usr/share/seclists/` (hanya `Discovery/DNS/subdomains-top1million-5000.txt`)
-   - `/usr/share/mywordlists/` (resolvers saja)
-   List web-content (raft/common) belum ada; sebut gap-nya bila perlu fuzzing.
+   - `~/Tools/SecLists/` (`Discovery/Web-Content`, `Fuzzing`, `Passwords`, `Usernames`, `Payloads`)
+   - `/usr/share/mywordlists/resolvers/` (resolver puredns/massdns)
 4. **Kumpulkan konteks** (boleh `question` tool atau chat biasa):
    - Target & scope (jika belum ada di `$ARGUMENTS`)
    - Dasar legal (BBP/VDP/CSIRT/pentest/CTF — jika belum jelas)

@@ -583,8 +583,8 @@ source map, APK/IPA, CI/CD, IaC, leaked archive** — wajib dijalankan sebelum
 fuzzing. Detail + command: `resources/sast.md`. Skill pendamping untuk
 dataflow dalam & pemetaan source→sink→endpoint: **`source-audit`**.
 
-Stack default: **Semgrep OSS + gitleaks + trufflehog** — **belum terpasang di
-VPS ini**; pasang dulu (pip/binary release) sebelum klaim SAST.
+Stack default (terpasang di VPS): **Semgrep 1.189.0 + gitleaks + trufflehog
+3.100.1** — siap dipakai tanpa API key.
 Joern/CodeQL opsional untuk dataflow dalam (Java/JS/PHP) atau public repo build.
 
 Alur:
@@ -628,20 +628,22 @@ Alur:
 - Tidak ada WSL/Windows di mesin ini: jangan pakai `wsl`, `wsl.exe`, `curl.exe`,
   path `C:\`, atau `/mnt/c`.
 
-### Wordlist (VPS ini — terbatas)
-- Tersedia:
-  - `/usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt` (satu-satunya list seclists)
+### Wordlist (VPS ini)
+- Utama: `~/Tools/SecLists/` (sparse checkout):
+  - `Discovery/Web-Content/` (`common.txt`, `raft-small-*`, `directory-list-*`,
+    `api/api-endpoints.txt`)
+  - `Discovery/DNS/`, `Fuzzing/`, `Passwords/`, `Usernames/`, `Payloads/`
+- Tambahan:
+  - `/usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt`
   - `/usr/share/mywordlists/resolvers/` (`resolvers*.txt` untuk puredns/massdns)
-- **Belum ada** list web-content (raft/common), `jwt-secrets/`, `jwks/`,
-  `permutation/`, `tlds.txt`. Bila butuh content discovery, sebut gap-nya dan
-  minta izin memasang (ffuf + SecLists) sebelum fuzzing.
+- `jwt-secrets/`, `jwks/`, `permutation/`, `tlds.txt` tidak ada; bila perlu,
+  sebut gap-nya sebelum fuzzing.
 
 ### Tool pendukung
 - Terpasang: `subfinder`, `httpx`, `dnsx`, `nuclei`, `katana`, `gau`, `alterx`,
-  `tlsx`, `naabu`, `puredns`, `massdns`, `dalfox`, `notify`, `jq`, `curl`,
-  `python3`, `git`, `gh`, `node`/`npm`.
-- Belum terpasang: `ffuf`/`feroxbuster`, `semgrep`, `gitleaks`, `trufflehog`,
-  `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
+  `tlsx`, `naabu`, `puredns`, `massdns`, `dalfox`, `notify`, `ffuf`, `semgrep`,
+  `gitleaks`, `trufflehog`, `jq`, `curl`, `python3`, `git`, `gh`, `node`/`npm`.
+- Belum terpasang: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
 
 ### Notes sesi
 - Pilih satu lokasi yang konsisten per sesi, mis. `/tmp/opencode/bughunting/`

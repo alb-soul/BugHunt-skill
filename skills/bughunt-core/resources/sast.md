@@ -18,11 +18,9 @@
 source lengkap, build memungkinkan, dan Semgrep tidak cukup (mis. Java
 deserialization/SSTI dataflow kompleks).
 
-Status di VPS ini (2026-12): `semgrep`, `gitleaks`, `trufflehog` **belum
-terpasang**. Pasang dulu sebelum menjalankan SAST, mis.
-`python3 -m pip install semgrep`, `go install github.com/gitleaks/gitleaks/v8@latest`,
-`go install github.com/trufflesecurity/trufflehog/v3@latest`. Tanpa itu, lewati
-langkah SAST dan sebutkan gap-nya — jangan mengarang hasil scan.
+Status di VPS ini (2026-12): `semgrep` 1.189.0 (pipx, `~/.local/bin`),
+`gitleaks` 8.30.1 + `trufflehog` 3.100.1 (`~/go/bin` dan `~/.local/bin`) — sudah
+terpasang, tanpa API key.
 
 ## 2. Target scan (pilih yang tersedia)
 
