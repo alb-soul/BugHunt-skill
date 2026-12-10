@@ -6,8 +6,8 @@
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
-     Shell: sesuaikan dengan harness (bash/Git Bash/PowerShell); tool recon lewat WSL
-     dijalankan `wsl -d Arch -- <tool> [args]`. MCP opsional: lihat mcp.example.json. -->
+     Shell: Linux native (Ubuntu VPS). Tool recon ada di PATH dan dijalankan
+     langsung dari shell agent. MCP: `email-bridge` aktif; `burp` tidak terdaftar. -->
 # Kontrak Bug Hunting Otonom (GLOBAL — berlaku di semua project/sesi)
 
 > **Aktivasi (batas keberlakuan).** Kontrak ini aktif saat (a) sesi berada di
@@ -167,7 +167,8 @@ Prompt tunggal baku — cukup salin, ganti `<...>`:
 
 ```
 Hunting auto target bug bounty: <target.com>. Base recon ada di <path|belum ada>.
-Burp MCP & email-bridge aktif — pakai bila perlu. WSL Arch tersedia.
+email-bridge aktif — pakai bila perlu. Burp MCP tidak terpasang (VPS headless).
+Tool recon native di PATH (Linux, tanpa WSL).
 Severity: medium/high/critical; skip low kecuali berimpact nyata atau bisa dichain.
 ```
 
@@ -208,26 +209,37 @@ Update knowledge (HowToHunt/nuclei-templates/teknik terbaru) → ketik
 
 ## Tool bridge
 
-Tool recon (subfinder, httpx, dnsx, nuclei, katana, gau, ffuf, dalfox, naabu)
-HANYA ada di WSL Arch. Shell agent (bash) sudah berjalan di dalam WSL Arch →
-jalankan langsung: `subfinder -d target.com -silent`.
-Dari shell Windows: `wsl -d Arch -- <tool> [args]`. Jangan install versi Windows.
+Tool recon terpasang **native** di VPS (Linux) dan ada di PATH → jalankan
+langsung dari shell agent: `subfinder -d target.com -silent`.
+
+- Tersedia: `subfinder`, `httpx`, `dnsx`, `nuclei`, `katana`, `gau`, `alterx`,
+  `tlsx`, `naabu`, `puredns`, `massdns`, `dalfox`, `notify` (+ tool lokal di
+  `/usr/local/bin`: `endpoint-hunter2`, `secrethunter2`, `secretverify`,
+  `ipreal-hunter`, `reconin3`, `scantarget3`, `ratelimit-probe`, dll).
+- **Belum terpasang**: `ffuf`/`feroxbuster` (content discovery), `semgrep`,
+  `gitleaks`, `trufflehog`, `sqlmap`, `hydra`, `waybackurls`. Cek `command -v`
+  sebelum memakai; bila langkah butuh tool yang tidak ada, sebut gap-nya ke
+  user alih-alih mengarang output.
+- Tidak ada WSL/Windows di mesin ini: **jangan** pakai `wsl`, `wsl.exe`,
+  `curl.exe`, atau path `C:\`/`/mnt/c`.
 
 ## MCP
 
-- `burp` — intersepsi / replay request lewat **burp-bridge** (deteksi platform
-  Windows/Linux/macOS/WSL, reconnect otomatis). Cek sekali dengan `burp_status`;
-  bila Burp belum siap, tool Burp muncul sendiri begitu Burp dibuka — jangan blokir kerja.
+- `burp` — **tidak terdaftar di VPS headless ini** (burp-bridge hanya berguna
+  bila Burp jalan dan port MCP-nya terjangkau). Jangan panggil `burp_status`;
+  validasi request pakai `curl`/script. File bridge tetap ada di
+  `<agent-dir>/mcp/burp-bridge/` bila nanti mau diaktifkan.
 - `email-bridge` — akun test **last resort** (`email_new_address` → `email_wait` →
   `email_extract`), fallback otomatis antar-provider email; domain ditolak target →
   `email_report_blocked`. **Hanya setelah gate `UNAUTH_EXHAUSTED` (§0B-3) lulus**,
   jangan dipakai di fase setup/recon.
-- `jsmon` — advanced JS analyze (exposed secrets, API endpoint bocor token,
-  dependency confusion, attack-surface diff). Auto-pakai setelah recon lokal.
-  Auth sekali: `npx --yes opencode-ai mcp auth jsmon`.
-- `flaresolverr` — solver Cloudflare challenge (Docker `:8191`, bukan MCP;
-  **pakai sendiri tanpa diminta** saat probe mentok 403 `cf-mitigated` /
-  `Just a moment...`). Gonta-ganti UA tidak menembus managed challenge.
+- `jsmon` — opsional, **belum terdaftar**. Remote MCP `https://mcp.jsmon.sh/mcp`;
+  aktifkan manual + auth sekali (`npx --yes opencode-ai mcp auth jsmon`) bila
+  ingin enrich JS setelah recon lokal.
+- `flaresolverr` — solver Cloudflare challenge (Docker `:8191`, bukan MCP).
+  **Belum terpasang** di VPS ini; pakai hanya bila service-nya sudah jalan dan
+  probe mentok 403 `cf-mitigated` / `Just a moment...`. Gonta-ganti UA tidak
+  menembus managed challenge.
   Detail + batasan (clearance IP-bound, tanpa `x-aws-waf-token`, cooldown OTP):
   `skills/bughunt-core/resources/flaresolverr.md` (tertanam juga di semua skill).
 

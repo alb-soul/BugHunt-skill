@@ -11,8 +11,7 @@ Berlaku untuk SEMUA script/probe yang ditulis agent selama hunt. Terbukti dari
    response) → **tulis ke file `.py`** lalu jalankan `python3 file.py`.
    DILARANG inline loop kompleks di shell.
 2. Script temporer sekali-pakai: tulis ke
-   `%LOCALAPPDATA%\Temp\opencode\<nama>_<yyyymmdd>.py` (Windows) atau
-   `/tmp/` (WSL), jalankan, **hapus setelah sukses**.
+   `/tmp/opencode/<nama>_<yyyymmdd>.py`, jalankan, **hapus setelah sukses**.
 3. Selalu `python3` (bukan `python`). Selalu ada timeout eksplisit pada
    request (`timeout=30`).
 4. Output besar → potong (`head` via slice python `[ :50 ]`), jangan dump
@@ -27,18 +26,17 @@ Berlaku untuk SEMUA script/probe yang ditulis agent selama hunt. Terbukti dari
 | `find ... -exec` berantai | exit code tertelan, output hilang | python `os.walk` |
 | Redirect ke filename aneh (`> '200,'`, `> "$var,"`) | file sampah 0-byte berserakan | cek dulu path tujuan; quote target |
 | Backtick nesting / `$()` dalam string kompleks | quoting pecah | python f-string |
-| `wsl -d Arch` dari dalam bash agent | nested WSL, dobel layer | jalankan tool langsung (bash SUDAH di WSL) |
-| Path Windows (`C:\...`) di bash | dianggap escape/char aneh | `/mnt/c/...` dari bash; `C:\...` hanya dari PowerShell via `wsl.exe` |
+| `wsl -d Arch` / `wsl.exe` di mesin ini | WSL tidak ada → command not found | jalankan tool langsung (shell sudah Linux native) |
+| Path Windows (`C:\...`) atau `/mnt/c` | tidak ada di VPS ini | pakai path native (`$HOME/...`, `/tmp/opencode/...`) |
 
 **Retry-on-error:** kalau sebuah command memberi output kosong/tidak wajar
 (padahal file/objek diyakini ada), ULANGI lewat jalur alternatif (python /
-`bash -lc` / path UNC) sebelum menyimpulkan "tidak ada". Jangan percaya
+`bash -lc` / path absolut) sebelum menyimpulkan "tidak ada". Jangan percaya
 sekali gagal.
 
 ## §3 Path & quoting baku
 
-- Dari **bash agent (WSL)**: `$HOME/...` atau `/mnt/c/<...>`. Jalankan tool recon langsung (`subfinder`, `ffuf`…).
-- Dari **PowerShell/cmd Windows**: `wsl -d Arch -- bash -lc '<cmd>'`.
+- Shell agent = **Linux native**: `$HOME/...`, `/tmp/opencode/...`. Jalankan tool recon langsung (`subfinder`, `nuclei`, `katana`…).
 - **Selalu quote** variabel: `"$var"`, `"$file"`. Nama file yang mengandung
   spasi/koma/quote/newline → serahkan ke python `os.remove(path)`, jangan
   `rm` manual.

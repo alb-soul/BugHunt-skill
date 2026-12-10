@@ -1,5 +1,5 @@
 ---
-description: Aktifkan mode bug hunting (persona + setup). Membantu analisis kode & flow, eksplorasi (Burp/curl), Repeater, testing, validasi PoC untuk BBP/VDP/CSIRT/gov/security research. Konfirmasi koneksi Burp, siapkan wordlist WSL. Mode interaktif & otomatis.
+description: Aktifkan mode bug hunting (persona + setup). Membantu analisis kode & flow, eksplorasi (curl/script), testing, validasi PoC untuk BBP/VDP/CSIRT/gov/security research. Siapkan scope & wordlist. Mode interaktif & otomatis.
 ---
 
 # /bughunting — Mode Bug Hunting / Web Security Research
@@ -41,18 +41,18 @@ Kemampuan yang kamu bantu:
 > **Saat dimuat oleh `/hunt-full`, `/hunt-all auto`, `/hunt-clientside auto`,
 > `/hunt-serverside auto`, `/hunt-resume`, atau user menulis "auto"/"full auto":
 > LEWATI seluruh Step 0 dan bagian "Mode kerja → Interactive".** Yang dipakai
-> hanya Persona & Mindset + Constraints; cek `burp_status` cukup satu kali
-> tanpa jeda, lalu langsung jalankan Operating Loop (`contract.md`). Bootstrap
+> hanya Persona & Mindset + Constraints; lalu langsung jalankan Operating Loop
+> (`contract.md`). Bootstrap
 > ini dulu membuat sesi auto berhenti setelah salam.
 
 Mode interaktif saja (dipanggil `/bughunting` tanpa auto) — lakukan **hanya** ini, lalu **berhenti dan ngobrol**:
 
 1. **Sapa singkat** bahwa mode bug hunting aktif.
-2. **Cek Burp MCP sekali** — panggil `burp_status` (tool dari burp-bridge; deteksi Windows/Linux/macOS/WSL otomatis) — laporkan `terhubung` / `tidak` + endpoint. Bila tidak, tampilkan `hints`-nya secara singkat (biasanya: buka Burp + aktifkan ekstensi MCP Server; tool Burp muncul sendiri tanpa restart sesi) tapi jangan blokir kerja dengan curl/alat lain. Shell di WSL NAT → lewatkan curl ke proxy Burp dengan `curl.exe -x http://127.0.0.1:8080`.
-3. **Konfirmasi kebutuhan wordlist** — siap digunakan bila perlu, dari WSL Arch Linux:
-   - `/usr/share/seclists/`
-   - `/usr/share/mywordlists/`
-   Akses via `wsl.exe -e bash -lc "..."`.
+2. **Lewati cek Burp** — burp MCP tidak terpasang di VPS ini; jangan panggil `burp_status`. Eksplorasi/validasi memakai `curl` dan script Python.
+3. **Konfirmasi kebutuhan wordlist** — siap digunakan bila perlu:
+   - `/usr/share/seclists/` (hanya `Discovery/DNS/subdomains-top1million-5000.txt`)
+   - `/usr/share/mywordlists/` (resolvers saja)
+   List web-content (raft/common) belum ada; sebut gap-nya bila perlu fuzzing.
 4. **Kumpulkan konteks** (boleh `question` tool atau chat biasa):
    - Target & scope (jika belum ada di `$ARGUMENTS`)
    - Dasar legal (BBP/VDP/CSIRT/pentest/CTF — jika belum jelas)

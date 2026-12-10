@@ -583,7 +583,8 @@ source map, APK/IPA, CI/CD, IaC, leaked archive** — wajib dijalankan sebelum
 fuzzing. Detail + command: `resources/sast.md`. Skill pendamping untuk
 dataflow dalam & pemetaan source→sink→endpoint: **`source-audit`**.
 
-Stack default (sudah terpasang di WSL): **Semgrep OSS + gitleaks + trufflehog**.
+Stack default: **Semgrep OSS + gitleaks + trufflehog** — **belum terpasang di
+VPS ini**; pasang dulu (pip/binary release) sebelum klaim SAST.
 Joern/CodeQL opsional untuk dataflow dalam (Java/JS/PHP) atau public repo build.
 
 Alur:
@@ -613,37 +614,38 @@ Alur:
 
 ## §1 — Tools & Environment
 
-### Burp Suite (MCP)
-- MCP `burp` = **burp-bridge** (`<agent-dir>/mcp/burp-bridge/`) → ekstensi "MCP Server" Burp
-  (default `127.0.0.1:9876`; Streamable HTTP `/mcp`, fallback SSE `/`). Detail: `mcp/README.md`.
-- Bridge mendeteksi platform sendiri: Windows / Linux / macOS langsung; **WSL NAT + Burp di Windows**
-  → relay otomatis lewat `node.exe` Windows; WSL mirrored → langsung.
-- Saat mode aktif: **cek koneksi sekali** → panggil `burp_status`. Laporkan `terhubung` / `tidak`.
-- Tidak terhubung → sampaikan `hints` dari `burp_status` (biasanya: buka Burp + aktifkan ekstensi
-  MCP Server). **Tidak perlu restart sesi**: tool Burp muncul otomatis saat Burp siap. Jangan blokir
-  kerja — lanjut dengan curl/alat lain.
-- Proxy listener (default `127.0.0.1:8080`): dari shell **WSL NAT** tidak terjangkau → pakai
-  `curl.exe -x http://127.0.0.1:8080 -k <url>` (curl Windows via interop) atau networking mirrored.
-  `burp_status` menyebutkan jalur yang berlaku.
-- Gunakan Burp untuk: analisis history/request-response, Repeater (validasi PoC), scope filtering.
+### Burp Suite (MCP) — tidak tersedia di mesin ini
+- MCP `burp` **tidak terdaftar** di `~/.config/opencode/opencode.json` (VPS headless,
+  tanpa Burp). Jangan panggil `burp_status` dan jangan menunggu Burp.
+- Validasi/replay request dilakukan dengan `curl` + script Python (lihat §1D).
+  Bila suatu saat Burp tersedia, bridge ada di `<agent-dir>/mcp/burp-bridge/`
+  (detail: `mcp/README.md`) dan tinggal didaftarkan sebagai MCP `local`.
 
-### Shell & WSL (Arch Linux)
-- Shell tool agent (bash) **sudah berjalan di dalam WSL Arch** → jalankan tool langsung:
-  `subfinder -d target.com -silent`, `ffuf ...`, `nuclei ...`, dst.
-- Dari shell Windows (cmd/PowerShell): `wsl -d Arch -- <tool> [args]`.
-- Jangan `apt install` versi Windows / menduplikasi tool di Windows.
+### Shell (Linux native — VPS Ubuntu)
+- Shell tool agent berjalan langsung di VPS (Linux) → jalankan tool langsung:
+  `subfinder -d target.com -silent`, `nuclei ...`, `katana ...`, dst.
+- Tool di PATH: `~/.pdtm/go/bin`, `~/go/bin`, `/usr/local/bin`, `~/.local/bin`.
+- Tidak ada WSL/Windows di mesin ini: jangan pakai `wsl`, `wsl.exe`, `curl.exe`,
+  path `C:\`, atau `/mnt/c`.
 
-### Wordlist (WSL Arch Linux)
-- Lokasi utama:
-  - `/usr/share/seclists/` (standar: `Discovery/`, `Fuzzing/`, `Passwords/`, `Usernames/`, `Payloads/`)
-  - `/usr/share/mywordlists/` (custom: `jwt-secrets/`, `jwks/`, `permutation/`, `resolvers/`, `tlds.txt`)
+### Wordlist (VPS ini — terbatas)
+- Tersedia:
+  - `/usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt` (satu-satunya list seclists)
+  - `/usr/share/mywordlists/resolvers/` (`resolvers*.txt` untuk puredns/massdns)
+- **Belum ada** list web-content (raft/common), `jwt-secrets/`, `jwks/`,
+  `permutation/`, `tlds.txt`. Bila butuh content discovery, sebut gap-nya dan
+  minta izin memasang (ffuf + SecLists) sebelum fuzzing.
 
-### Tool pendukung (WSL, bila tersedia)
-`ffuf`, `httpx`, `nuclei`, `subfinder`, `gau`, `waybackurls`, `hydra`, `sqlmap`, `curl`.
+### Tool pendukung
+- Terpasang: `subfinder`, `httpx`, `dnsx`, `nuclei`, `katana`, `gau`, `alterx`,
+  `tlsx`, `naabu`, `puredns`, `massdns`, `dalfox`, `notify`, `jq`, `curl`,
+  `python3`, `git`, `gh`, `node`/`npm`.
+- Belum terpasang: `ffuf`/`feroxbuster`, `semgrep`, `gitleaks`, `trufflehog`,
+  `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
 
 ### Notes sesi
-- Pilih satu lokasi yang konsisten per sesi, mis. `$TMPDIR/opencode/bughunting/`
-  (WSL) atau `%LOCALAPPDATA%\Temp\opencode\bughunting\` (Windows).
+- Pilih satu lokasi yang konsisten per sesi, mis. `/tmp/opencode/bughunting/`
+  (sudah ada dan diizinkan untuk akses eksternal).
 - File: `<target>-notes.md` (temuan, endpoint, artefak). Jangan simpan cookie/
   kredensial mentah di notes; redact (lihat `evidence-hygiene`).
 
@@ -700,8 +702,8 @@ probe apa pun. Ringkas:
 - Logika >3 baris (loop/parse/retry/diff) → file `.py` + `python3` — dilarang
   inline loop/glob kompleks di shell agent (terbukti rusak: glob `*/` tidak
   expand, variabel loop kosong).
-- Path: `/mnt/c/...` dari bash agent; `wsl -d Arch --` dari Windows; jangan
-  campur dalam satu script. Quote semua variabel.
+- Path: native Linux (`$HOME/...`, `/tmp/opencode/...`); tidak ada `/mnt/c`
+  atau `wsl`. Quote semua variabel.
 - Command aneh/output kosong → retry lewat jalur alternatif (python) sebelum
   menyimpulkan "tidak ada".
 

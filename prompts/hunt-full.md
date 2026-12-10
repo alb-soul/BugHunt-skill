@@ -45,7 +45,7 @@ $ARGUMENTS
   - **Anti-bot / challenge** di luar Cloudflare (DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3) → muat `hunt-antibot`; jangan tandai "blocked" sebelum dua lapis (L1 curl_cffi, L2 browser) dicoba dan dicatat.
 
 ## Alur
-1. **Setup & ingesti** (hunt-core §0–§0E, `principal-engineer` §2): scope, legal, parse `$ARGUMENTS` (target, path base recon, konteks burp/wsl/email-bridge), bangun `surface.txt` + file state + `PHASE0-INVENTORY.md` dari template.
+1. **Setup & ingesti** (hunt-core §0–§0E, `principal-engineer` §2): scope, legal, parse `$ARGUMENTS` (target, path base recon, konteks email-bridge; burp n/a), bangun `surface.txt` + file state + `PHASE0-INVENTORY.md` dari template.
 2. **Recon ringan delta** (§0E-2): endpoint/subdomain/JS/port baru — bukan mengulang base.
 3. **Eksekusi fase** clientside + serverside berurutan, routing skill di §0G, pivot otomatis §0C.
 4. **Validasi** tiap finding (PoC request+response, Burp Repeater), ID `F1..Fn`, severity §0H.

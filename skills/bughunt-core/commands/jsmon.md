@@ -76,7 +76,7 @@ Scan target.com dengan jsmon dan tampilkan secrets + endpoints bocor
 
 **Hunting flow ideal (hunt-core §2 + jsmon):**
 
-1. **Base recon ingest (§0E)** → `surface.txt` dari recon lokal (`subfinder/dnsx/httpx/katana/gau/nuclei` via WSL)
+1. **Base recon ingest (§0E)** → `surface.txt` dari recon lokal (`subfinder/dnsx/httpx/katana/gau/nuclei`, native Linux)
 2. **Jsmon enrich** → `Scan target.com and show me exposed secrets + leaking auth tokens + dependency confusion` → catat ke `findings/jsmon/<target>/`
 3. **Gabung** → cross-check: secret dari jsmon vs `secrets-hunt --js-bundle recon/<target>` (lokal trufflehog). Jsmon sering nemu token yang trufflehog miss karena JS obfuscated/minified.
 4. **Validate** → verifikasi manual via `streaak/keyhacks` curl, jangan pivot berlebihan.
