@@ -1,0 +1,15 @@
+{
+  "name": "bughunt-captcha-bridge",
+  "version": "1.0.0",
+  "description": "MCP server: multi-provider CAPTCHA token solver (2Captcha, Anti-Captcha, CapSolver, CapMonster, YesCaptcha, NopeCHA) + FlareSolverr for Cloudflare challenges.",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": { "captcha-bridge": "server.mjs" },
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "start": "node server.mjs",
+    "doctor": "node server.mjs --doctor",
+    "test": "node --test test/providers.test.mjs"
+  },
+  "license": "MIT"
+}

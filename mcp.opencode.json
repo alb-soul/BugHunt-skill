@@ -1,17 +1,23 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "email-bridge": {
-      "type": "local",
-      "command": ["node", "{{HOME}}/.config/opencode/mcp/email-bridge/server.mjs"]
-    },
-    "burp": {
-      "type": "local",
-      "command": ["node", "{{HOME}}/.config/opencode/mcp/burp-bridge/server.mjs"]
-    },
-    "jsmon": {
-      "type": "remote",
-      "url": "https://mcp.jsmon.sh/mcp"
+    "servers": {
+      "email-bridge": {
+        "type": "local",
+        "command": ["node", "{{HOME}}/.config/opencode/mcp/email-bridge/server.mjs"]
+      },
+      "burp": {
+        "type": "local",
+        "command": ["node", "{{HOME}}/.config/opencode/mcp/burp-bridge/server.mjs"]
+      },
+      "captcha-bridge": {
+        "type": "local",
+        "command": ["node", "{{HOME}}/.config/opencode/mcp/captcha-bridge/server.mjs"]
+      },
+      "jsmon": {
+        "type": "remote",
+        "url": "https://mcp.jsmon.sh/mcp"
+      }
     }
   }
 }

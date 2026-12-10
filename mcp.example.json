@@ -12,7 +12,14 @@
       "args": [
         "{{HOME}}/.pi/agent/mcp/burp-bridge/server.mjs"
       ],
-      "description": "Bridge ke ekstensi MCP Server Burp: deteksi platform (Windows/Linux/macOS/WSL), reconnect otomatis, tool burp_status"
+      "description": "Bridge ke ekstensi MCP Server Burp: deteksi platform, reconnect otomatis, tool burp_status"
+    },
+    "captcha-bridge": {
+      "command": "node",
+      "args": [
+        "{{HOME}}/.pi/agent/mcp/captcha-bridge/server.mjs"
+      ],
+      "description": "Solver token reCAPTCHA/hCaptcha/Turnstile/image multi-provider + Cloudflare via FlareSolverr"
     },
     "jsmon": {
       "url": "https://mcp.jsmon.sh/mcp",

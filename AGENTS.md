@@ -213,6 +213,9 @@ langsung dari shell agent: `subfinder -d target.com -silent`.
   `gitleaks`, `trufflehog` (+ tool lokal di `/usr/local/bin`: `endpoint-hunter2`,
   `secrethunter2`, `secretverify`, `ipreal-hunter`, `reconin3`, `scantarget3`,
   `ratelimit-probe`, dll).
+- Fingerprint/browser: `curl-impersonate` (wrapper `curl_chrome*`, `curl_firefox*`,
+  `curl_safari*`), `curl-cffi` (CLI TLS profile), `patchright`, `camoufox`,
+  `nodriver`, `hc` (hcaptcha-challenger).
 - Wordlist: `/usr/share/seclists/` (`Discovery/Web-Content`, `Discovery/DNS`,
   `Fuzzing`, `Passwords`, `Usernames`, `Payloads`) + `/usr/share/mywordlists/resolvers/`.
 - **Belum terpasang**: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
@@ -231,6 +234,11 @@ langsung dari shell agent: `subfinder -d target.com -silent`.
   `email_extract`), fallback otomatis antar-provider email; domain ditolak target →
   `email_report_blocked`. **Hanya setelah gate `UNAUTH_EXHAUSTED` (§0B-3) lulus**,
   jangan dipakai di fase setup/recon.
+- `captcha-bridge` — solver token (`captcha_solve`): reCAPTCHA v2/v3, hCaptcha,
+  Turnstile, image. Provider berbayar via API key (CapSolver, 2Captcha,
+  Anti-Captcha, CapMonster, YesCaptcha, NopeCHA); Cloudflare pakai
+  `type:"cloudflare"` (FlareSolverr → cookies+UA). **Selalu cek `captcha_ready`**
+  dulu; tanpa key hanya Cloudflare yang siap. Pakai hanya sesuai scope program.
 - `jsmon` — opsional, **belum terdaftar**. Remote MCP `https://mcp.jsmon.sh/mcp`;
   aktifkan manual + auth sekali (`npx --yes opencode-ai mcp auth jsmon`) bila
   ingin enrich JS setelah recon lokal.

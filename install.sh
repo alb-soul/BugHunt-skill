@@ -93,7 +93,7 @@ case "$TARGET_MODE" in
     elif [ -d "$AGENT/commands" ]; then COMMANDS_DIR="$AGENT/commands"; fi
     ;;
 esac
-MCP_SERVERS="email-bridge burp-bridge"
+MCP_SERVERS="email-bridge burp-bridge captcha-bridge"
 [ -d "$SRC/mcp" ] || INSTALL_MCP=0
 
 hint() { printf '  %s\n' "$1"; }
@@ -248,9 +248,10 @@ native_path() {
 json_esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
 
 write_mcp_snippet() {
-  local eb bb out
+  local eb bb cb out
   eb="$(json_esc "$(native_path "$MCP_DIR/email-bridge/server.mjs")")"
   bb="$(json_esc "$(native_path "$MCP_DIR/burp-bridge/server.mjs")")"
+  cb="$(json_esc "$(native_path "$MCP_DIR/captcha-bridge/server.mjs")")"
   case "$MCP_FORMAT" in
     opencode)
       out="$MCP_DIR/mcp.generated.json"
@@ -258,8 +259,11 @@ write_mcp_snippet() {
 {
   "\$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "email-bridge": { "type": "local", "command": ["node", "$eb"] },
-    "burp": { "type": "local", "command": ["node", "$bb"] }
+    "servers": {
+      "email-bridge": { "type": "local", "command": ["node", "$eb"] },
+      "burp": { "type": "local", "command": ["node", "$bb"] },
+      "captcha-bridge": { "type": "local", "command": ["node", "$cb"] }
+    }
   }
 }
 EOF
@@ -277,6 +281,10 @@ mcp_servers:
     command: "node"
     args: ["$bb"]
     timeout: 300
+  captcha-bridge:
+    command: "node"
+    args: ["$cb"]
+    timeout: 300
 EOF
       ;;
     *)
@@ -285,7 +293,8 @@ EOF
 {
   "mcpServers": {
     "email-bridge": { "command": "node", "args": ["$eb"] },
-    "burp": { "command": "node", "args": ["$bb"] }
+    "burp": { "command": "node", "args": ["$bb"] },
+    "captcha-bridge": { "command": "node", "args": ["$cb"] }
   }
 }
 EOF
@@ -296,6 +305,7 @@ EOF
     echo "  daftar ke Claude Code (scope user):"
     echo "    claude mcp add --scope user email-bridge -- node \"$(native_path "$MCP_DIR/email-bridge/server.mjs")\""
     echo "    claude mcp add --scope user burp -- node \"$(native_path "$MCP_DIR/burp-bridge/server.mjs")\""
+    echo "    claude mcp add --scope user captcha-bridge -- node \"$(native_path "$MCP_DIR/captcha-bridge/server.mjs")\""
   fi
 }
 

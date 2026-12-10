@@ -642,6 +642,8 @@ Alur:
 - Terpasang: `subfinder`, `httpx`, `dnsx`, `nuclei`, `katana`, `gau`, `alterx`,
   `tlsx`, `naabu`, `puredns`, `massdns`, `dalfox`, `notify`, `ffuf`, `semgrep`,
   `gitleaks`, `trufflehog`, `jq`, `curl`, `python3`, `git`, `gh`, `node`/`npm`.
+- Fingerprint/browser: `curl-impersonate` (`curl_chrome*`/`curl_firefox*`/`curl_safari*`),
+  `curl-cffi` (CLI), `patchright`, `camoufox`, `nodriver`, `hc` (hCaptcha).
 - Belum terpasang: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
 
 ### Notes sesi

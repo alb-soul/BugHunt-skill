@@ -2,7 +2,7 @@
 
 **Status: v1.6.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 2 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
+45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + FlareSolverr). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
@@ -11,7 +11,8 @@ BugHunt-skill/
 ├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
-│   └── burp-bridge/      MCP ke Burp: Windows/Linux/macOS/WSL, /mcp + SSE, reconnect, burp_status
+│   ├── burp-bridge/      MCP ke Burp: Windows/Linux/macOS/WSL, /mcp + SSE, reconnect, burp_status
+│   └── captcha-bridge/   MCP solver token (reCAPTCHA/hCaptcha/Turnstile/image) + FlareSolverr
 ├── mcp.example.json      contoh MCP pi (mcpServers)
 ├── mcp.opencode.json     contoh MCP OpenCode (mcp + type local/remote)
 ├── mcp.claude.json       contoh MCP Claude Code (mcpServers)
@@ -117,7 +118,7 @@ Catatan:
 
 ## MCP (opsional)
 
-`install.sh` memasang dua server MCP bawaan ke `<agent-dir>/mcp/` dan menulis snippet
+`install.sh` memasang tiga server MCP bawaan ke `<agent-dir>/mcp/` dan menulis snippet
 config siap-tempel dengan path ter-resolve (`mcp.generated.json` / `.yaml`; untuk Claude Code
 juga dicetak perintah `claude mcp add`). Butuh Node.js ≥ 18.17. Lewati dengan `--no-mcp`.
 
@@ -130,6 +131,10 @@ juga dicetak perintah `claude mcp add`). Butuh Node.js ≥ 18.17. Lewati dengan 
   Temp-Mail.org via API key; addy.io/SimpleLogin/Firefox Relay + IMAP) dan daftar provider
   manual ber-captcha. Hanya dipakai pada fase akun uji (last resort) setelah gate
   `UNAUTH_EXHAUSTED` + `PROGRAM-RULES.md`.
+- **`captcha-bridge`** → `mcp/captcha-bridge`: solver token reCAPTCHA v2/v3, hCaptcha,
+  Turnstile, dan image lewat provider berbayar (CapSolver, 2Captcha, Anti-Captcha,
+  CapMonster, YesCaptcha, NopeCHA), plus Cloudflare managed challenge lewat FlareSolverr
+  (`type:"cloudflare"`). Tanpa API key tetap jalan untuk Cloudflare + status provider.
 
 Detail, env, dan matriks platform: [`mcp/README.md`](mcp/README.md). Contoh manual per harness:
 `mcp.example.json` (pi), `mcp.opencode.json`, `mcp.claude.json`, `mcp.hermes.yaml`.

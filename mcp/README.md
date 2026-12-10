@@ -7,10 +7,29 @@ ke `<agent-dir>/mcp/` (nonaktifkan dengan `--no-mcp`):
 |---|---|---|---|
 | `email-bridge/` | `email-bridge` | Alamat email test + baca verifikasi/OTP, **fallback multi-provider** | `npm ci --omit=dev` |
 | `burp-bridge/` | `burp` | Jembatan ke ekstensi **MCP Server** Burp Suite, deteksi platform + reconnect otomatis | tidak ada |
+| `captcha-bridge/` | `captcha-bridge` | Solver token reCAPTCHA/hCaptcha/Turnstile/image (multi-provider) + Cloudflare via FlareSolverr | tidak ada (Node `fetch`) |
 
 Installer menulis snippet config siap-tempel (`mcp.generated.json` / `.yaml`)
 dengan path ter-resolve. Untuk Claude Code ia juga mencetak perintah
 `claude mcp add --scope user ...`.
+
+---
+
+## captcha-bridge
+
+Solver token CAPTCHA multi-provider dan jembatan FlareSolverr:
+
+- Tipe: `recaptcha_v2`, `recaptcha_v3`, `hcaptcha`, `turnstile`, `image`,
+  `cloudflare`.
+- Provider: CapSolver, 2Captcha, Anti-Captcha, CapMonster Cloud, YesCaptcha,
+  NopeCHA (butuh API key) + FlareSolverr lokal.
+- Tanpa API key bridge tetap jalan; `captcha_ready` melaporkan yang siap.
+- Config: `~/.config/bughunt/captcha-bridge/config.json` (contoh:
+  [`captcha-bridge/config.example.json`](captcha-bridge/config.example.json)),
+  API key bisa lewat env (`CAPSOLVER_API_KEY`, `TWOCAPTCHA_API_KEY`, dst).
+- Tool: `captcha_ready` · `captcha_providers` · `captcha_solve` ·
+  `captcha_task` · `captcha_balance`.
+- Detail, batasan, dan contoh: [`captcha-bridge/README.md`](captcha-bridge/README.md).
 
 ---
 

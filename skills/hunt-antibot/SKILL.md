@@ -37,23 +37,28 @@ Cara cepat: `curl -sI` lalu cocokkan cookie/header di atas; kalau kosong tapi bo
 
 **L1 — TLS/HTTP2 fingerprint (paling sering cukup).**
 ```bash
-python -m venv ~/.venvs/hunt && source ~/.venvs/hunt/bin/activate
-pip install curl_cffi
-python - <<'PY'
-from curl_cffi import requests
-r = requests.get("https://TARGET/path", impersonate="chrome", timeout=20)
-print(r.status_code, len(r.text), r.text[:200])
-PY
-```
-Uji beberapa profil: `chrome`, `chrome124`, `safari17_0`, `firefox133`. Banyak Imperva/Cloudflare-basic/Fastly lolos di sini karena header + JA3 + h2 settings konsisten.
+# curl-impersonate (wrapper sudah di PATH)
+curl_chrome152 -s -o /dev/null -w "%{http_code} %{size_download}\n" https://TARGET/path
+curl_firefox147 -i https://TARGET/path | head -20
 
-**L2 — Browser asli tanpa flag otomasi.**
-```bash
-pip install nodriver            # penerus undetected-chromedriver
-# atau
-pip install patchright && patchright install chromium
+# curl_cffi (CLI, output JSON)
+curl-cffi https://TARGET/path --impersonate chrome136 --json
 ```
-Pakai untuk vendor yang menjalankan sensor JS (`_abck`, `x-kpsdk-*`, `datadome`). Setelah halaman termuat, ambil cookie hasil eksekusi lalu **replay via curl_cffi** dengan cookie itu — jauh lebih cepat daripada menjalankan browser tiap request.
+Profil curl_cffi: `chrome`, `chrome124`, `chrome136`, `safari17_0`, `firefox133`.
+Banyak Imperva/Cloudflare-basic/Fastly lolos di sini karena header + JA3 + h2
+settings konsisten. Bandingkan dengan `curl` biasa sebagai kontrol negatif.
+
+**L2 — Browser asli tanpa flag otomasi.** Sudah terpasang: `patchright`
+(Chromium + headless shell), `camoufox` (Firefox anti-detect), `nodriver`.
+```bash
+patchright install chromium     # sudah dilakukan; ulangi bila cache hilang
+camoufox fetch                  # unduh build Firefox anti-detect
+```
+VPS ini headless (tanpa X). Untuk mode headed perlu Xvfb. Pakai untuk vendor yang
+menjalankan sensor JS (`_abck`, `x-kpsdk-*`, `datadome`). Setelah halaman
+termuat, ambil cookie hasil eksekusi lalu **replay via `curl-cffi`/
+`curl_chrome*`** dengan cookie + UA yang sama — jauh lebih cepat daripada
+menjalankan browser tiap request.
 
 **L3 — Challenge solver siap pakai.**
 - Cloudflare managed challenge → FlareSolverr (`flaresolverr.md`, Docker `:8191`).
@@ -61,7 +66,14 @@ Pakai untuk vendor yang menjalankan sensor JS (`_abck`, `x-kpsdk-*`, `datadome`)
 
 **L4 — Reverse token vendor (paling mahal).** Kalau token dihitung client-side (`x-kpsdk-ct`, sensor Akamai, `datadome` payload), pakai skill `client-reverse`: hook fungsi yang menghasilkan header, cari input yang bisa diubah (timestamp/nonce/body) vs konstanta (secret), lalu reproduksi. Ini pekerjaan berjam-jam; hanya kalau L1–L3 gagal dan endpoint bernilai tinggi.
 
-**L5 — CAPTCHA solver (paling akhir).** Layanan pihak ketiga berbayar atau model lokal. Periksa dulu apakah CAPTCHA-nya benar-benar memblokir endpoint yang jadi target, atau hanya di halaman signup yang bisa dilewati.
+**L5 — CAPTCHA solver (paling akhir).** Periksa dulu apakah CAPTCHA-nya
+benar-benar memblokir endpoint yang jadi target, atau hanya di halaman signup
+yang bisa dilewati.
+- MCP `captcha-bridge` — `captcha_solve({type:"recaptcha_v2|recaptcha_v3|hcaptcha|turnstile|image", url, sitekey})`;
+  provider berbayar via API key (CapSolver/2Captcha/Anti-Captcha/CapMonster/YesCaptcha/NopeCHA).
+  Cek `captcha_ready` dulu. Cloudflare: `captcha_solve({type:"cloudflare", url})`.
+- hCaptcha lokal (gratis): `hc` / `hcaptcha_challenger.AgentV` (model diunduh saat run pertama).
+- Token/cookie hasil solver harus direplay dari IP + UA yang sama; token biasanya single-use.
 
 ## §2b WAF normalization & parser differential (bukan bot-management)
 

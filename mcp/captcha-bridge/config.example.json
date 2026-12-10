@@ -1,0 +1,13 @@
+{
+  "providers": {
+    "capsolver": { "apiKey": "" },
+    "twocaptcha": { "apiKey": "" },
+    "anticaptcha": { "apiKey": "" },
+    "capmonster": { "apiKey": "" },
+    "yescaptcha": { "apiKey": "" },
+    "nopecha": { "apiKey": "" }
+  },
+  "flaresolverr": { "url": "http://127.0.0.1:8191" },
+  "order": ["capsolver", "twocaptcha", "anticaptcha", "capmonster", "yescaptcha", "nopecha"],
+  "defaultProvider": "capsolver"
+}
