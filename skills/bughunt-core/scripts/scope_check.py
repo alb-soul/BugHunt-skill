@@ -88,9 +88,17 @@ def norm_host(value: str) -> str:
 
 
 def norm_pattern(p: str) -> str:
+    """Lowercase hanya skema + host. Path pola tetap apa adanya (case-sensitive).
+
+    Bug lama: seluruh URL pola di-lowercase, jadi pola
+    `https://openpay010.opentech.com/SBPSChallengeManager*` tidak pernah cocok
+    dengan URL aslinya dan aset in-scope dianggap out-of-scope.
+    """
     p = p.strip()
     if "://" in p:
-        return p.lower()
+        scheme, rest = p.split("://", 1)
+        netloc, sep, tail = rest.partition("/")
+        return f"{scheme.lower()}://{netloc.lower()}{sep}{tail}"
     return p.lower().rstrip("/")
 
 
@@ -140,6 +148,27 @@ def match_host(value: str, pattern: str) -> bool:
     if pu.query:
         ppath += "?" + pu.query
     return path_matches(vpath, ppath)
+
+
+def load_scope(target_dir: str) -> dict | None:
+    """Baca `<target-dir>/scope.json`; None bila tidak ada/invalid."""
+    path = os.path.join(target_dir, "scope.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def evaluate(data: dict, value: str) -> tuple[str, str]:
+    """Kembalikan (verdict, pola) — verdict: in-scope / out-of-scope / not-listed."""
+    for p in data.get("out_of_scope") or []:
+        if match_host(value, p):
+            return "out-of-scope", p
+    for p in data.get("in_scope") or []:
+        if match_host(value, p):
+            return "in-scope", p
+    return "not-listed", ""
 
 
 def main() -> int:

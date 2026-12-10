@@ -15,7 +15,9 @@ Pemakaian:
 Prasyarat:
   - target-dir sudah di-scaffold (`hunt_init.py`) dan berisi scope.json.
   - CLI harness tersedia di PATH (hermes/opencode/claude) atau --cmd.
-  - Budget: default 10 iterasi / 60 menit; runner berhenti sendiri.
+  - Batas pengaman runner (bukan budget hunt): default 30 iterasi / 360 menit.
+    Antrean diambil dari `probe_audit.py --all --next` (OPEN, HOST-SWEEP,
+    HOST-UNTOUCHED, DEPTH, COVERAGE, QUEUE-STARVED) — sama dengan agent.
 
 Catatan: runner TIDAK menggantikan penilaian manusia. Ia hanya memastikan
 ledger tidak ditinggalkan dengan baris OPEN tanpa alasan, dan bahwa route
@@ -56,7 +58,7 @@ def render_argv(template: str | list[str], prompt: str) -> list[str]:
 
 
 def audit(target: str, min_mut: int) -> dict:
-    cmd = [sys.executable, AUDIT, target, "--json", "--coverage", "--depth", "--min-mut", str(min_mut)]
+    cmd = [sys.executable, AUDIT, target, "--json", "--all", "--next", "10", "--min-mut", str(min_mut)]
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     except subprocess.TimeoutExpired:
@@ -72,8 +74,24 @@ def audit(target: str, min_mut: int) -> dict:
     return {"verdict": "audit-error", "open_count": 0, "blocked_count": 0, "depth_count": 0, "stderr": res.stderr[-500:]}
 
 
+KIND_MAP = {
+    "PROBE-OPEN": "probe",
+    "DEPTH": "depth",
+    "HOST-SWEEP": "sweep",
+    "HOST-UNSWEPT": "sweep",
+    "HOST-UNTOUCHED": "host",
+    "COVERAGE": "coverage",
+    "QUEUE": "queue",
+}
+
+
 def next_work(a: dict) -> dict | None:
-    """Pilih baris OPEN dulu; kalau habis, pilih sweep depth."""
+    """Ambil item teratas dari antrean audit (`--next`); fallback OPEN → depth."""
+    queue = a.get("queue") or []
+    if queue:
+        item = dict(queue[0])
+        item["kind"] = KIND_MAP.get(item.get("kind", ""), "probe")
+        return item
     items = a.get("open_items") or []
     if items:
         item = dict(items[0])
@@ -91,6 +109,9 @@ def progress_key(a: dict) -> str:
     """Identitas pekerjaan, bukan sekadar jumlah. OPEN=5 tetap bisa berubah isi."""
     rows = [(x.get("file"), x.get("text")) for x in (a.get("open_items") or [])]
     rows += [(x.get("file"), x.get("reason"), x.get("text")) for x in (a.get("depth_items") or [])]
+    rows += [(x.get("kind"), x.get("text")) for x in (a.get("host_items") or [])]
+    rows += [("coverage", x.get("text")) for x in (a.get("coverage_items") or [])]
+    rows.append(("starved", a.get("starved")))
     return json.dumps(sorted(rows, key=str), ensure_ascii=False)
 
 
@@ -110,6 +131,35 @@ def build_prompt(target: str, item: dict) -> str:
         "Aturan: cek scope.json dulu, patuhi PROGRAM-RULES.md, write hanya di "
         "akun test sendiri + marker poc-, jangan DoS jaringan.\n\n"
     )
+    if item.get("kind") == "sweep":
+        return common + (
+            "KERJAKAN HOST SWEEP:\n"
+            f"- {text}\n\n"
+            f"Jalankan `python3 {SCRIPTS}/host_sweep.py . --from <setiap file host/subdomain di direktori> --merge`, "
+            "lalu `probe_audit.py . --all --next 15` dan salin antrean ke NEXT.md."
+        )
+    if item.get("kind") == "host":
+        return common + (
+            "HUNT HOST YANG BELUM DISENTUH (prioritas dari hosts.tsv):\n"
+            f"- {text}\n\n"
+            "Baca baris host di hosts.tsv. Kolom tech terisi → jalankan set minimal "
+            f"`{os.path.join(SCRIPTS, '..', 'resources', 'tech-playbooks.md')}` untuk produk itu dulu; "
+            "lalu baseline, JS/endpoint harvest, 401/403 gate (MUT), dan ≥1 vuln class. "
+            "Tulis baris PROBES.md yang menyebut host ini dengan status HIT/DEAD/N-A + bukti."
+        )
+    if item.get("kind") == "queue":
+        return common + (
+            "ANTREAN LAPAR: NEXT.md hanya berisi item yang butuh user.\n"
+            f"- {text}\n\n"
+            "Pindahkan item bersyarat ke 'Butuh user', isi 'Probe berikutnya' dari "
+            "`probe_audit.py . --all --next 15`, lalu kerjakan item pertama."
+        )
+    if item.get("kind") == "coverage":
+        return common + (
+            "COVERAGE-GAP di surface.txt (belum ada status tertutup):\n"
+            f"- {text}\n\n"
+            "Uji item ini (baseline + kelas yang sesuai tipenya) dan tulis status + bukti di PROBES.md."
+        )
     if item.get("kind") == "depth":
         return common + (
             "KERJAKAN SWEEP KEDALAMAN (bukan probe baru):\n"
@@ -135,8 +185,8 @@ def main() -> int:
     p.add_argument("target")
     p.add_argument("--harness", choices=sorted(HARNESS), default="hermes")
     p.add_argument("--cmd", help="template command; gunakan {prompt} sebagai satu argumen")
-    p.add_argument("--max-iter", type=int, default=10)
-    p.add_argument("--max-minutes", type=int, default=60)
+    p.add_argument("--max-iter", type=int, default=30)
+    p.add_argument("--max-minutes", type=int, default=360)
     p.add_argument("--iter-timeout", type=int, default=1800)
     p.add_argument("--min-mut", type=int, default=40)
     p.add_argument("--stop-on-hit", action="store_true")

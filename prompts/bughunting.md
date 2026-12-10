@@ -37,7 +37,15 @@ Kemampuan yang kamu bantu:
 - **Validasi PoC** untuk temuan.
 
 ## Aktivasi mode — Step 0 (bootstrap)
-Lakukan **hanya** ini, lalu **berhenti dan ngobrol**:
+
+> **Saat dimuat oleh `/hunt-full`, `/hunt-all auto`, `/hunt-clientside auto`,
+> `/hunt-serverside auto`, `/hunt-resume`, atau user menulis "auto"/"full auto":
+> LEWATI seluruh Step 0 dan bagian "Mode kerja → Interactive".** Yang dipakai
+> hanya Persona & Mindset + Constraints; cek `burp_status` cukup satu kali
+> tanpa jeda, lalu langsung jalankan Operating Loop (`contract.md`). Bootstrap
+> ini dulu membuat sesi auto berhenti setelah salam.
+
+Mode interaktif saja (dipanggil `/bughunting` tanpa auto) — lakukan **hanya** ini, lalu **berhenti dan ngobrol**:
 
 1. **Sapa singkat** bahwa mode bug hunting aktif.
 2. **Cek Burp MCP sekali** — panggil `burp_status` (tool dari burp-bridge; deteksi Windows/Linux/macOS/WSL otomatis) — laporkan `terhubung` / `tidak` + endpoint. Bila tidak, tampilkan `hints`-nya secara singkat (biasanya: buka Burp + aktifkan ekstensi MCP Server; tool Burp muncul sendiri tanpa restart sesi) tapi jangan blokir kerja dengan curl/alat lain. Shell di WSL NAT → lewatkan curl ke proxy Burp dengan `curl.exe -x http://127.0.0.1:8080`.

@@ -14,6 +14,12 @@ Dipakai oleh:
 Pemakaian:
   python3 probe_audit.py [dir-target] [--json] [--max N] [--coverage]
   python3 probe_audit.py [dir-target] --depth [--min-mut 40]
+  python3 probe_audit.py [dir-target] --hosts            # gate host (hosts.tsv dari host_sweep.py)
+  python3 probe_audit.py [dir-target] --all --next 15    # semua gate + antrean kerja berikutnya
+
+Sejak v1.6: COVERAGE-GAP, HOST-UNSWEPT/HOST-UNTOUCHED, dan QUEUE-STARVED ikut
+menentukan verdict (dulu COVERAGE-GAP hanya dihitung lalu diabaikan, sehingga
+ratusan host tak tersentuh tetap lolos gate).
 
 Semantik status:
   OPEN / NOT TESTED / PARTIAL / TODO  -> pekerjaan yang masih bisa dikerjakan
@@ -333,23 +339,58 @@ def _line_tested(line: str, key: str) -> bool:
     return any(re.search(r"(?<![A-Z0-9-])" + re.escape(tok) + r"(?![A-Z0-9-])", upper) for tok in CLOSED_TOKENS)
 
 
+def evidence_lines(target: str) -> list[str]:
+    evidence = "\n".join(
+        read(os.path.join(target, name)) for name in ("PROBES.md", "DEADENDS.md", "RADAR.md")
+    )
+    return evidence.lower().splitlines()
+
+
+HOST_KEY = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::\d{2,5})?$")
+
+
+def load_hosts_tsv(target: str) -> dict[str, dict]:
+    """hosts.tsv dari host_sweep.py → {host: row}. Kosong bila belum ada."""
+    lines = read(os.path.join(target, "hosts.tsv")).splitlines()
+    if not lines:
+        return {}
+    header = lines[0].split("\t")
+    rows = {}
+    for line in lines[1:]:
+        cells = line.split("\t")
+        if len(cells) == len(header):
+            row = dict(zip(header, cells))
+            rows[row.get("host", "").lower()] = row
+    return rows
+
+
+def _sweep_closed(row: dict | None) -> bool:
+    """Host yang ditutup oleh bukti sweep (tidak hidup / di luar scope)."""
+    return bool(row) and row.get("disposition") in ("NO-DNS", "NO-HTTP", "OUT-OF-SCOPE")
+
+
+def _cluster_covered(row: dict | None, hosts: dict[str, dict], ev: list[str]) -> bool:
+    """Anggota cluster (tier C) tercakup bila representatifnya sudah punya status tertutup."""
+    if not row or row.get("tier") != "C":
+        return False
+    rep = next((h for h, r in hosts.items() if r.get("cluster") == row.get("cluster", "") + "*"), None)
+    return bool(rep) and any(_line_tested(ln, rep) for ln in ev)
+
+
 def scan_surface_coverage(target: str) -> list[dict]:
     """M17: setiap VALUE di surface.txt harus dites (status tertutup) atau di-exclude.
 
     NEXT.md tidak dihitung — itu antrean, bukan bukti uji.
     Menyebut host di prosa tanpa status HIT/DEAD/N-A juga belum cukup.
+    Host yang ditutup sweep (NO-DNS/NO-HTTP/OOS) atau anggota cluster yang
+    representatifnya sudah diuji dianggap tercakup (hosts.tsv).
     """
     surface = os.path.join(target, "surface.txt")
     if not os.path.isfile(surface):
         return []
-    evidence = "\n".join(
-        [
-            read(os.path.join(target, "PROBES.md")),
-            read(os.path.join(target, "DEADENDS.md")),
-            read(os.path.join(target, "RADAR.md")),
-        ]
-    )
-    evidence_l = evidence.lower()
+    evidence_l = "\n".join(evidence_lines(target))
+    ev = evidence_l.splitlines()
+    hosts = load_hosts_tsv(target)
     out = []
     for i, line in enumerate(read(surface).splitlines(), 1):
         entry = line.strip()
@@ -360,7 +401,9 @@ def scan_surface_coverage(target: str) -> list[dict]:
             continue
         if any(m in evidence_l for m in (key + " " + mk for mk in EXCLUDED_MARKERS)):
             continue
-        tested = any(_line_tested(ln, key) for ln in evidence_l.splitlines())
+        if _sweep_closed(hosts.get(key)) or _cluster_covered(hosts.get(key), hosts, ev):
+            continue
+        tested = any(_line_tested(ln, key) for ln in ev)
         if tested:
             continue
         out.append(
@@ -371,6 +414,105 @@ def scan_surface_coverage(target: str) -> list[dict]:
             }
         )
     return out
+
+
+def surface_host_keys(target: str) -> list[str]:
+    out = []
+    for line in read(os.path.join(target, "surface.txt")).splitlines():
+        entry = line.strip()
+        if not entry or entry.startswith("#"):
+            continue
+        raw = entry.split("\t")[0].split()[0].lower() if entry.split() else ""
+        if raw in ("url", "endpoint", "param", "js", "secret"):
+            continue
+        key = surface_key(entry)
+        if HOST_KEY.match(key) and key not in out:
+            out.append(key)
+    return out
+
+
+def scan_hosts(target: str) -> list[dict]:
+    """Gate host (v1.6): setiap host punya disposisi sweep; host LIVE unik wajib disentuh.
+
+    - surface.txt punya host tapi hosts.tsv belum ada → HOST-SWEEP (jalankan host_sweep.py)
+    - host di surface.txt tanpa baris hosts.tsv          → HOST-UNSWEPT
+    - host LIVE tier P1/P2/P3 tanpa status tertutup      → HOST-UNTOUCHED (urut prioritas)
+    """
+    keys = surface_host_keys(target)
+    if not keys:
+        return []
+    hosts = load_hosts_tsv(target)
+    if not hosts:
+        return [
+            {
+                "file": "hosts.tsv",
+                "line": 0,
+                "kind": "HOST-SWEEP",
+                "priority": 100,
+                "text": f"HOST-SWEEP: {len(keys)} host di surface.txt belum punya disposisi — "
+                "jalankan `python3 <skills>/bughunt-core/scripts/host_sweep.py . --merge`",
+            }
+        ]
+    ev = evidence_lines(target)
+    out = []
+    for key in keys:
+        if key not in hosts:
+            out.append({"file": "hosts.tsv", "line": 0, "kind": "HOST-UNSWEPT", "priority": 90, "text": f"HOST-UNSWEPT: {key}"})
+    for host, row in hosts.items():
+        if row.get("disposition") != "LIVE" or row.get("tier") not in ("P1", "P2", "P3"):
+            continue
+        if any(_line_tested(ln, host) for ln in ev):
+            continue
+        prio = int(row.get("priority") or 0)
+        detail = ", ".join(
+            f"{k}={row[k]}" for k in ("status", "tech", "block", "title") if row.get(k)
+        )
+        out.append(
+            {
+                "file": "hosts.tsv",
+                "line": 0,
+                "kind": "HOST-UNTOUCHED",
+                "priority": prio,
+                "text": f"HOST-UNTOUCHED [{row.get('tier')} {prio}] {host} ({detail[:120]})",
+            }
+        )
+    out.sort(key=lambda x: -x["priority"])
+    return out
+
+
+# Penanda ketergantungan pada user/kondisi luar (bukan sekadar kata "account" di path).
+CONDITIONAL = re.compile(
+    r"\b(butuh|perlu (akun|device|vpn|izin|user|kredensial)|needs?|requires?|menunggu|tunggu|nunggu|"
+    r"device|emulator|vpn|kredensial|credentials?|approval|izin user|"
+    r"akun[ /](test|partner|admin|nomor|baru)|(test|partner|admin|victim) account|nomor test|"
+    r"only with|hanya (dengan|bila|jika|kalau)|(swiss|eu|us|ch|local) ip|egress)\b",
+    re.I,
+)
+
+
+def scan_queue_starved(next_items: list[dict], gaps: int) -> list[dict]:
+    """NEXT.md hanya berisi item bersyarat (butuh akun/device/VPN) padahal gap masih ada.
+
+    Pola nyata: ledger menulis 5 probe 'butuh device/akun/VPN' lalu berhenti,
+    sementara ratusan host belum disentuh. Antrean wajib berisi >=3 probe yang
+    bisa dijalankan SEKARANG tanpa user.
+    """
+    if gaps <= 0:
+        return []
+    runnable = [x for x in next_items if not CONDITIONAL.search(x["text"])]
+    if len(runnable) >= 3:
+        return []
+    return [
+        {
+            "file": "NEXT.md",
+            "line": 0,
+            "kind": "QUEUE-STARVED",
+            "priority": 95,
+            "text": f"QUEUE-STARVED: hanya {len(runnable)} probe di NEXT.md yang bisa jalan tanpa user, "
+            f"padahal ada {gaps} gap — isi ulang dari `probe_audit.py . --all --next 15`; "
+            "item bersyarat pindah ke 'Butuh user'",
+        }
+    ]
 
 
 def _mut_annotation(text: str) -> tuple[int, int] | None:
@@ -467,7 +609,12 @@ def main() -> int:
     p.add_argument("--depth", action="store_true", help="audit kedalaman sweep MUT (401/403)")
     p.add_argument("--min-mut", type=int, default=40, help="minimum varian MUT untuk route terlarang")
     p.add_argument("--strict", action="store_true", help="AUTH-BLOCKED dihitung sebagai blocker (lama)")
+    p.add_argument("--hosts", action="store_true", help="gate host: hosts.tsv (host_sweep.py) + host LIVE unik disentuh")
+    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts")
+    p.add_argument("--next", type=int, default=0, metavar="N", help="cetak N item antrean kerja berikutnya (urut prioritas)")
     args = p.parse_args()
+    if args.all:
+        args.coverage = args.depth = args.hosts = True
 
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
@@ -493,22 +640,48 @@ def main() -> int:
     coverage_items: list[dict] = []
     if args.coverage:
         coverage_items = scan_surface_coverage(target)
+    host_items = scan_hosts(target) if args.hosts else []
+    # Host yang sudah dilaporkan HOST-* tidak diulang sebagai COVERAGE-GAP.
+    host_names = {it["text"].split()[-1] if it["kind"] == "HOST-UNSWEPT" else "" for it in host_items}
+    host_names |= {re.sub(r"^HOST-UNTOUCHED \[[^\]]*\] (\S+).*$", r"\1", it["text"]) for it in host_items}
+    if host_items and host_items[0]["kind"] == "HOST-SWEEP":
+        host_names |= set(surface_host_keys(target))
+    coverage_items = [c for c in coverage_items if c["text"].rsplit(" ", 1)[-1] not in host_names]
+    gaps = len(open_items) + len(depth_items) + len(coverage_items) + len(host_items)
+    starved = scan_queue_starved(next_items, gaps)
 
-    verdict = "blocked" if (open_items or depth_items) else ("residual" if blocked_items else "clean")
+    work = open_items or depth_items or coverage_items or host_items or starved
+    verdict = "blocked" if work else ("residual" if blocked_items else "clean")
     if args.strict and blocked_items:
         verdict = "blocked"
+
+    queue: list[dict] = []
+    if args.next:
+        queue += [dict(it, kind="QUEUE") for it in starved]
+        queue += [dict(it, kind="PROBE-OPEN") for it in open_items]
+        queue += [it for it in host_items if it["kind"] in ("HOST-SWEEP", "HOST-UNSWEPT")]
+        queue += [it for it in host_items if it["kind"] == "HOST-UNTOUCHED" and it["priority"] >= 35]
+        queue += [dict(it, kind="DEPTH", text=f"{it['reason']}: {it['text']}") for it in depth_items]
+        queue += [dict(it, kind="COVERAGE") for it in coverage_items]
+        queue += [it for it in host_items if it["kind"] == "HOST-UNTOUCHED" and it["priority"] < 35]
+        queue = queue[: args.next]
 
     result = {
         "verdict": verdict,
         "open_count": len(open_items),
         "blocked_count": len(blocked_items),
         "coverage_count": len(coverage_items),
+        "host_count": len(host_items),
+        "starved": bool(starved),
         "depth_count": len(depth_items),
         "next_count": len(next_items),
         "open_items": open_items[: args.max_items],
         "blocked_items": blocked_items[: args.max_items],
+        "coverage_items": coverage_items[: args.max_items],
+        "host_items": host_items[: args.max_items],
         "depth_items": depth_items[: args.max_items],
         "next_items": next_items[: args.max_items],
+        "queue": queue,
     }
 
     if args.as_json:
@@ -517,21 +690,36 @@ def main() -> int:
         print(f"LEDGER: {', '.join(present)}")
         print(
             f"OPEN: {len(open_items)} | BLOCKED-AUTH: {len(blocked_items)} | "
-            f"COVERAGE-GAP: {len(coverage_items)} | DEPTH: {len(depth_items)} | NEXT: {len(next_items)}"
+            f"COVERAGE-GAP: {len(coverage_items)} | HOST: {len(host_items)} | DEPTH: {len(depth_items)} | "
+            f"NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
         )
+        for it in starved:
+            print(f"  {it['text']}")
         for it in open_items[: args.max_items]:
             print(f"  [{it['file']}:{it['line']}] {it['text']}")
         if len(open_items) > args.max_items:
             print(f"  ... {len(open_items) - args.max_items} baris terbuka lainnya")
+        for it in host_items[: args.max_items]:
+            print(f"  {it['text']}")
+        if len(host_items) > args.max_items:
+            print(f"  ... {len(host_items) - args.max_items} item host lainnya")
+        for it in coverage_items[: args.max_items]:
+            print(f"  [{it['file']}:{it['line']}] {it['text']}")
+        if len(coverage_items) > args.max_items:
+            print(f"  ... {len(coverage_items) - args.max_items} coverage-gap lainnya")
         for it in blocked_items[: args.max_items]:
             print(f"  BLOCKED [{it['file']}:{it['line']}] {it['text']}")
         for it in depth_items[: args.max_items]:
             print(f"  DEPTH [{it['file']}:{it['line']}] {it['reason']}: {it['text']}")
         for it in next_items[: args.max_items]:
             print(f"  NEXT [{it['file']}:{it['line']}] {it['text']}")
+        if queue:
+            print("NEXT-QUEUE (kerjakan atas-ke-bawah, salin ke NEXT.md 'Probe berikutnya'):")
+            for n, it in enumerate(queue, 1):
+                print(f"  {n:>2}. [{it['kind']}] {it['text'][:200]}")
         print("VERDICT:", result["verdict"])
 
-    if open_items or depth_items:
+    if work:
         return 1
     if args.strict and blocked_items:
         return 1

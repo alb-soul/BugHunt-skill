@@ -7,6 +7,20 @@ memilih teknik bypass.
 
 Status: terisi (batch manual pertama dari engagement internal 2026-11-05; overlay flow-abuse 2026-11-14).
 
+## 2026-12-10 — v1.6 retrospektif lintas-sesi (kenapa agent buntu/berhenti)
+
+Diambil dari ledger nyata (Swissbankers, Bentley, Route, CyberGhost, Jagoanhosting, BMKG, Hookdeck):
+- **Host coverage 1–20%** → `host_sweep.py` + gate `--hosts` (HOST-UNTOUCHED). Contoh host tak tersentuh: `admin-v2-api`, `dev-cms`, `internal-privacyhub`, `sentry`, `api-stage`, `claims-stage`.
+- **Budget 90m/40 probe** membuat sesi menulis `BUDGET HABIS` → dihapus, diganti checkpoint ±25 probe.
+- **Bootstrap `bughunting` "berhenti dan ngobrol"** ikut terbaca saat `/hunt-full` → di-override untuk mode auto.
+- **COVERAGE-GAP tidak memengaruhi verdict** (bug `probe_audit.py`) → sekarang memblokir.
+- **Antrean lapar**: NEXT.md isinya hanya "butuh device/akun/VPN" → `QUEUE-STARVED`.
+- **Label blokir prematur** (`/snap/` diblok → host dicap IP allowlist; API terbuka anonim) → kontrak §19, hunt-core §0E-4.
+- **Host ADFS diuji path generik** → `tech-playbooks.md` (fingerprint → playbook).
+- **Overclaim tanpa kontrol negatif** (captcha) → `triage-validation` Q6b.
+- **Low yang diremehkan** (custom domain member → pembajakan URL webhook) → Q6c escalation pass.
+- **Bug skrip**: `scope_check.py` me-lowercase path pola (aset `/SBPS...` dianggap OOS); `diff_probe.py` UA hardcode melanggar aturan UA program → `hunt_net.py`.
+
 ## 2026-12-09 — Write-up batch (URL parser XSS→ATO, Django/Flask RCE)
 
 Sumber lengkap + peta fase: `field-tips-2026-12.md`. Skill baru: `hunt-python-web`.

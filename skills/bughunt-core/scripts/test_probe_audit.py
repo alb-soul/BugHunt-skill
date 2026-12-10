@@ -171,6 +171,85 @@ class ProbeAuditTests(unittest.TestCase):
         gaps = probe_audit.scan_surface_coverage(d)
         self.assertEqual(len(gaps), 1)
 
+    # ---- v1.6: host gate, coverage verdict, queue starvation ----
+
+    HOSTS_TSV = (
+        "host\tscope\tdisposition\tstatus\ttech\tblock\ttitle\tcluster\tcluster_size\tpriority\ttier\n"
+        "admin.example.com\tin-scope\tLIVE\t403\tjenkins\t\tJenkins\ta1b2c3*\t1\t80\tP1\n"
+        "www.example.com\tin-scope\tLIVE\t200\t\t\tHome\td4e5f6*\t2\t30\tP3\n"
+        "www2.example.com\tin-scope\tLIVE\t200\t\t\tHome\td4e5f6\t2\t28\tC\n"
+        "old.example.com\tin-scope\tNO-DNS\t\t\t\t\t\t\t\t-\n"
+    )
+    SURFACE = (
+        "host\tadmin.example.com\tbase\t2026\tnew\nhost\twww.example.com\tbase\t2026\tnew\n"
+        "host\twww2.example.com\tbase\t2026\tnew\nhost\told.example.com\tbase\t2026\tnew\n"
+    )
+
+    def _hosts(self, probes: str, tsv: str | None = None, next_md: str = ""):
+        d = self._surface(probes, self.SURFACE, next_md)
+        if tsv is not None:
+            with open(os.path.join(d, "hosts.tsv"), "w", encoding="utf-8") as fh:
+                fh.write(tsv)
+        return d
+
+    def _cli(self, d: str, *flags: str):
+        import subprocess
+
+        return subprocess.run(
+            [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "probe_audit.py"), d, *flags],
+            capture_output=True, text=True,
+        )
+
+    def test_hosts_without_sweep_demands_sweep(self):
+        d = self._hosts(PROBES_DONE)
+        items = probe_audit.scan_hosts(d)
+        self.assertEqual(items[0]["kind"], "HOST-SWEEP")
+
+    def test_hosts_untouched_listed_by_priority(self):
+        d = self._hosts(PROBES_DONE, self.HOSTS_TSV)
+        items = probe_audit.scan_hosts(d)
+        self.assertEqual([i["kind"] for i in items], ["HOST-UNTOUCHED", "HOST-UNTOUCHED"])
+        self.assertIn("admin.example.com", items[0]["text"])
+
+    def test_cluster_member_and_dead_dns_covered(self):
+        probes = (
+            "- [M12] admin.example.com / | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-10\n"
+            "- [RADAR] www.example.com landing | DEAD (statis) | 2026-12-10\n"
+        )
+        d = self._hosts(probes, self.HOSTS_TSV)
+        self.assertEqual(probe_audit.scan_hosts(d), [])
+        self.assertEqual(probe_audit.scan_surface_coverage(d), [])
+
+    def test_coverage_gap_now_fails_gate(self):
+        d = self._hosts(PROBES_DONE, self.HOSTS_TSV)
+        r = self._cli(d, "--coverage")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("COVERAGE-GAP", r.stdout)
+
+    def test_queue_starved_detected(self):
+        next_md = "## Probe berikutnya\n1. butuh device untuk F1\n2. butuh akun test\n3. perlu VPN Swiss\n"
+        d = self._hosts(PROBES_DONE, self.HOSTS_TSV, next_md)
+        r = self._cli(d, "--all", "--next", "5")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("QUEUE-STARVED", r.stdout)
+        self.assertIn("NEXT-QUEUE", r.stdout)
+        self.assertIn("admin.example.com", r.stdout.split("NEXT-QUEUE", 1)[1])
+
+    def test_real_conditional_queue_is_starved(self):
+        # Pola nyata dari ledger yang berhenti dengan "BUDGET HABIS".
+        items = [
+            {"text": "1. **Device/emulator**: jalankan F1 Intent"},
+            {"text": "2. **Akun/nomor test**: lanjut app auth: TAN bypass"},
+            {"text": "3. **Partner account**: Payload /api/users/*"},
+            {"text": "4. **Swiss IP/OTML token**: secure context"},
+            {"text": "5. SEPPmail CVE only with test GINA account"},
+        ]
+        self.assertEqual(len(probe_audit.scan_queue_starved(items, gaps=3)), 1)
+
+    def test_runnable_queue_not_starved(self):
+        items = [{"text": "IDOR /api/account/{id}"}, {"text": "MUT sweep /admin"}, {"text": "XSS ?q="}]
+        self.assertEqual(probe_audit.scan_queue_starved(items, gaps=5), [])
+
 
 if __name__ == "__main__":
     unittest.main()

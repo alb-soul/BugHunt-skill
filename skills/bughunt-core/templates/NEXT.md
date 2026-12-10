@@ -20,9 +20,15 @@
 - MUT sweep: <n>/40 varian untuk <endpoint> (seed <hex>) — <belum | selesai>
 - Open-set pass (§0D-2): NOVELTY <x>/20 seed=<hex> — <belum | selesai>
 - Expansion round terakhir: #<n> → +<A> host baru, +<B> endpoint baru
+- Host sweep (`hosts.tsv`): <tanggal> — LIVE <n> · unik P1/P2/P3 <a>/<b>/<c> · disentuh <x>/<y> · NO-DNS/NO-HTTP <m>
+- Scope dibaca ulang dari policy: <tanggal> — aset baru: <tidak ada | daftar>
 - Konvergensi: <belum | tercapai (surface 2 round nol + depth 0 + NOVELTY 20/20)>
 
 ## Probe berikutnya (prioritas, dijalankan atas-ke-bawah)
+> Isi dari `probe_audit.py . --all --next 15` (NEXT-QUEUE). Minimal 3 item harus
+> bisa jalan SEKARANG tanpa user. Item "butuh akun/device/VPN/izin" → bagian
+> "Butuh user" di bawah, BUKAN di sini (audit: `QUEUE-STARVED`). Checkpoint tiap
+> ±25 probe: isi ulang antrean, lalu lanjut — tidak ada budget.
 <!-- Contoh — hapus komentar dan ganti dengan probe nyata:
 1. `api.example.com` `/api/v1/users/{id}` — kelas: IDOR — ide: ganti id +1
 2. `api.example.com` `/api/ws/kunden` — kelas: auth-bypass — ide: MUT 40/40

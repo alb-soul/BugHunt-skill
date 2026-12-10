@@ -114,9 +114,12 @@ Aturan eksekusi FASE U:
 5. Append tiap aksi ke `HUNT_LOG.md` (timestamp | cmd | hasil 1 baris).
 6. Jangan ganti target/pindah permukaan selama masih ada item actionable di `NEXT.md`.
 7. **Continuous hunt (WAJIB).** Jangan berhenti karena "sudah banyak probe", "sudah dapat beberapa lead", atau "menunggu konfirmasi". Selama masih ada host/endpoint/JS/lead OPEN dan tidak ada blocker valid §0B → **lanjut probe berikutnya dalam turn yang sama**. Auto-hunt berhenti hanya di gate §0D atau blocker keras (kredensial tak bisa dibuat, aksi destruktif, fuzzing besar, scope ambigu).
-8. **Budget sesi (biar tidak infinite).** Default 90 menit ATAU 40 probe, mana yang lebih dulu; tulis di `NEXT.md`. Budget habis ≠ exhausted: tulis `BUDGET HABIS` + sisa OPEN/depth, lalu laporan interim. Runner memakai `--max-minutes 60 --max-iter 10`; naikkan eksplisit bila perlu.
+8. **Checkpoint, bukan budget (v1.6).** Tidak ada batas probe/waktu. Tiap ±25 probe: update `NEXT.md` + `HUNT_LOG.md`, jalankan `probe_audit.py . --all --next 15`, isi ulang antrean, **lanjut**. Batas lama "90 menit / 40 probe" dihapus: di lapangan ia membuat sesi menulis `BUDGET HABIS` dengan 225/236 host belum disentuh dan antrean berisi item "butuh device/akun/VPN" saja. Berhenti hanya: gate lolos (`--all` exit 0), blocker keras, user meminta, atau konteks harness hampir penuh (tulis handoff ≥10 probe runnable).
+9. **Antrean tidak boleh lapar.** `NEXT.md` "Probe berikutnya" wajib ≥3 probe yang bisa jalan tanpa user. Item bersyarat → "Butuh user". Audit menandai `QUEUE-STARVED` bila dilanggar sementara gap masih ada.
 
 **Surface Completion Gate — boleh klaim "surface exhausted" HANYA jika SEMUA:**
+- [ ] `probe_audit.py . --all` exit 0 (0 HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED, 0 COVERAGE-GAP, 0 QUEUE-STARVED, 0 DEPTH, 0 OPEN)
+- [ ] `hosts.tsv` mutakhir (sweep ulang setelah ≥10 host baru) dan setiap host LIVE unik punya status tertutup + playbook teknologinya dijalankan (§0E-3)
 - [ ] semua host di `surface.txt` sudah dites >=1 vuln class
 - [ ] 0 endpoint dengan param ID/objek yang belum dites
 - [ ] 0 JS bundle yang belum di-analyze
@@ -270,6 +273,45 @@ Selama masih ada item baru → **LANJUT**, jangan buru-buru pindah ke penulisan 
 - ❌ Menganggap recon "selesai" karena gate §0D lolos, padahal round terakhir masih menghasilkan surface baru.
 
 Provenance wajib dicatat supaya tidak reproses barang yang sama; tapi **tidak ada** item baru yang di-skip diam-diam.
+
+### §0E-3 — Host Sweep, Cluster & Prioritas (WAJIB — v1.6)
+
+Masalah yang ditutup: ledger nyata menunjukkan hanya **1–20% host yang
+ditemukan pernah disentuh** (Bentley 11/1565, Swissbankers 11/235, Route 11/88),
+padahal host seperti `admin-v2-api`, `dev-cms`, `internal-privacyhub`,
+`sentry`, `api-stage`, `claims-stage` ada di daftar. Agent memilih 5–10 host
+"menarik" lalu tidak pernah kembali.
+
+1. **Merge semua sumber host** ke `surface.txt`:
+   `python3 <skills>/bughunt-core/scripts/host_sweep.py . --from <subs.txt> --from <hosts-all.txt> --merge`
+   (scope.json diterapkan; out-of-scope tidak ditulis ke surface).
+2. **Sweep** (tanpa `--dry-run`) → `hosts.tsv`: disposisi `LIVE/NO-DNS/NO-HTTP/OUT-OF-SCOPE`,
+   status, title, server, `tech` (→ playbook), `block` (vendor WAF/challenge/geo/
+   basic/NTLM), baseline acak, `cluster`, skor `priority`, `tier` P1/P2/P3/C.
+3. **Cluster:** host dengan fingerprint respons identik dikelompokkan; yang
+   bertanda `*` = representatif dan WAJIB dihunt; anggota (`tier C`) tercakup
+   representatif — kecuali probe nanti menunjukkan respons berbeda (pecah cluster).
+4. **Urutan kerja:** P1 → P2 → P3 berdasarkan skor (nama admin/dev/stage/api/
+   sso/ci, teknologi dikenal, 401/403, basic/NTLM). Skor = urutan, bukan
+   alasan melewatkan P3.
+5. **Playbook dulu:** host dengan `tech` → set minimal di
+   `resources/tech-playbooks.md` sebelum wordlist generik.
+6. **Gate:** `probe_audit.py . --hosts` (bagian dari `--all`) gagal bila ada
+   host tanpa disposisi atau host LIVE unik tanpa status tertutup di
+   `PROBES.md`/`DEADENDS.md`/`RADAR.md`.
+7. **Re-sweep** setiap ≥10 host baru dari harvest §0E-2, dan saat resume sesi.
+
+### §0E-4 — Klasifikasi blokir (anti label prematur)
+
+- Blokir dinilai **per path**. Host-level `blocked/AUTH-BLOCKED/IP allowlist`
+  butuh ≥3 path berbeda (root, API, acak) + 1 method lain + 1 variasi
+  header/UA app dengan blokir identik, dan vendor disebut.
+- Bedakan: `aws-waf` ("Request blocked") · `cloudfront-geo` (pesan negara eksplisit) ·
+  `cloudflare-challenge` · `akamai` · `airlock` · `imperva` · `f5-asm` · app 403 ·
+  basic/NTLM (= auth, bukan blokir).
+- Rule WAF berbasis path (Airlock, F5, AWS WAF) → uji varian case/`;`/encoding
+  (`mutate_path.py`, `hunt-parser-bypass`) — server IIS/ASP.NET case-insensitive.
+- Geo-block hanya diklaim dengan pesan geo eksplisit atau bukti dari egress lain.
 
 ### §0F — Non-Classic Bug Radar (WAJIB per surface)
 

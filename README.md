@@ -1,13 +1,13 @@
 # BugHunt-skill
 
-**Status: v1.5.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.6.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 2 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               1.5.0
+├── VERSION               1.6.0
 ├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
@@ -23,7 +23,7 @@ BugHunt-skill/
 │   ├── sync_contract.py  sinkron AGENTS.md ↔ bughunt-core/contract.md
 │   └── validate_pack.py  CI statis (frontmatter, link, kontrak, path)
 ├── skills/
-│   ├── bughunt-core/     skill kontrak + resources/ + templates/ + scripts/ (audit, mutate, diff) + commands/
+│   ├── bughunt-core/     skill kontrak + resources/ + templates/ + scripts/ (audit, host sweep, mutate, diff, identitas traffic) + commands/
 │   └── <45 skill>/SKILL.md   (+ references/, scripts/ bila ada)
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
@@ -33,6 +33,7 @@ BugHunt-skill/
 
 ## Kenapa isinya disusun begini
 
+- **Operating Loop + host coverage (v1.6.0).** Retrospektif ledger nyata: hanya 1–20% host yang ditemukan pernah disentuh, sesi berhenti karena budget "90 menit / 40 probe", dan bootstrap interaktif ikut terbaca di mode auto. Sekarang: loop 7 langkah di atas kontrak (tanpa budget, checkpoint ±25 probe), `host_sweep.py` (semua host → `hosts.tsv`: disposisi, fingerprint, blokir, cluster, prioritas), `probe_audit.py --all --next` (gate HOST-*/COVERAGE/QUEUE-STARVED + antrean deterministik), `tech-playbooks.md` (fingerprint → set probe per produk), kontrol negatif + escalation pass di triage, dan UA/header program via `hunt_net.py`.
 - **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`AUTH-BLOCKED`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak.
 - **Anti-miss.** Matriks M1–M17 (bypass 401/403 7 kategori, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
 - **Depth + open-set (v1.4.0).** Route 401/403 wajib `MUT n/N` (≥40 varian `mutate_path.py` + oracle `diff_probe.py`); klaim exhausted butuh `NOVELTY: 20/20 seed=…`. Alasannya: varian path pada route yang sama tidak menambah host/endpoint, jadi metrik surface saja bisa "converged" palsu.

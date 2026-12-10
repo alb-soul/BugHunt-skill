@@ -26,7 +26,13 @@
 - `WAF_BYPASS_ALLOWED`: `<ya|tidak>`
 - `CREDENTIAL_ATTACK_ALLOWED`: `<ya|tidak>`
 - `MAX_REQ_PER_SEC`: `<n>`
+- `USER_AGENT`: `<UA wajib program, mis. berakhiran handle/gbf — kosongkan bila tidak diatur>`
+- `REQUIRED_HEADERS`: `<mis. X-Bug-Bounty: handle;; X-Other: v — kosongkan bila tidak diatur>`
 - `NOTES`: `<...>`
+
+> `USER_AGENT` / `REQUIRED_HEADERS` / `MAX_REQ_PER_SEC` dibaca otomatis oleh
+> `host_sweep.py`, `diff_probe.py` (modul `hunt_net.py`). Jangan pakai skrip yang
+> meng-hardcode UA sendiri; curl manual juga wajib memakai nilai yang sama.
 
 ## Aturan
 

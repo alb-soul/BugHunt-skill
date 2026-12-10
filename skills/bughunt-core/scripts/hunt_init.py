@@ -36,12 +36,15 @@ POINTER = """<!-- BugHunt-skill: hunt context -->
 Kontrak hunt ada di skill `bughunt-core` (file: `skills/bughunt-core/contract.md`,
 `resources/hunt-core.md`). Muat `bughunt-core` sebelum probe pertama.
 
-- **Mode**: AUTO (berhenti hanya di Surface Completion Gate, blocker valid, atau budget).
+- **Mode**: AUTO — Operating Loop di `contract.md`. Berhenti hanya bila `probe_audit.py . --all`
+  exit 0, blocker keras, user meminta, atau konteks hampir penuh (tulis handoff). Tidak ada budget.
 - **Bahasa**: Indonesia.
-- **Scope**: `scope.json` di direktori ini — wajib dicek sebelum host/endpoint baru.
-- **Policy**: `PROGRAM-RULES.md` — DoS/multi-account/automation/WAF mengikuti isi file.
-- **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `RADAR.md`, `DEADENDS.md`.
-- **Gate**: `python3 <skills>/bughunt-core/scripts/probe_audit.py . --coverage --depth --min-mut 40`.
+- **Scope**: `scope.json` di direktori ini — dibaca ulang dari halaman policy tiap sesi; wajib dicek sebelum host/endpoint baru.
+- **Policy**: `PROGRAM-RULES.md` — DoS/multi-account/automation/WAF + `USER_AGENT`/`REQUIRED_HEADERS`/`MAX_REQ_PER_SEC`.
+- **Host**: `python3 <skills>/bughunt-core/scripts/host_sweep.py . --from <file host> --merge` → `hosts.tsv`;
+  host ber-`tech` → `resources/tech-playbooks.md` dulu.
+- **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `RADAR.md`, `DEADENDS.md`, `hosts.tsv`.
+- **Gate + antrean**: `python3 <skills>/bughunt-core/scripts/probe_audit.py . --all --next 15 --min-mut 40`.
 - **Depth**: route 401/403 wajib `MUT n/N` (≥40 varian, `mutate_path.py` + `diff_probe.py`) sebelum DEAD.
 - **Open-set**: sebelum exhausted wajib `NOVELTY: 20/20 seed=<hex>` (20 hipotesis di luar skill, §0D-2).
 
@@ -132,9 +135,10 @@ def main() -> int:
     print(f"created: {', '.join(created) if created else '-'}")
     print(f"skipped: {', '.join(skipped) if skipped else '-'}")
     print("\nLangkah berikut:")
-    print("  1. Isi scope.json + PROGRAM-RULES.md (jangan menebak policy).")
-    print(f"  2. Audit: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --coverage --depth --min-mut 40")
-    print("  3. Mulai probe pertama dari NEXT.md.")
+    print("  1. Isi scope.json + PROGRAM-RULES.md dari halaman policy (jangan menebak policy).")
+    print(f"  2. Sweep host: python3 {os.path.join(HERE, 'host_sweep.py')} {target_dir} --from <file-host> --merge")
+    print(f"  3. Antrean: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --all --next 15 --min-mut 40")
+    print("  4. Mulai probe pertama dari NEXT-QUEUE (salin ke NEXT.md).")
     return 0
 
 

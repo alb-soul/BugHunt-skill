@@ -12,6 +12,11 @@ description: Hunting surface bug sisi client (sebagian besar tanpa perlu otorisa
 
 Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket) dan `../skills/bughunt-core/resources/hunt-core.md`.
 
+> **Bila mode `auto`:** dari `bughunting` hanya Persona & Constraints yang dipakai —
+> Step 0 bootstrap / "berhenti dan ngobrol" TIDAK berlaku. Jalankan Operating Loop
+> (`contract.md`): `host_sweep.py --merge` → `probe_audit.py . --all --next 15` →
+> playbook teknologi (`resources/tech-playbooks.md`) → probe. Tidak ada budget probe/waktu.
+
 $ARGUMENTS
 
 ## Mode eksekusi (hunt-core §0B)

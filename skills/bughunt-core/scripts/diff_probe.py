@@ -40,6 +40,10 @@ try:
     import mutate_path
 except Exception:  # noqa: BLE001
     mutate_path = None
+import hunt_net  # noqa: E402
+
+# Diisi di main() dari hunt_net.resolve_identity (CLI > env > PROGRAM-RULES.md).
+USER_AGENT = hunt_net.DEFAULT_UA
 
 PII_PATTERNS = {
     "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
@@ -66,7 +70,7 @@ def fetch(url: str, method: str, headers: dict, timeout: float, insecure: bool) 
 
     try:
         conn.putrequest(method, path, skip_accept_encoding=True)
-        conn.putheader("User-Agent", "bughunt-diff/1.0")
+        conn.putheader("User-Agent", USER_AGENT)
         conn.putheader("Accept", "*/*")
         for k, v in headers.items():
             conn.putheader(k, v)
@@ -140,9 +144,12 @@ def main() -> int:
     p.add_argument("--insecure", action="store_true", help="jangan verifikasi TLS (hati-hati)")
     p.add_argument("--include-same", action="store_true")
     p.add_argument("--json", action="store_true", dest="as_json")
+    p.add_argument("--ua", help="User-Agent (default: env BUGHUNT_UA / PROGRAM-RULES.md USER_AGENT)")
+    p.add_argument("--target-dir", default=".", help="direktori hunt berisi PROGRAM-RULES.md (default: CWD)")
     args = p.parse_args()
 
-    headers = {}
+    global USER_AGENT
+    USER_AGENT, headers = hunt_net.resolve_identity(args.target_dir, args.ua)
     for h in args.header:
         if ":" not in h:
             print(f"header tidak valid: {h}", file=sys.stderr)

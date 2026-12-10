@@ -23,6 +23,12 @@ Skill ini adalah **otak bersama** paket BugHunt. Muat ini dulu; skill spesialis
 | 6 | `resources/mdpsec-field-lessons.md` | 4-rung proof, So-What, bucket, dedupe |
 | 7 | `resources/field-tips-2026-11.md` | tips lapangan terbaru |
 | 8 | `resources/artex-method.md` | planner→worker, dual graph, evidence manifest (non-normative) |
+| saat host ber-`tech` | `resources/tech-playbooks.md` | set probe minimal per produk (ADFS, Citrix, Jenkins, CMS, ...) |
+
+Skrip inti (v1.6): `scripts/host_sweep.py` (semua host → `hosts.tsv`),
+`scripts/probe_audit.py --all --next 15` (gate + antrean kerja deterministik),
+`scripts/hunt_net.py` (UA/header/rps dari `PROGRAM-RULES.md`), `mutate_path.py`,
+`diff_probe.py`, `scope_check.py`, `hunt_init.py`.
 
 ## 2. Gate minimum (ringkas — detail di hunt-core)
 
@@ -38,7 +44,11 @@ Skill ini adalah **otak bersama** paket BugHunt. Muat ini dulu; skill spesialis
 6. **Write-guard**: write hanya di akun test sendiri + marker `poc-security-*`;
    data user lain read-only; cleanup setelah PoC.
 7. **Finding tanpa PoC = bukan finding**. `could potentially` dilarang.
-8. **Berhenti hanya** di Surface Completion Gate, blocker valid, atau budget.
+8. **Host sweep**: semua host → `scripts/host_sweep.py --merge` → `hosts.tsv`;
+   host LIVE unik wajib disentuh; host ber-`tech` → `resources/tech-playbooks.md`.
+9. **Berhenti hanya** bila `probe_audit.py . --all` exit 0, blocker keras, user
+   meminta, atau konteks hampir penuh (handoff). Tidak ada budget probe/waktu;
+   checkpoint tiap ±25 probe lalu lanjut (Operating Loop di `contract.md`).
 
 ## 3. File state (di direktori target)
 

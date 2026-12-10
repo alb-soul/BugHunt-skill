@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v1.5.0 — kontrak portabel.
+<!-- BugHunt-skill v1.6.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
@@ -20,6 +20,38 @@
 
 Detail lengkap & normative: `skills/bughunt-core/resources/hunt-core.md`
 (§0A–§0M, §1–§1D, §2–§4). Baca penuh sebelum aksi pertama setiap hunt.
+
+## Operating Loop (v1.6 — BACA INI DULU; aturan lain adalah detailnya)
+
+Mode auto = loop di bawah, diulang tiap turn. **Tidak ada langkah "berhenti
+dan ngobrol", tidak ada budget probe/waktu.** Instruksi bootstrap interaktif
+dari prompt lain (mis. Step 0 `bughunting`) TIDAK berlaku saat auto.
+
+0. **BOOT (sekali per target):** baca ulang halaman policy → bandingkan dengan
+   `scope.json` (aset baru, app mobile, CIDR, klausul "all called URLs") ·
+   isi `PROGRAM-RULES.md` termasuk `USER_AGENT`/`REQUIRED_HEADERS`/`MAX_REQ_PER_SEC` ·
+   `hunt_init.py` bila ledger belum ada.
+1. **SWEEP:** `host_sweep.py . --from <setiap file host/subdomain base recon> --merge`
+   → `hosts.tsv` (disposisi + fingerprint + cluster + prioritas tiap host). Wajib
+   sebelum hunt host pertama dan setiap kali ada ≥10 host baru.
+2. **PICK:** `probe_audit.py . --all --next 15` → salin ke `NEXT.md` → ambil
+   item teratas. Antrean wajib berisi ≥3 probe yang bisa jalan **tanpa user**;
+   item bersyarat (akun/device/VPN) masuk "Butuh user", bukan antrean.
+3. **FINGERPRINT → PLAYBOOK:** host punya `tech` di `hosts.tsv` → jalankan set
+   minimal dari `resources/tech-playbooks.md` untuk produk itu **sebelum** path
+   generik. Host ADFS yang hanya dicek `/robots.txt` = belum disentuh.
+4. **PROBE + HARVEST:** jalankan, tulis status per baris `PROBES.md`, panen
+   host/endpoint/param/secret baru (§0E-2) → kembali ke langkah 1 bila host baru.
+5. **THINK (wajib per lead/anomali, 3 pertanyaan tertulis di `HUNT_LOG.md`):**
+   (a) asumsi developer apa yang bisa salah di sini? (b) efek samping state ini
+   ke user/role/tenant lain, URL, email, webhook, cache, token? (c) kontrol
+   negatif apa yang membedakan bug dari perilaku normal?
+6. **CHECKPOINT tiap ±25 probe:** update `NEXT.md`/`HUNT_LOG.md`, audit ulang,
+   **lanjut**. Checkpoint ≠ berhenti.
+7. **STOP hanya bila:** `probe_audit.py . --all` exit 0 + gate §12 tertulis
+   dengan bukti · blocker keras (§3) · user meminta · konteks harness hampir
+   penuh → tulis handoff (`NEXT.md` ≥10 item runnable + sedang digali), lalu
+   akhiri turn dengan probe terakhir yang sudah dijalankan.
 
 ## Principal Engineer Overlay (WAJIB — global)
 
@@ -61,8 +93,11 @@ Non-negotiables yang berlaku di setiap hunt:
 ## Stack global
 
 **DeepAI Code (tambahan lokal):** `skills/bughunt-core/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/bughunt-core/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/bughunt-core/scripts/probe_audit.py` (pemeriksa deterministik),
-`skills/bughunt-core/scripts/mutate_path.py` (generator varian path) dan
-`skills/bughunt-core/scripts/diff_probe.py` (oracle diferensial control vs varian).
+`skills/bughunt-core/scripts/mutate_path.py` (generator varian path),
+`skills/bughunt-core/scripts/diff_probe.py` (oracle diferensial control vs varian),
+`skills/bughunt-core/scripts/host_sweep.py` (triage semua host → `hosts.tsv`:
+disposisi, fingerprint, blokir, cluster, prioritas P1–P3) dan
+`skills/bughunt-core/scripts/hunt_net.py` (UA/header/rps wajib dari `PROGRAM-RULES.md`).
 
 - 45 skill (detail + routing: `skills/bughunt-core/resources/bughunting-map.md`; atribusi:
   `skills/bughunt-core/THIRD-PARTY-NOTICE.md`):
@@ -104,7 +139,10 @@ Non-negotiables yang berlaku di setiap hunt:
   `scripting-conventions.md` (python-first, WAJIB sebelum nulis script) ·
   `hunt-news.md` (feed knowledge update) · `mdpsec-field-lessons.md` (4-rung
   proof, So-What, gate rate-limit/SSRF, M17) · `field-tips-2026-11.md` (tips
-  lapangan X 2026-11 + peta fase) · `field-tips-2026-12.md` (write-up 2026-12:
+  lapangan X 2026-11 + peta fase) · `tech-playbooks.md` (set probe minimal per
+  produk: ADFS, Citrix, Exchange, Atlassian, Jenkins, GitLab, Grafana, Sentry,
+  Keycloak, CMS headless, Airflow, Teleport, WHMCS, object storage, dst.) ·
+  `field-tips-2026-12.md` (write-up 2026-12:
   URL parser XSS→ATO, payload splitting, Django/Flask RCE, RSC DoS, n8n PP,
   h3 TE, XXE)
 - templates: `surface.txt` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` ·
@@ -131,7 +169,8 @@ Severity: medium/high/critical; skip low kecuali berimpact nyata atau bisa dicha
 
 Yang terjadi otomatis tanpa perlu menyebut nama skill: baca hunt-core + overlay
 `principal-engineer` → **ingest base recon + delta (§0E)** → **scope check
-(`scope.json`)** → baseline calibration (§0F-G) → **Phase 0 inventory
+(`scope.json`)** → **host sweep (`host_sweep.py --merge` → `hosts.tsv`)** →
+baseline calibration (§0F-G) → **Phase 0 inventory
 (`PHASE0-INVENTORY.md`)** → klasifikasi ACCESS MODE (§0B-2) → routing
 skill/agent per fase (§0G) → **UNAUTH_EXHAUSTED gate (§0B-3) baru akun** (§1C),
 dengan hunt aktif clientside+serverside+input-validation+bizlogic selama fase
@@ -274,10 +313,17 @@ semua hipotesis Tier-1 punya status + bukti (bukan target jumlah baris) ·
 `AUTH-BLOCKED`** · **open-set pass §0D-2 selesai (`NOVELTY: 20/20 seed=<n>`,
 20 probe yang tidak disalin dari skill)**. Jika belum → LANJUT.
 
-**12b. Budget sesi (biar tidak infinite).** Default: 90 menit ATAU 40 probe
-(mana yang dulu), ditulis di `NEXT.md`. Budget habis ≠ exhausted: tulis
-"BUDGET HABIS" + sisa OPEN/depth, lalu laporan interim. `hunt_runner.py`
-memakai `--max-minutes 60 --max-iter 10`; naikkan eksplisit bila perlu.
+Gate §12 juga wajib: `probe_audit.py . --all` exit 0 — artinya 0 `HOST-SWEEP`/
+`HOST-UNSWEPT`/`HOST-UNTOUCHED` (setiap host LIVE unik di `hosts.tsv` punya
+status tertutup; anggota cluster tercakup representatif), 0 `COVERAGE-GAP`,
+0 `QUEUE-STARVED`.
+
+**12b. Checkpoint, BUKAN budget (v1.6).** Tidak ada batas "90 menit / 40
+probe". Batas lama itu terbukti membuat sesi berhenti dengan >90% host belum
+disentuh. Tiap ±25 probe: checkpoint (update ledger + audit) lalu lanjut.
+Satu-satunya batas sumber daya yang sah: konteks harness hampir penuh, rate
+limit/policy, atau user meminta berhenti → tulis handoff (§Operating Loop 7).
+`hunt_runner.py` default `--max-iter 30 --max-minutes 360`.
 
 **13. Non-Classic Radar (§0F) wajib per surface** — jangan hanya main scanner.
 Radar A cache · B misconfig · C unauth/PII · D client-side · E server-side
@@ -317,3 +363,47 @@ lokal.
 `python3 skills/bughunt-core/scripts/scope_check.py <dir-target> <host>`.
 Sebelum aksi berisiko (DoS, multi-akun, WAF/origin bypass, automation):
 baca `PROGRAM-RULES.md`. Jika policy tidak menyebut → anggap tidak diizinkan.
+
+**18. Scope dibaca ulang dari sumber, bukan diwarisi.** Sesi baru / resume
+wajib membuka halaman policy lagi dan mendiff `scope.json`: aset baru, path
+ber-huruf besar, app iOS/Android, CIDR, dan klausul seperti "all other called
+URLs in scope". Kasus nyata: 5 aset in-scope terlewat karena `scope.json`
+disalin dari sesi lama.
+
+**19. Blokir diklasifikasi per path, bukan per host.** Label `403/IP
+allowlist/geo/AUTH-BLOCKED` untuk satu HOST baru sah bila ≥3 path berbeda
+(root, path API, path acak) + 1 method lain + 1 host header/UA app memberi
+blokir yang SAMA, dan vendor blokir disebut (`hosts.tsv` kolom `block`:
+aws-waf, airlock, akamai, cloudfront-geo, ...). Kasus nyata: hanya `/snap/`
+diblok, tetapi host ditandai "IP allowlist" — API-nya terbuka anonim.
+"Request blocked" AWS WAF ≠ geo-block; geo hanya dengan pesan geo eksplisit
+atau uji dari egress lain.
+
+**20. Kontrol negatif wajib sebelum `CONFIRMED`.** Setiap klaim bypass/leak
+butuh pasangan pembeda: request normal vs request uji, DAN kontrol yang
+membuktikan respons "sukses" bukan respons generik (mis. akun fiktif, token
+acak, ID tidak ada). Kasus nyata: "captcha bypass CONFIRMED" padahal akun
+fiktif juga dapat pesan sukses identik → overclaim.
+
+**21. Buntu = cari jalur lain dulu (≥2 alternatif) sebelum `BLOCKED`.** Email
+tidak datang → mailbox/provider lain, resend, flow lain (invite vs reset vs
+magic link). WAF → `hunt-parser-bypass`/`hunt-antibot` sesuai policy. Login
+gagal → endpoint lama/mobile/API versi lain. Tulis alternatif yang dicoba di
+`DEADENDS.md`; "butuh user" hanya setelah itu.
+
+**22. Artefak besar = ekstraksi penuh, bukan sampel.** APK/IPA/JS bundle/
+source map: ekstrak SEMUA URL, host, path API, key, deeplink dari seluruh hasil
+dekompilasi (`rg`/`semgrep` di semua file), masukkan ke `surface.txt` →
+`host_sweep.py --merge`. Membaca 10 kelas dari 29k file ≠ analisis APK.
+
+**23. Escalation pass untuk setiap Low/Info/BFLA (wajib sebelum DEADENDS).**
+Tanyakan: apa yang BERUBAH bagi pihak lain bila primitif ini dipakai — URL yang
+ditampilkan ke tim, email yang dikirim, webhook yang dirutekan, cache yang
+dibagi, token yang dicetak, data setelah pelaku dikeluarkan? Kasus nyata:
+"member bisa set custom domain (Low)" ternyata mengalihkan URL webhook semua
+source ke domain pelaku dan bertahan setelah pelaku dikeluarkan.
+
+**24. Ledger state host wajib lengkap.** Host yang ditemukan di file mana pun
+(subdomain list, crt.sh, JS, APK, error) masuk `surface.txt` via
+`host_sweep.py --merge`. File host "di samping" ledger (mis. `new-subs-all.txt`)
+yang tidak di-merge = host yang tak pernah diaudit gate.

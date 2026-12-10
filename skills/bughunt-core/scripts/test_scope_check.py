@@ -63,6 +63,14 @@ class ScopeCliTests(unittest.TestCase):
         )
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 
+    def test_url_pattern_path_case_preserved(self):
+        # Regresi: pola ber-path huruf besar dulu di-lowercase -> aset in-scope ditolak.
+        scope = {"in_scope": ["https://OpenPay010.opentech.com/SBPSChallengeManager*"], "out_of_scope": []}
+        r = self._run(scope, "https://openpay010.opentech.com/SBPSChallengeManager/3ds/SBPS")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self._run(scope, "https://openpay010.opentech.com/sbpschallengemanager/x")
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
     def test_path_traversal_normalized_before_match(self):
         scope = {"in_scope": ["https://api.acme.com/v1/*"], "out_of_scope": []}
         for url in (

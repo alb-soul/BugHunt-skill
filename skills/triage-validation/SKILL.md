@@ -118,6 +118,22 @@ QUOTE: "<kutipan singkat dari sumber resmi>"
 
 **If you can only show "technically possible" → DOWNGRADE severity, not kill.**
 
+**Q6b — Kontrol negatif (WAJIB sebelum status `CONFIRMED`, v1.6).** Tulis tiga
+request berdampingan: (1) normal, (2) uji, (3) **kontrol** yang membuktikan
+respons "sukses" bukan respons generik — akun/email fiktif, token acak/kosong,
+ID yang tidak ada, origin lain, tanpa cookie. Kalau (3) memberi respons identik
+dengan (2), klaimnya belum terbukti → `UNPROVEN`, bukan `CONFIRMED`.
+Kasus nyata: "captcha bypass CONFIRMED" — akun fiktif juga dapat pesan sukses
+yang sama, jadi captcha tidak terbukti dilewati.
+
+**Q6c — Escalation pass (WAJIB sebelum menurunkan ke Low/Info/DEAD).** Daftar
+efek samping primitif ini pada pihak lain: URL yang dilihat tim, email/notifikasi
+yang dikirim, webhook/integrasi yang dirutekan, cache bersama, token/key yang
+dicetak, persistensi setelah pelaku dikeluarkan/token dicabut. Uji minimal satu
+efek samping yang paling kuat. Kasus nyata: "member bisa set custom domain"
+(Low) → semua URL source berganti ke domain pelaku saat validasi masih pending
+dan bertahan setelah pelaku dikeluarkan.
+
 ---
 
 ### Q7: Is this a known-invalid bug class?
