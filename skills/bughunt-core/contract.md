@@ -217,7 +217,7 @@ langsung dari shell agent: `subfinder -d target.com -silent`.
   `gitleaks`, `trufflehog` (+ tool lokal di `/usr/local/bin`: `endpoint-hunter2`,
   `secrethunter2`, `secretverify`, `ipreal-hunter`, `reconin3`, `scantarget3`,
   `ratelimit-probe`, dll).
-- Wordlist: `~/Tools/SecLists/` (`Discovery/Web-Content`, `Discovery/DNS`,
+- Wordlist: `/usr/share/seclists/` (`Discovery/Web-Content`, `Discovery/DNS`,
   `Fuzzing`, `Passwords`, `Usernames`, `Payloads`) + `/usr/share/mywordlists/resolvers/`.
 - **Belum terpasang**: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
   Cek `command -v` sebelum memakai; bila langkah butuh tool yang tidak ada,
@@ -238,10 +238,10 @@ langsung dari shell agent: `subfinder -d target.com -silent`.
 - `jsmon` — opsional, **belum terdaftar**. Remote MCP `https://mcp.jsmon.sh/mcp`;
   aktifkan manual + auth sekali (`npx --yes opencode-ai mcp auth jsmon`) bila
   ingin enrich JS setelah recon lokal.
-- `flaresolverr` — solver Cloudflare challenge (Docker `:8191`, bukan MCP).
-  **Belum terpasang** di VPS ini; pakai hanya bila service-nya sudah jalan dan
-  probe mentok 403 `cf-mitigated` / `Just a moment...`. Gonta-ganti UA tidak
-  menembus managed challenge.
+- `flaresolverr` — solver Cloudflare challenge (Docker container `flaresolverr`,
+  `http://127.0.0.1:8191`, bukan MCP) — **aktif di VPS ini**. Pakai saat probe
+  mentok 403 `cf-mitigated` / `Just a moment...`. Gonta-ganti UA tidak menembus
+  managed challenge.
   Detail + batasan (clearance IP-bound, tanpa `x-aws-waf-token`, cooldown OTP):
   `skills/bughunt-core/resources/flaresolverr.md` (tertanam juga di semua skill).
 

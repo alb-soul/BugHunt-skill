@@ -629,13 +629,12 @@ Alur:
   path `C:\`, atau `/mnt/c`.
 
 ### Wordlist (VPS ini)
-- Utama: `~/Tools/SecLists/` (sparse checkout):
+- Utama: `/usr/share/seclists/` (sistem, lengkap):
   - `Discovery/Web-Content/` (`common.txt`, `raft-small-*`, `directory-list-*`,
     `api/api-endpoints.txt`)
   - `Discovery/DNS/`, `Fuzzing/`, `Passwords/`, `Usernames/`, `Payloads/`
-- Tambahan:
-  - `/usr/share/seclists/Discovery/DNS/subdomains-top1million-5000.txt`
-  - `/usr/share/mywordlists/resolvers/` (`resolvers*.txt` untuk puredns/massdns)
+- Tambahan: `/usr/share/mywordlists/resolvers/` (`resolvers*.txt` untuk
+  puredns/massdns)
 - `jwt-secrets/`, `jwks/`, `permutation/`, `tlds.txt` tidak ada; bila perlu,
   sebut gap-nya sebelum fuzzing.
 
