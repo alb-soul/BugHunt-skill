@@ -709,6 +709,10 @@ probe apa pun. Ringkas:
   atau `wsl`. Quote semua variabel.
 - Command aneh/output kosong → retry lewat jalur alternatif (python) sebelum
   menyimpulkan "tidak ada".
+- **Evidence otomatis:** plugin `hunt-evidence` menulis `evidence.jsonl` di
+  direktori hunt untuk setiap shell/webfetch (cmd, exit, hash output, head).
+  Baris `HIT` wajib mengutip artifact nyata (`poc-*`/file); gate memeriksa.
+  Jangan edit/hapus `evidence.jsonl`; itu jejak mesin, bukan catatan agent.
 
 ---
 

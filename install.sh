@@ -59,7 +59,7 @@ done
 
 if [ -z "$TARGET_MODE" ]; then usage; exit 2; fi
 
-SKILLS_DIR=""; PROMPTS_DIR=""; COMMANDS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
+SKILLS_DIR=""; PROMPTS_DIR=""; COMMANDS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; PLUGINS_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
 case "$TARGET_MODE" in
   pi)
     AGENT="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
@@ -71,7 +71,7 @@ case "$TARGET_MODE" in
   opencode)
     OC="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
     SKILLS_DIR="$OC/skills"; PROMPTS_DIR="$OC/commands"
-    AGENTS_PATH="$OC/AGENTS.md"; EXT_DIR=""; MCP_DIR="$OC/mcp"; MCP_FORMAT="opencode"
+    AGENTS_PATH="$OC/AGENTS.md"; EXT_DIR=""; PLUGINS_DIR="$OC/plugins"; MCP_DIR="$OC/mcp"; MCP_FORMAT="opencode"
     ;;
   claude)
     CL="$HOME/.claude"
@@ -103,6 +103,7 @@ hint "skills   : $SKILLS_DIR"
 hint "prompts  : $PROMPTS_DIR"
 [ -n "$AGENTS_PATH" ] && hint "instruksi: $AGENTS_PATH"
 [ -n "$EXT_DIR" ] && hint "extension: $EXT_DIR"
+[ -n "$PLUGINS_DIR" ] && hint "plugin   : $PLUGINS_DIR (hunt-evidence)"
 [ -n "$COMMANDS_DIR" ] && hint "commands : $COMMANDS_DIR (slash command)"
 [ "$INSTALL_MCP" -eq 1 ] && hint "mcp      : $MCP_DIR ($MCP_SERVERS)"
 [ "$HERMES_MODE" -eq 1 ] && hint "mode     : Hermes (skills + generated prompt wrappers)"
@@ -173,6 +174,17 @@ if [ "$CHECK" -eq 1 ]; then
       fi
     done
   fi
+  if [ -n "$PLUGINS_DIR" ]; then
+    for f in "$SRC"/extensions/opencode/*; do
+      [ -f "$f" ] || continue
+      b="$(basename "$f")"
+      if [ ! -f "$PLUGINS_DIR/$b" ]; then
+        echo "MISSING  plugins/$b"; rc=1
+      elif ! cmp -s "$f" "$PLUGINS_DIR/$b"; then
+        echo "DRIFT    plugins/$b"; rc=1
+      fi
+    done
+  fi
   if [ -d "$SKILLS_DIR/_shared" ]; then
     echo "STALE    skills/_shared (layout v1.1.x) — hapus manual: rm -rf \"$SKILLS_DIR/_shared\""
   fi
@@ -233,7 +245,13 @@ fi
 
 if [ -n "$EXT_DIR" ]; then
   run mkdir -p "$EXT_DIR"
-  run cp -R "$SRC/extensions/." "$EXT_DIR/"
+  for f in "$SRC"/extensions/*.ts; do
+    [ -f "$f" ] && run cp "$f" "$EXT_DIR/"
+  done
+fi
+if [ -n "$PLUGINS_DIR" ]; then
+  run mkdir -p "$PLUGINS_DIR"
+  run cp -R "$SRC/extensions/opencode/." "$PLUGINS_DIR/"
 fi
 
 # ---------------------------------------------------------------- MCP servers

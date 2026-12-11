@@ -30,6 +30,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -91,6 +92,71 @@ def _residual_accepted(target: str, rel: str, line_no: int) -> bool:
     return f"{rel}:{line_no}" in body
 
 
+ARTIFACT_RE = re.compile(
+    r"(?:poc-[A-Za-z0-9._/-]+|[A-Za-z0-9._/-]+\.(?:txt|json|md|har|log|png|jpe?g|pdf|html))"
+)
+
+
+def scan_hit_artifacts(target: str) -> tuple[int, list[dict]]:
+    """Setiap baris berstatus HIT wajib menyebut artifact yang benar-benar ada."""
+    path = os.path.join(target, "PROBES.md")
+    if not os.path.isfile(path):
+        return 0, []
+    hits = 0
+    problems: list[dict] = []
+    try:
+        lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    except OSError:
+        return 0, []
+    for i, line in enumerate(lines, 1):
+        stripped = line.strip()
+        is_table = stripped.startswith("|")
+        is_probe_bullet = bool(re.match(r"^-\s*\[", stripped))
+        if not (is_table or is_probe_bullet):
+            continue
+        if is_table:
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            if not any(re.search(r"\bHIT\b", c) for c in cells):
+                continue
+            if all(set(c) <= set("-: ") for c in cells):
+                continue
+            row = " ".join(cells)
+        else:
+            if not re.search(r"\bHIT\b", stripped):
+                continue
+            row = stripped
+        # HIT (info) tidak wajib PoC; tetap dihitung terpisah.
+        if re.search(r"\bHIT\b\s*\(info\)", row, re.I):
+            continue
+        hits += 1
+        refs = [r for r in ARTIFACT_RE.findall(row) if "://" not in r]
+        refs = [r for r in refs if not r.startswith("http")]
+        if not any(os.path.isfile(os.path.join(target, os.path.expanduser(r))) for r in refs):
+            problems.append({"line": i, "text": line[:200], "reason": "HIT tanpa artifact yang ada"})
+    return hits, problems
+
+
+def evidence_stats(target: str) -> dict:
+    path = os.path.join(target, "evidence.jsonl")
+    if not os.path.isfile(path):
+        return {"records": 0, "last_ts": None}
+    records = 0
+    last_ts = None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                records += 1
+                try:
+                    last_ts = json.loads(line).get("ts") or last_ts
+                except json.JSONDecodeError:
+                    pass
+    except OSError:
+        pass
+    return {"records": records, "last_ts": last_ts}
+
+
 def ledger_digest(target: str, audit: dict, token_time: str) -> str:
     h = hashlib.sha256()
     for name in LEDGER_FILES:
@@ -110,6 +176,7 @@ def main() -> int:
     p.add_argument("--allow-residual", action="store_true", help="izinkan AUTH-BLOCKED bila buktinya lengkap")
     p.add_argument("--json", action="store_true", help="output JSON saja")
     p.add_argument("--no-write", action="store_true", help="jangan tulis AUDIT.json")
+    p.add_argument("--skip-evidence", action="store_true", help="lewati cek artifact HIT (legacy)")
     args = p.parse_args()
 
     target = os.path.abspath(args.target)
@@ -154,6 +221,11 @@ def main() -> int:
                         f"atau `POLICY: <kutipan>` atau `ACCEPTED: {rel}:{ln}` di RESIDUALS.md"
                     )
 
+    hit_total, hit_problems = (0, []) if args.skip_evidence else scan_hit_artifacts(target)
+    ev = evidence_stats(target)
+    if hit_problems:
+        failures.append(f"{len(hit_problems)} baris HIT tanpa artifact yang ada (contoh: PROBES.md:{hit_problems[0]['line']})")
+
     gate = "FAIL" if failures else "PASS"
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     token = ledger_digest(target, data, now) if gate == "PASS" else None
@@ -168,6 +240,12 @@ def main() -> int:
         "allow_residual": bool(args.allow_residual),
         "failures": failures,
         "residual_items": [f"{i.get('file')}:{i.get('line')}" for i in blocked_items],
+        "evidence": {
+            "records": ev["records"],
+            "last_ts": ev["last_ts"],
+            "hit_rows": hit_total,
+            "hit_without_artifact": hit_problems[:20],
+        },
         "token": token,
         "next_items": [f"{i.get('file')}:{i.get('line')} {i.get('text','')[:160]}" for i in (data.get("next_items") or [])[:20]],
     }
@@ -185,7 +263,8 @@ def main() -> int:
         print(f"GATE: {gate}" + (f" token={token}" if token else ""))
         print(
             f"OPEN={counts['open']} DEPTH={counts['depth']} COVERAGE={counts['coverage']} "
-            f"HOST={counts['host']} STARVED={counts['starved']} RESIDUAL={counts['blocked']}"
+            f"HOST={counts['host']} STARVED={counts['starved']} RESIDUAL={counts['blocked']} "
+            f"EVIDENCE={ev['records']} HIT={hit_total}"
         )
         for f in failures:
             print(f"  FAIL: {f}")

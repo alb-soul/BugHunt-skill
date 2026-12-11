@@ -192,7 +192,7 @@ def check_counts() -> None:
 def check_dangling() -> None:
     skills = {d for d in os.listdir("skills") if os.path.isdir(os.path.join("skills", d))}
     prompts = {os.path.splitext(x)[0] for x in os.listdir("prompts")}
-    allowed = skills | prompts | {"hunt-core", "hunt-gate", "hunt-full", "hunt-init", "hunt-resume", "hunt-verify", "hunt-all", "hunt-clientside", "hunt-serverside", "hunt-news", "hunt-memory", "hunt-loop", "hunt-antibot"}
+    allowed = skills | prompts | {"hunt-core", "hunt-gate", "hunt-full", "hunt-init", "hunt-resume", "hunt-verify", "hunt-all", "hunt-clientside", "hunt-serverside", "hunt-news", "hunt-memory", "hunt-loop", "hunt-antibot", "hunt-evidence"}
     for f in glob.glob("**/*.md", recursive=True):
         if vendored(f) or "THIRD-PARTY-NOTICE" in f or "bughunting-map" in f or f.startswith("REVIEW"):
             continue

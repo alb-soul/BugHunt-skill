@@ -151,7 +151,8 @@ def build_prompt(target: str, item: dict) -> str:
         "Aturan: cek scope.json dulu, patuhi PROGRAM-RULES.md, write hanya di "
         "akun test sendiri + marker poc-, jangan DoS jaringan.\n"
         "DILARANG menulis ringkasan/berhenti sebelum `hunt_gate.py .` PASS; "
-        "jangan pernah pipe gate (`| tail/head`) karena exit code hilang.\n\n"
+        "jangan pernah pipe gate (`| tail/head`) karena exit code hilang. "
+        "Setiap baris HIT wajib mengutip artifact yang benar-benar ada.\n\n"
     )
     if item.get("kind") == "sweep":
         return common + (

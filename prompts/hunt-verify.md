@@ -13,6 +13,8 @@ Lakukan **independent verification pass** atas temuan di `$1` (jika kosong, tany
 
 Muat skill `triage-validation` + `evidence-hygiene` + `report-writing`, dan ikuti `../skills/bughunt-core/resources/mdpsec-field-lessons.md` §1–§6.
 
+**Paket bukti mesin (jalankan dulu)**: `python3 ../skills/bughunt-core/scripts/hunt_verify.py <dir> --sample 8`, lalu baca `VERIFY.md`. Baris `WEAK` (tidak ada command di `evidence.jsonl`) dan `FAIL` (HIT tanpa artifact) otomatis `needs-evidence` — jangan dibela dengan narasi.
+
 **Input bersifat immutable**
 - Baca laporan + bukti yang sudah ada (termasuk `vN/evidence/`). Jangan menulis ulang laporan, jangan memperbaiki narasi, jangan menambah temuan baru sebelum verdict keluar.
 - Jangan memakai rekaman lama sebagai bukti saat ini; bukti lama hanya konteks.

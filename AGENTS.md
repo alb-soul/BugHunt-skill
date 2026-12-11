@@ -69,6 +69,12 @@ dari prompt lain (mis. Step 0 `bughunting`) TIDAK berlaku saat auto.
   signup/login/reset yang dicoba + hasil) atau `POLICY:` kutipan aturan.
   Residual yang diterima user dicatat di `RESIDUALS.md` (`ACCEPTED-BY-USER:` +
   `ACCEPTED: PROBES.md:<line>`).
+- `HIT` wajib menyebut artifact yang benar-benar ada (`poc-*`, `.txt`, `.png`,
+  `.har`, …); gate memeriksa keberadaannya. Plugin `hunt-evidence` merekam
+  setiap shell/webfetch ke `evidence.jsonl` (cmd, exit, hash output) — jangan
+  edit manual. `--skip-evidence` hanya untuk legacy/review, bukan klaim baru.
+- Sebelum lapor/submit: `hunt_verify.py . --strict` → `VERIFY.md`; baris
+  `WEAK`/`FAIL` = `needs-evidence`, bukan finding.
 - **Anti-cherry-pick:** setelah teguran/user bertanya, habiskan SEMUA item
   runnable di `NEXT.md` (tandai HIT/DEAD/N-A + bukti) sebelum mengejar lead baru.
 - **Setelah compaction:** aksi pertama wajib `hunt_gate.py .` (bukan ringkasan).
@@ -114,6 +120,7 @@ Non-negotiables yang berlaku di setiap hunt:
 
 **DeepAI Code (tambahan lokal):** `skills/bughunt-core/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/bughunt-core/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/bughunt-core/scripts/probe_audit.py` (pemeriksa deterministik),
 `skills/bughunt-core/scripts/hunt_gate.py` (gate berhenti + `AUDIT.json` + token; anti-pipe),
+`skills/bughunt-core/scripts/hunt_verify.py` (paket verifikasi artifact/evidence → `VERIFY.md`),
 `skills/bughunt-core/scripts/mutate_path.py` (generator varian path),
 `skills/bughunt-core/scripts/diff_probe.py` (oracle diferensial control vs varian),
 `skills/bughunt-core/scripts/host_sweep.py` (triage semua host → `hosts.tsv`:
