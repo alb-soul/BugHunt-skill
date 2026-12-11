@@ -157,8 +157,11 @@ Alur ringkas: **scope/policy → recon → baseline → inventory → access mod
 ## Update & sinkron
 
 ```bash
-git pull
-./install.sh pi --force
+# OpenCode di VPS ini: satu perintah (pull + install + cek + reload)
+hunt-update
+
+# atau manual
+git pull && ./install.sh opencode --force
 
 # cek drift tanpa menulis
 ./install.sh opencode --check
@@ -166,6 +169,10 @@ git pull
 # kontrak harus identik dengan salinan skill
 python3 scripts/sync_contract.py --check
 ```
+
+`hunt-update` ada di `scripts/hunt-update.sh` (di-install ke `~/.local/bin`).
+Hook `post-merge` repo juga bisa dipasang agar `git pull` manual otomatis
+menjalankan `./install.sh opencode --force`.
 
 Skill aktif dibaca saat harness start; setelah menyalin ulang, mulai sesi baru
 (pi: `/reload`; OpenCode/Claude/Hermes: sesi baru).
