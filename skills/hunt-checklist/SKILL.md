@@ -39,7 +39,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 - [ ] Enum subdomain multi-sumber (subfinder, Chaos, cert/CT, brute terkurasi) → Route: `web2-recon` → HTH: [subdomain_enum](https://kathan19.gitbook.io/howtohunt/recon/subdomain_enumeration.md), [workflow](https://kathan19.gitbook.io/howtohunt/recon/workflow.md)
 - [ ] Live host + tech fingerprint + port service non-HTTP (httpx/dnsx/naabu) → Route: `web2-recon`
-- [ ] Crawl + wayback/gau + JS harvesting (LinkFinder/SecretFinder) → Route: `web2-recon`
+- [ ] Crawl + wayback/gau + JS harvesting (`jsluice`/`sourcemapper`) → Route: `web2-recon`
 - [ ] JS bundle mining: endpoint, API key, hidden param, komentar TODO → Route: `client-reverse` (bila signed) → HTH: [code-review](https://kathan19.gitbook.io/howtohunt/web-page-source-code-review/codereviewtips.md)
 - [ ] GTM: temukan `GTM-XXXXXXX` di HTML → fetch `https://www.googletagmanager.com/gtm.js?id=...` → hidden subdomain/URL/secret → Route: `web2-recon`, `hunt-source-leak` Phase 8
 - [ ] OSINT: GitHub dorks, Google dorks, Shodan/Censys, Pastebin, mobile app (APK/IPA) → Route: `web2-recon`, `mobile-pentest` → HTH: [github-dorks](https://kathan19.gitbook.io/howtohunt/sensitive-info-leaks/github_dorks_all.md), [google-dorks](https://kathan19.gitbook.io/howtohunt/sensitive-info-leaks/google_dorks.md)

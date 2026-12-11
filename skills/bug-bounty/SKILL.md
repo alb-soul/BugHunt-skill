@@ -251,7 +251,7 @@ Client -> CDN -> Load Balancer -> App Server -> Database
 | trufflehog | Secret scanning | `brew install trufflehog` |
 | gitleaks | Secret scanning | `brew install gitleaks` |
 | XSStrike | Advanced XSS scanner | `pip3 install xsstrike` |
-| SecretFinder | JS secret extraction | `pip3 install secretfinder` |
+| jsluice / trufflehog | JS secret extraction | sudah terpasang (lokal) |
 | sqlmap | SQL injection | `pip3 install sqlmap` |
 | subzy | Subdomain takeover | `go install github.com/LukaSikic/subzy@latest` |
 
@@ -356,7 +356,9 @@ nuclei -l /tmp/live.txt -severity critical,high,medium -silent -o /tmp/nuclei.tx
 
 # Step 5: JS secrets
 cat /tmp/urls.txt | grep "\.js$" | sort -u > /tmp/jsfiles.txt
-# Run SecretFinder on each JS file
+# jsluice urls/secrets pada tiap JS + verifikasi trufflehog
+while read u; do curl -s "$u" | jsluice secrets /dev/stdin; done < /tmp/jsfiles.txt
+trufflehog filesystem /tmp/js-files/ --only-verified 2>/dev/null
 
 # Step 6: GitHub dorking (if target has public repos)
 # GitDorker -org TARGET_ORG -d dorks/alldorksv3
@@ -390,7 +392,7 @@ curl -s "https://hackerone.com/graphql" \
 - [ ] Exposed `.git` (`/.git/config`)
 - [ ] Exposed env files (`/.env`, `/.env.local`)
 - [ ] Default credentials on admin panels
-- [ ] JS secrets (SecretFinder, jsluice)
+- [ ] JS secrets (jsluice, trufflehog)
 - [ ] Open redirects (`?redirect=`, `?next=`, `?url=`)
 - [ ] CORS misconfig (test `Origin: https://evil.com` + credentials)
 - [ ] S3/cloud buckets

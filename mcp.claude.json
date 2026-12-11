@@ -2,19 +2,21 @@
   "mcpServers": {
     "email-bridge": {
       "command": "node",
-      "args": ["{{HOME}}/.claude/mcp/email-bridge/server.mjs"]
+      "args": [
+        "{{HOME}}/.claude/mcp/email-bridge/server.mjs"
+      ]
     },
     "burp": {
       "command": "node",
-      "args": ["{{HOME}}/.claude/mcp/burp-bridge/server.mjs"]
+      "args": [
+        "{{HOME}}/.claude/mcp/burp-bridge/server.mjs"
+      ]
     },
     "captcha-bridge": {
       "command": "node",
-      "args": ["{{HOME}}/.claude/mcp/captcha-bridge/server.mjs"]
-    },
-    "jsmon": {
-      "type": "http",
-      "url": "https://mcp.jsmon.sh/mcp"
+      "args": [
+        "{{HOME}}/.claude/mcp/captcha-bridge/server.mjs"
+      ]
     }
   }
 }

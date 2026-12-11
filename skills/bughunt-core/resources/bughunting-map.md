@@ -39,7 +39,7 @@ commands/ (38)     LEGACY script toolkit (Agentic-Bug-Hunter) — butuh CWD
 Sumber daya pendukung: `resources/` (hunt-core · principal-engineer ·
 flow-abuse-and-source-first · email-bridge · flaresolverr · scripting-conventions ·
 hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF), MCP
-(`email-bridge` + `captcha-bridge` aktif; `burp`/`jsmon` belum terdaftar), shell Linux native
+(`email-bridge` + `captcha-bridge` aktif; `burp` belum terdaftar), shell Linux native
 (subfinder/httpx/nuclei/katana/gau/dll — jalankan langsung dari bash agent).
 
 ## Alias registry
@@ -162,7 +162,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 
 **Recon & enumeration:** `/surface` · `/scope-aggregate` · `/scope` · `/cloud-recon` · `/param-discover` · `/secrets-hunt` · `/takeover` · `/scan-cves` · `/sast` · `/portscan` · `/screenshot` · `/intel` · `/bypass-403`
 
-**Vuln scanner per kelas:** `/cors` · `/crlf` · `/nosqli` · `/jwt-scan` · `/oob` · `/domxss` · `/llm-redteam` · `/jsmon`
+**Vuln scanner per kelas:** `/cors` · `/crlf` · `/nosqli` · `/jwt-scan` · `/oob` · `/domxss` · `/llm-redteam`
 
 **Chain & smart contract:** `/chain` · `/web3-audit` · `/token-scan`
 

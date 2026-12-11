@@ -244,6 +244,9 @@ langsung dari shell agent: `subfinder -d target.com -silent`.
 - Fingerprint/browser: `curl-impersonate` (wrapper `curl_chrome*`, `curl_firefox*`,
   `curl_safari*`), `curl-cffi` (CLI TLS profile), `patchright`, `camoufox`,
   `nodriver`, `hc` (hcaptcha-challenger).
+- JS/source (gratis, lokal): `jsluice` (URL + secret), `sourcemapper` (recover
+  source dari `.map`), `synchrony` (deobfuscate), `js-beautify`; plus `semgrep`,
+  `gitleaks`, `trufflehog`.
 - Wordlist: `/usr/share/seclists/` (`Discovery/Web-Content`, `Discovery/DNS`,
   `Fuzzing`, `Passwords`, `Usernames`, `Payloads`) + `/usr/share/mywordlists/resolvers/`.
 - **Belum terpasang**: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
@@ -267,9 +270,10 @@ langsung dari shell agent: `subfinder -d target.com -silent`.
   Anti-Captcha, CapMonster, YesCaptcha, NopeCHA); Cloudflare pakai
   `type:"cloudflare"` (FlareSolverr → cookies+UA). **Selalu cek `captcha_ready`**
   dulu; tanpa key hanya Cloudflare yang siap. Pakai hanya sesuai scope program.
-- `jsmon` — opsional, **belum terdaftar**. Remote MCP `https://mcp.jsmon.sh/mcp`;
-  aktifkan manual + auth sekali (`npx --yes opencode-ai mcp auth jsmon`) bila
-  ingin enrich JS setelah recon lokal.
+- `jsmon` — **dihapus (remote berbayar)**. Pengganti lokal gratis:
+  `jsluice` (endpoint + secret), `sourcemapper` (recover source dari `.map`),
+  `synchrony` (deobfuscate), `js-beautify`, ditambah `semgrep`/`gitleaks`/
+  `trufflehog` dan skill `source-audit`/`hunt-source-leak`.
 - `flaresolverr` — solver Cloudflare challenge (Docker container `flaresolverr`,
   `http://127.0.0.1:8191`, bukan MCP) — **aktif di VPS ini**. Pakai saat probe
   mentok 403 `cf-mitigated` / `Just a moment...`. Gonta-ganti UA tidak menembus

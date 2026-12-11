@@ -1,6 +1,6 @@
 ---
 name: web2-recon
-description: Web2 recon pipeline — subdomain enumeration (subfinder, Chaos API, assetfinder), live host discovery (dnsx, httpx), URL crawling (katana, waybackurls, gau), directory fuzzing (ffuf), JS analysis (LinkFinder, SecretFinder), continuous monitoring (new subdomain alerts, JS change detection, GitHub commit watch). Use when starting recon on any web2 target or when asked about asset discovery, subdomain enum, or attack surface mapping.
+description: Web2 recon pipeline — subdomain enumeration (subfinder, Chaos API, assetfinder), live host discovery (dnsx, httpx), URL crawling (katana, waybackurls, gau), directory fuzzing (ffuf), JS analysis (jsluice, sourcemapper, synchrony), continuous monitoring (new subdomain alerts, JS change detection, GitHub commit watch). Use when starting recon on any web2 target or when asked about asset discovery, subdomain enum, or attack surface mapping.
 ---
 
 # WEB2 RECON PIPELINE
@@ -172,38 +172,46 @@ cat /tmp/urls.txt | grep -iE "theme|profile|signature|customize|email|invoice|pd
 
 ---
 
-## JS ANALYSIS
+## JS ANALYSIS (pipeline lokal, gratis)
 
-### SecretFinder (API keys, tokens in JS bundles)
+### jsluice — endpoint + secret (pengganti LinkFinder/SecretFinder)
 
 ```bash
-# Activate venv
-source ~/tools/SecretFinder/.venv/bin/activate
+# URL/endpoint dari satu bundle
+jsluice urls bundle.js
 
-# Scan a single JS file
-python3 ~/tools/SecretFinder/SecretFinder.py -i "https://target.com/static/js/main.js" -o cli
-
-# Scan all JS URLs found in recon
-cat /tmp/urls.txt | grep "\.js$" | head -50 | while read url; do
+# semua JS dari recon
+cat /tmp/urls.txt | grep "\.js$" | head -100 | while read url; do
   echo "=== $url ==="
-  python3 ~/tools/SecretFinder/SecretFinder.py -i "$url" -o cli 2>/dev/null
+  curl -s "$url" | jsluice urls /dev/stdin
 done
 
-deactivate
+# secret (pola + entropy); verifikasi yang benar-benar hidup
+jsluice secrets bundle.js
+trufflehog filesystem js-files/ --only-verified
 ```
 
-### LinkFinder (Endpoints hidden in JS)
+### sourcemapper — reconstruct source dari `.map`
 
 ```bash
-source ~/tools/LinkFinder/.venv/bin/activate
+# source map dari URL
+sourcemapper -url https://target.com/static/js/main.js.map -output recovered/
 
-# Single JS file
-python3 ~/tools/LinkFinder/linkfinder.py -i "https://target.com/app.js" -o cli
+# semua .map yang sudah diunduh
+sourcemapper -dir js-files/ -output recovered/
+```
 
-# All pages (crawls JS from HTML)
-python3 ~/tools/LinkFinder/linkfinder.py -i "https://target.com" -d -o cli
+### synchrony — deobfuscate
 
-deactivate
+```bash
+synchrony bundle.js                 # → bundle.cleaned.js
+synchrony bundle.js -o clean.js --rename
+```
+
+### js-beautify
+
+```bash
+js-beautify bundle.js > pretty.js
 ```
 
 ### Google Tag Manager (GTM) — hidden subdomain/URL/secret
@@ -420,15 +428,14 @@ cat /tmp/live.txt | awk '{print $1}' | naabu -port 80,443,8080,8443,3000,4000,50
 ```bash
 # trufflehog — high-signal secret detection with entropy analysis
 # Scans JS files and git repos
-pip install trufflehog3 2>/dev/null || true
 trufflehog filesystem --only-verified recon/$TARGET/ 2>/dev/null
 
-# SecretFinder — manual JS bundle scan (already in tools/)
-source ~/tools/SecretFinder/.venv/bin/activate
+# jsluice — endpoint + secret dari bundle JS
 cat /tmp/urls.txt | grep "\.js$" | head -100 | while read url; do
-  python3 ~/tools/SecretFinder/SecretFinder.py -i "$url" -o cli 2>/dev/null
+  curl -s "$url" | jsluice urls /dev/stdin
 done
-deactivate
+# secret dari file lokal
+find /tmp/js-files -name "*.js" -exec jsluice secrets {} \;
 
 # Quick grep for common patterns in downloaded JS
 wget -q -r -l 1 -A "*.js" -P /tmp/js-files/ "https://$TARGET" 2>/dev/null

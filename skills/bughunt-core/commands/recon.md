@@ -103,7 +103,7 @@ The pipeline in `tools/recon_engine.sh` runs these phases (numbers may shift; ch
 3. **Port scan** — nmap top-1000 on live hosts (CIDR mode runs a wider sweep).
 4. **URL crawl** — katana deep crawl + waybackurls + gau historical.
 5. **gf classification** — xss, ssrf, idor, sqli, redirect, lfi candidate files.
-6. **JS analysis** — LinkFinder / SecretFinder on every JS bundle.
+6. **JS analysis** — `jsluice urls`/`jsluice secrets` + `sourcemapper` on every JS bundle.
 7. **ffuf directory fuzzing** — uses `wordlists/common.txt` (run `python3 tools/hunt.py --setup-wordlists` once if missing).
 8. **Parameter discovery** — Arjun / x8 against high-value endpoints.
 9. **Config exposure** — `.git/`, `.env`, `wp-config.php`, `.DS_Store`, swagger.json, etc.

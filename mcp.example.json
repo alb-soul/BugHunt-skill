@@ -20,10 +20,6 @@
         "{{HOME}}/.pi/agent/mcp/captcha-bridge/server.mjs"
       ],
       "description": "Solver token reCAPTCHA/hCaptcha/Turnstile/image multi-provider + Cloudflare via FlareSolverr"
-    },
-    "jsmon": {
-      "url": "https://mcp.jsmon.sh/mcp",
-      "description": "Analisis JS: secret, endpoint bocor token, attack-surface diff"
     }
   }
 }

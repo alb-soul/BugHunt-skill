@@ -644,6 +644,8 @@ Alur:
   `gitleaks`, `trufflehog`, `jq`, `curl`, `python3`, `git`, `gh`, `node`/`npm`.
 - Fingerprint/browser: `curl-impersonate` (`curl_chrome*`/`curl_firefox*`/`curl_safari*`),
   `curl-cffi` (CLI), `patchright`, `camoufox`, `nodriver`, `hc` (hCaptcha).
+- JS/source (lokal): `jsluice`, `sourcemapper`, `synchrony`, `js-beautify` +
+  `semgrep`/`gitleaks`/`trufflehog`.
 - Belum terpasang: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`.
 
 ### Notes sesi

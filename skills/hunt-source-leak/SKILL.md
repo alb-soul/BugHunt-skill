@@ -91,22 +91,15 @@ for JS_URL in $(curl -s https://$TARGET/ | grep -oP 'src="[^"]*\.js"' | sed 's/s
   echo "$LAST_LINE" | grep -q "sourceMappingURL" && echo "[+] Source map: $JS_URL"
 done
 
-# Step 3: Download and reconstruct source from .map files
+# Step 3: Reconstruct source from .map (sourcemapper — installed)
 JS_URL="https://$TARGET/static/js/main.abc123.js"
 MAP_URL="${JS_URL}.map"
-curl -s "$MAP_URL" | python3 -c "
-import sys, json, os
-data = json.load(sys.stdin)
-sources = data.get('sources', [])
-contents = data.get('sourcesContent', [])
-for i, (src, content) in enumerate(zip(sources, contents)):
-    if content:
-        path = '/tmp/sourcemap_extract/' + src.replace('../','').replace('./',''). replace('webpack://','')
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, 'w') as f:
-            f.write(content)
-        print(f'[+] Extracted: {src}')
-"
+sourcemapper -url "$MAP_URL" -output /tmp/sourcemap_extract/
+
+# Tanpa source map: beautify / deobfuscate bundle
+curl -s "$JS_URL" -o /tmp/bundle.js
+js-beautify /tmp/bundle.js > /tmp/bundle.pretty.js
+synchrony /tmp/bundle.js -o /tmp/bundle.clean.js --rename
 
 # Step 4: Grep extracted source for secrets
 grep -r "API_KEY\|SECRET\|PASSWORD\|TOKEN\|PRIVATE" /tmp/sourcemap_extract/ 2>/dev/null

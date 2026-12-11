@@ -15,5 +15,3 @@ mcp_servers:
     command: "node"
     args: ["{{HOME}}/.hermes/mcp/captcha-bridge/server.mjs"]
     timeout: 300
-  jsmon:
-    url: "https://mcp.jsmon.sh/mcp"

@@ -63,7 +63,6 @@ python3 tools/hunt.py --target <t> --scan-only    # contoh pola
 | `/oob` | Out-of-band confirm blind SSRF/XXE/SQLi/RCE/Log4Shell via interactsh (fire → correlate) |
 | `/domxss` | Konfirmasi DOM XSS di headless browser nyata (canary execution + screenshot) |
 | `/llm-redteam` | LLM red-team corpus — prompt injection, jailbreak, system prompt leak, exfil, indirect injection |
-| `/jsmon` | JSMON MCP — advanced JS analysis (secrets, token, dependency confusion, attack-surface diff). Auth sekali: `npx opencode-ai mcp auth jsmon` |
 
 ## Smart Contract
 | Command | What It Does |
