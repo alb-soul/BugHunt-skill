@@ -29,6 +29,8 @@
 > bisa jalan SEKARANG tanpa user. Item "butuh akun/device/VPN/izin" → bagian
 > "Butuh user" di bawah, BUKAN di sini (audit: `QUEUE-STARVED`). Checkpoint tiap
 > ±25 probe: isi ulang antrean, lalu lanjut — tidak ada budget.
+> **Ringkasan/berhenti hanya setelah `hunt_gate.py .` → `GATE: PASS` (+ token);
+> jangan pernah pipe gate ke `tail/head`.**
 <!-- Contoh — hapus komentar dan ganti dengan probe nyata:
 1. `api.example.com` `/api/v1/users/{id}` — kelas: IDOR — ide: ganti id +1
 2. `api.example.com` `/api/ws/kunden` — kelas: auth-bypass — ide: MUT 40/40

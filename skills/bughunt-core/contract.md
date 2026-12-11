@@ -52,10 +52,30 @@ dari prompt lain (mis. Step 0 `bughunting`) TIDAK berlaku saat auto.
    negatif apa yang membedakan bug dari perilaku normal?
 6. **CHECKPOINT tiap ±25 probe:** update `NEXT.md`/`HUNT_LOG.md`, audit ulang,
    **lanjut**. Checkpoint ≠ berhenti.
-7. **STOP hanya bila:** `probe_audit.py . --all` exit 0 + gate §12 tertulis
-   dengan bukti · blocker keras (§3) · user meminta · konteks harness hampir
-   penuh → tulis handoff (`NEXT.md` ≥10 item runnable + sedang digali), lalu
-   akhiri turn dengan probe terakhir yang sudah dijalankan.
+7. **STOP hanya bila:** `python3 skills/bughunt-core/scripts/hunt_gate.py .`
+   → `GATE: PASS token=<...>` + gate §12 tertulis dengan bukti · blocker keras
+   (§3) · user meminta · konteks harness hampir penuh → tulis handoff
+   (`NEXT.md` ≥10 item runnable + sedang digali), lalu akhiri turn dengan probe
+   terakhir yang sudah dijalankan.
+
+### Gate berhenti = mesin, bukan self-assessment (WAJIB)
+
+- Gate resmi: `python3 skills/bughunt-core/scripts/hunt_gate.py .`
+  (`--allow-residual` hanya bila residual punya bukti). Gate menjalankan
+  `probe_audit.py --all`, menulis `AUDIT.json`, dan hanya mencetak token bila
+  lolos.
+- **Dilarang pipe gate** (`| tail`, `| head`, `| tee`): exit code hilang dan
+  `$?` menjadi milik pipe. Bukti lapangan: `probe_audit --all | tail -40; echo
+  EXIT=$?` mencetak `VERDICT: blocked` tetapi `EXIT=0`.
+- Tanpa `GATE: PASS` + token: **dilarang** menulis ringkasan, "selesai",
+  "exhausted", "dead final", atau berhenti. Lanjut item pertama `NEXT-QUEUE`.
+- `AUTH-BLOCKED` hanya sah dengan `AUTH-EXHAUSTED:` (provider email + endpoint
+  signup/login/reset yang dicoba + hasil) atau `POLICY:` kutipan aturan.
+  Residual yang diterima user dicatat di `RESIDUALS.md` (`ACCEPTED-BY-USER:` +
+  `ACCEPTED: PROBES.md:<line>`).
+- **Anti-cherry-pick:** setelah teguran/user bertanya, habiskan SEMUA item
+  runnable di `NEXT.md` (tandai HIT/DEAD/N-A + bukti) sebelum mengejar lead baru.
+- **Setelah compaction:** aksi pertama wajib `hunt_gate.py .` (bukan ringkasan).
 
 ## Principal Engineer Overlay (WAJIB — global)
 
@@ -97,6 +117,7 @@ Non-negotiables yang berlaku di setiap hunt:
 ## Stack global
 
 **DeepAI Code (tambahan lokal):** `skills/bughunt-core/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/bughunt-core/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/bughunt-core/scripts/probe_audit.py` (pemeriksa deterministik),
+`skills/bughunt-core/scripts/hunt_gate.py` (gate berhenti + `AUDIT.json` + token; anti-pipe),
 `skills/bughunt-core/scripts/mutate_path.py` (generator varian path),
 `skills/bughunt-core/scripts/diff_probe.py` (oracle diferensial control vs varian),
 `skills/bughunt-core/scripts/host_sweep.py` (triage semua host → `hosts.tsv`:
@@ -335,14 +356,17 @@ consumer yang mempercayainya → jadi chain.
 >=1 vuln class per host · 0 param ID belum dites · 0 JS belum di-analyze ·
 0 subdomain baru belum dicek · Radar **A–G** applicable terisi HIT/DEAD/N-A ·
 semua hipotesis Tier-1 punya status + bukti (bukan target jumlah baris) ·
-0 host tanpa status scope · **setiap unit 401/403 punya `MUT n/N` (N≥40) atau
-`AUTH-BLOCKED`** · **open-set pass §0D-2 selesai (`NOVELTY: 20/20 seed=<n>`,
-20 probe yang tidak disalin dari skill)**. Jika belum → LANJUT.
+0 host tanpa status scope · **setiap unit 401/403 punya `MUT n/N` (N≥40), atau
+`AUTH-BLOCKED` dengan `AUTH-EXHAUSTED:`/`POLICY:`** · **open-set pass §0D-2
+selesai (`NOVELTY: 20/20 seed=<n>`, 20 probe yang tidak disalin dari skill)**.
+Jika belum → LANJUT.
 
-Gate §12 juga wajib: `probe_audit.py . --all` exit 0 — artinya 0 `HOST-SWEEP`/
-`HOST-UNSWEPT`/`HOST-UNTOUCHED` (setiap host LIVE unik di `hosts.tsv` punya
-status tertutup; anggota cluster tercakup representatif), 0 `COVERAGE-GAP`,
-0 `QUEUE-STARVED`.
+Gate §12 juga wajib: `hunt_gate.py .` → `GATE: PASS token=<...>`
+(`AUDIT.json` tersimpan) — artinya 0 `HOST-SWEEP`/`HOST-UNSWEPT`/
+`HOST-UNTOUCHED` (setiap host LIVE unik di `hosts.tsv` punya status tertutup;
+anggota cluster tercakup representatif), 0 `COVERAGE-GAP`, 0 `QUEUE-STARVED`,
+0 `OPEN`, 0 `DEPTH`, dan residual `AUTH-BLOCKED` punya bukti. Gate yang
+di-pipe ke `tail`/`head` tidak sah.
 
 **12b. Checkpoint, BUKAN budget (v1.6).** Tidak ada batas "90 menit / 40
 probe". Batas lama itu terbukti membuat sesi berhenti dengan >90% host belum

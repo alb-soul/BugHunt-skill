@@ -114,11 +114,11 @@ Aturan eksekusi FASE U:
 5. Append tiap aksi ke `HUNT_LOG.md` (timestamp | cmd | hasil 1 baris).
 6. Jangan ganti target/pindah permukaan selama masih ada item actionable di `NEXT.md`.
 7. **Continuous hunt (WAJIB).** Jangan berhenti karena "sudah banyak probe", "sudah dapat beberapa lead", atau "menunggu konfirmasi". Selama masih ada host/endpoint/JS/lead OPEN dan tidak ada blocker valid §0B → **lanjut probe berikutnya dalam turn yang sama**. Auto-hunt berhenti hanya di gate §0D atau blocker keras (kredensial tak bisa dibuat, aksi destruktif, fuzzing besar, scope ambigu).
-8. **Checkpoint, bukan budget (v1.6).** Tidak ada batas probe/waktu. Tiap ±25 probe: update `NEXT.md` + `HUNT_LOG.md`, jalankan `probe_audit.py . --all --next 15`, isi ulang antrean, **lanjut**. Batas lama "90 menit / 40 probe" dihapus: di lapangan ia membuat sesi menulis `BUDGET HABIS` dengan 225/236 host belum disentuh dan antrean berisi item "butuh device/akun/VPN" saja. Berhenti hanya: gate lolos (`--all` exit 0), blocker keras, user meminta, atau konteks harness hampir penuh (tulis handoff ≥10 probe runnable).
+8. **Checkpoint, bukan budget (v1.6).** Tidak ada batas probe/waktu. Tiap ±25 probe: update `NEXT.md` + `HUNT_LOG.md`, jalankan `probe_audit.py . --all --next 15`, isi ulang antrean, **lanjut**. Batas lama "90 menit / 40 probe" dihapus: di lapangan ia membuat sesi menulis `BUDGET HABIS` dengan 225/236 host belum disentuh dan antrean berisi item "butuh device/akun/VPN" saja. Berhenti hanya: `hunt_gate.py .` → `GATE: PASS` (+ token), blocker keras, user meminta, atau konteks harness hampir penuh (tulis handoff ≥10 probe runnable).
 9. **Antrean tidak boleh lapar.** `NEXT.md` "Probe berikutnya" wajib ≥3 probe yang bisa jalan tanpa user. Item bersyarat → "Butuh user". Audit menandai `QUEUE-STARVED` bila dilanggar sementara gap masih ada.
 
 **Surface Completion Gate — boleh klaim "surface exhausted" HANYA jika SEMUA:**
-- [ ] `probe_audit.py . --all` exit 0 (0 HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED, 0 COVERAGE-GAP, 0 QUEUE-STARVED, 0 DEPTH, 0 OPEN)
+- [ ] `hunt_gate.py .` → `GATE: PASS token=<...>` + `AUDIT.json` (0 HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED, 0 COVERAGE-GAP, 0 QUEUE-STARVED, 0 DEPTH, 0 OPEN; residual AUTH-BLOCKED punya `AUTH-EXHAUSTED:`/`POLICY:`/`RESIDUALS.md`). Gate yang di-pipe ke `tail/head` tidak sah.
 - [ ] `hosts.tsv` mutakhir (sweep ulang setelah ≥10 host baru) dan setiap host LIVE unik punya status tertutup + playbook teknologinya dijalankan (§0E-3)
 - [ ] semua host di `surface.txt` sudah dites >=1 vuln class
 - [ ] 0 endpoint dengan param ID/objek yang belum dites

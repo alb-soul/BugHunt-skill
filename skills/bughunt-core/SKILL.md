@@ -46,8 +46,9 @@ Skrip inti (v1.6): `scripts/host_sweep.py` (semua host → `hosts.tsv`),
 7. **Finding tanpa PoC = bukan finding**. `could potentially` dilarang.
 8. **Host sweep**: semua host → `scripts/host_sweep.py --merge` → `hosts.tsv`;
    host LIVE unik wajib disentuh; host ber-`tech` → `resources/tech-playbooks.md`.
-9. **Berhenti hanya** bila `probe_audit.py . --all` exit 0, blocker keras, user
-   meminta, atau konteks hampir penuh (handoff). Tidak ada budget probe/waktu;
+9. **Berhenti hanya** bila `python3 scripts/hunt_gate.py .` → `GATE: PASS`
+   (+ token), blocker keras, user meminta, atau konteks hampir penuh (handoff).
+   Gate yang di-pipe (`| tail/head`) tidak sah. Tidak ada budget probe/waktu;
    checkpoint tiap ±25 probe lalu lanjut (Operating Loop di `contract.md`).
 
 ## 3. File state (di direktori target)

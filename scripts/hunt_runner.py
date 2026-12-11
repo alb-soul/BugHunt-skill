@@ -38,6 +38,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "skills", "bughunt-core", "scripts"))
 AUDIT = os.path.join(SCRIPTS, "probe_audit.py")
+GATE = os.path.join(SCRIPTS, "hunt_gate.py")
 
 HARNESS = {
     "hermes": ["hermes", "chat", "--toolsets", "skills", "-q", "{prompt}"],
@@ -82,6 +83,7 @@ KIND_MAP = {
     "HOST-UNTOUCHED": "host",
     "COVERAGE": "coverage",
     "QUEUE": "queue",
+    "GATE": "gate",
 }
 
 
@@ -103,6 +105,24 @@ def next_work(a: dict) -> dict | None:
         item["kind"] = "depth"
         return item
     return None
+
+
+def gate_check(target: str, min_mut: int, allow_residual: bool) -> dict:
+    cmd = [sys.executable, GATE, target, "--json", "--min-mut", str(min_mut)]
+    if allow_residual:
+        cmd.append("--allow-residual")
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        return {"gate": "ERROR", "failures": ["hunt_gate timeout"]}
+    for line in reversed((res.stdout or "").strip().splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                return json.loads(line)
+            except json.JSONDecodeError:
+                continue
+    return {"gate": "ERROR", "failures": [(res.stderr or res.stdout or "hunt_gate gagal")[-500:]]}
 
 
 def progress_key(a: dict) -> str:
@@ -129,7 +149,9 @@ def build_prompt(target: str, item: dict) -> str:
         f"Lanjutkan hunt otonom di direktori `{target}`.\n"
         "Muat skill `bughunt-core` (kontrak) dan `hunt-checklist` bila belum.\n"
         "Aturan: cek scope.json dulu, patuhi PROGRAM-RULES.md, write hanya di "
-        "akun test sendiri + marker poc-, jangan DoS jaringan.\n\n"
+        "akun test sendiri + marker poc-, jangan DoS jaringan.\n"
+        "DILARANG menulis ringkasan/berhenti sebelum `hunt_gate.py .` PASS; "
+        "jangan pernah pipe gate (`| tail/head`) karena exit code hilang.\n\n"
     )
     if item.get("kind") == "sweep":
         return common + (
@@ -160,6 +182,12 @@ def build_prompt(target: str, item: dict) -> str:
             f"- {text}\n\n"
             "Uji item ini (baseline + kelas yang sesuai tipenya) dan tulis status + bukti di PROBES.md."
         )
+    if item.get("kind") == "gate":
+        return common + (
+            "GATE BERHENTI GAGAL — jangan menulis ringkasan/berhenti. Perbaiki dengan bukti nyata:\n"
+            f"- {text}\n\n"
+            f"Setelah selesai jalankan `python3 {GATE} .` sampai `GATE: PASS` (jangan pipe output)."
+        )
     if item.get("kind") == "depth":
         return common + (
             "KERJAKAN SWEEP KEDALAMAN (bukan probe baru):\n"
@@ -189,6 +217,7 @@ def main() -> int:
     p.add_argument("--max-minutes", type=int, default=360)
     p.add_argument("--iter-timeout", type=int, default=1800)
     p.add_argument("--min-mut", type=int, default=40)
+    p.add_argument("--allow-residual", action="store_true", help="izinkan AUTH-BLOCKED yang buktinya lengkap")
     p.add_argument("--stop-on-hit", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
@@ -213,10 +242,17 @@ def main() -> int:
         a = audit(target, args.min_mut)
         item = next_work(a)
         if not item:
-            residual = a.get("blocked_count", 0)
-            print(f"CLEAN: tidak ada OPEN/depth (verdict={a.get('verdict')}, AUTH-BLOCKED={residual})")
-            log(target, f"runner clean: blocked={residual}")
-            return 0
+            g = gate_check(target, args.min_mut, args.allow_residual)
+            if g.get("gate") == "PASS":
+                print(f"CLEAN: gate PASS token={g.get('token')} (AUTH-BLOCKED={a.get('blocked_count', 0)})")
+                log(target, f"runner gate PASS token={g.get('token')}")
+                return 0
+            item = {
+                "kind": "gate",
+                "file": "AUDIT.json",
+                "line": 0,
+                "text": "; ".join(g.get("failures") or ["gate gagal"]),
+            }
 
         key = progress_key(a)
         if prev == key:

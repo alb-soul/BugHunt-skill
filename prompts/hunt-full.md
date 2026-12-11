@@ -15,7 +15,8 @@ Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket), `../s
 > **Mode AUTO penuh.** Dari `bughunting` hanya Persona & Constraints yang
 > dipakai — **Step 0 bootstrap dan "berhenti dan ngobrol" TIDAK berlaku.**
 > Jalankan **Operating Loop** (`contract.md`/`AGENTS.md`, bagian paling atas)
-> sampai `probe_audit.py . --all` exit 0. Tidak ada budget probe/waktu.
+> sampai `hunt_gate.py .` → `GATE: PASS` (+ token). Jangan pipe gate. Tidak ada
+> budget probe/waktu.
 
 $ARGUMENTS
 
