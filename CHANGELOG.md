@@ -80,5 +80,59 @@ Lihat `RULES-INVENTORY.md` §"Ringkasan konflik". Yang paling material:
 
 ## v2.0.0 — refactor struktur & validasi temuan (sedang dikerjakan)
 
+### F1 — kernel & prompt
+
+**Hasil ukur (setelah F1, `scripts/measure_pack.py`):**
+
+| Metrik | v1.8 | F1 |
+|---|---|---|
+| Boot `/hunt-full` | 57.576 | **49.317** (hunt-core/PE/checklist belum dipindah) |
+| Kernel `AGENTS.md` | 8.878 | **2.467** (target ≤5.000) |
+| `prompts/hunt-full.md` | 2.253 | **405** |
+| `methods/*.md` | — | 12 stub (85–90 tok; isi di F2) |
+| Total 45 `SKILL.md` | 263.428 | 263.428 (belum disentuh) |
+| "Kasus nyata" di L0/L1 | 1 file | **0** |
+
+**Yang berubah:**
+
+- `AGENTS.md` menjadi kernel 7 bagian: aktivasi/mode, Operating Loop 8 langkah, batas
+  keras, standar bukti + siklus temuan, tabel gate mesin (termasuk `PRIMITIVE`/`ESCALATE`
+  yang diimplementasikan F3), file state, indeks routing 18 baris.
+- Keluar dari kernel → `README.md`/`bughunting-map.md` (stack & cara mulai; F4) dan
+  `resources/environment.md` (tool bridge, MCP, wordlist, shell).
+- Prompt tipis: `hunt-full` 405 tok, `hunt-all`/`hunt-clientside`/`hunt-serverside` alias
+  dengan parameter fokus, `bughunting` = persona + interaktif saja, `hunt-resume`/
+  `hunt-init`/`hunt-verify` mengikuti alur v2 (kernel, BOOT, gate, verify independen).
+- `scripts/validate_pack.py`: hitungan skill cukup di README + peta (kernel tidak lagi
+  memuat daftar stack); salinan kernel `contract.md` tidak dihitung sebagai duplikasi.
+- `skills/bughunt-core/methods/`: 12 stub (isi menyusul F2).
+
+**Kasus nyata yang dipindah dari file normatif** (dulu di `AGENTS.md` §18–§23 dan
+`resources/hunt-core.md`):
+
+1. **Scope diwarisi.** 5 aset in-scope terlewat karena `scope.json` disalin dari sesi lama;
+   sesi baru wajib membuka ulang halaman policy dan mendiff scope.
+2. **Blokir per host, bukan per path.** Hanya `/snap/` yang diblok, tetapi host ditandai
+   "IP allowlist" — API-nya justru terbuka anonim. "Request blocked" AWS WAF ≠ geo-block;
+   geo hanya sah dengan pesan geo eksplisit atau uji dari egress lain.
+3. **Kontrol negatif.** "Captcha bypass CONFIRMED" ternyata salah: akun fiktif juga mendapat
+   pesan sukses identik. Kontrol negatif (akun fiktif/token acak/ID tidak ada) membedakan
+   respons generik dari bypass.
+4. **Escalation pass.** "Member bisa set custom domain (Low)" ternyata mengalihkan URL webhook
+   semua source ke domain pelaku, dan bertahan setelah pelaku dikeluarkan.
+5. **Jarak surface vs depth.** `/api/ws/kunden` 401 lalu `/%61pi/ws/kunden` 200 + PII. Re-run
+   "hunt full" menyimpulkan exhausted karena tidak ada host/endpoint baru — padahal varian
+   encoding path belum diuji. Karena itu `MUT n/N` + open-set pass wajib sebelum exhausted.
+
+**Catatan versi yang dipindah:**
+
+- v1.6: budget "90 menit / 40 probe" dihapus — di lapangan sesi berhenti dengan 225/236 host
+  belum disentuh dan antrean berisi item "butuh device/akun/VPN". Diganti checkpoint ±25 probe.
+- v1.6 host sweep: ledger nyata menunjukkan hanya 1–20% host pernah disentuh (Bentley 11/1565,
+  Swissbankers 11/235, Route 11/88), padahal host `admin-v2-api`, `dev-cms`, `internal-privacyhub`,
+  `sentry`, `api-stage`, `claims-stage` ada di daftar. Karena itu `host_sweep.py --merge` wajib.
+- v1.8: daftar kelas (U1–U8/M1–M17/playbook/BTF) menjadi **lantai**, bukan batas; siklus
+  `OBSERVE → MODEL → HYP → TEST` (`resources/explore-first.md` → `methods/explore-first.md`).
+
 Ringkasan per fase diisi saat fase selesai. File ini juga menampung seluruh
 "Kasus nyata" yang sebelumnya tersebar di file normatif.

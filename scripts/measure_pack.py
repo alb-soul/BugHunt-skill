@@ -73,6 +73,7 @@ EXCLUDE_FILES = {
     "REFACTOR-PROMPT.md",
     "RULES-INVENTORY.md",
     "CHANGELOG.md",
+    "skills/bughunt-core/contract.md",  # salinan kernel
 }
 
 
@@ -137,7 +138,9 @@ def history_count(files: list[str]) -> tuple[int, list[str]]:
 
 
 def measure() -> dict:
-    use_v2 = os.path.isdir(os.path.join(ROOT, "skills", "bughunt-core", "methods"))
+    # Layout v2 dianggap aktif hanya bila metode awal sudah berisi (bukan stub F1).
+    first = os.path.join(ROOT, "skills", "bughunt-core", "methods", "explore-first.md")
+    use_v2 = os.path.isfile(first) and os.path.getsize(first) > 1000
     boot = BOOT_V2 if use_v2 else BOOT_V18
     boot_files = []
     for rel in boot:
@@ -179,7 +182,11 @@ def measure() -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", action="store_true", help="cetak JSON mentah")
+    ap.add_argument("--root", help="ukur tree lain (mis. worktree baseline v1.8)")
     args = ap.parse_args()
+    if args.root:
+        global ROOT
+        ROOT = os.path.abspath(args.root)
     data = measure()
     if args.json:
         print(json.dumps(data, indent=2, ensure_ascii=False))

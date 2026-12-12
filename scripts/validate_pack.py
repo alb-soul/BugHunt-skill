@@ -131,7 +131,8 @@ def check_budgets() -> None:
     for name, owner in PHRASE_OWNERS.items():
         offenders = [
             f for f, t in texts.items()
-            if f not in {owner, "AGENTS.md"} and re.search(PHRASE_RE[name], t)
+            if f not in {owner, "AGENTS.md", "skills/bughunt-core/contract.md"}
+            and re.search(PHRASE_RE[name], t)
         ]
         if offenders:
             budget_warn(
@@ -311,7 +312,8 @@ def check_commands() -> None:
 
 def check_counts() -> None:
     n = len([d for d in os.listdir("skills") if os.path.isdir(os.path.join("skills", d))])
-    for f in ("README.md", "AGENTS.md", "skills/bughunt-core/resources/bughunting-map.md"):
+    # Kernel v2 tidak lagi memuat daftar stack; hitungan cukup di README + peta.
+    for f in ("README.md", "skills/bughunt-core/resources/bughunting-map.md"):
         t = open(f, encoding="utf-8").read()
         if f"{n} skill" not in t and f"{n} skills" not in t and f"skills/ ({n})" not in t and f"Skills ({n})" not in t:
             problems.append(f"count mismatch ({n} skills) in {f}")
