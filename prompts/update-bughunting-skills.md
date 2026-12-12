@@ -71,5 +71,5 @@ di `hunt-news.md`.
   fetch/parse.
 - Maks ~20 item teknik per batch (detail, bukan daftar judul).
 - Jangan taruh payload ofensif masif/exploit mentah — pola deteksi/bypass
-  ringkas saja, tetap dalam postur defensive (hunt-core §0A).
+  ringkas saja, tetap dalam postur defensive (skills/bughunt-core/contract.md).
 - Bahasa Indonesia.

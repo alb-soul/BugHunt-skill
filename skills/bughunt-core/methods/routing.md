@@ -1,6 +1,66 @@
-# Routing skill per fase/kelas
+# routing — situasi → skill/metode
 
-> **Stub F1.** Isi metode ini dipindahkan dari sumber v1.8 pada F2.
-> Sementara, aturan normatif masih di `../resources/hunt-core.md`,
-> `../resources/principal-engineer.md`, `../resources/explore-first.md`,
-> `../resources/flow-abuse-and-source-first.md`, dan skill terkait.
+**Kapan dipakai.** Sebelum memulai fase/kelas, saat bingung langkah berikutnya, dan sebelum
+menulis laporan. Muat **satu** pemilik yang paling dekat; skill dedicated menang atas
+generalis.
+
+**Langkah.**
+1. Tentukan situasi (tabel). Muat file metode/skill yang tertulis — bukan semua sekaligus.
+2. Bila dua skill generalis terasa perlu, pilih yang paling dekat dengan fase; referensi
+   silang hanya bila benar-benar perlu.
+3. Skill besar dibaca **per section** (indeks section di `web2-vuln-classes`,
+   `security-arsenal`, `bug-bounty`).
+4. Sebelum lapor: `validation.md` → (chain: `bug-bounty` §A→B→C bila perlu) → re-triage →
+   verifikasi independen (`prompt hunt-verify`) → `report-writing`.
+
+| Situasi | Muat |
+|---|---|
+| Recon/ingest, host sweep, baseline, route oracle | `methods/surface.md` + `web2-recon` |
+| Paham unit, MODEL/HYP/ANOM | `methods/explore-first.md` |
+| Akses/registrasi/akun, ACCESS MODE | `methods/access.md` + `account-provisioning` (bila akun) |
+| 401/403/404, path normalization, 404→200 | `methods/restricted-bypass.md` + `hunt-parser-bypass` + `security-arsenal` |
+| Endpoint ber-state (uang/identitas/role/kuota/upload/MFA) | `methods/flow-abuse.md` + `hunt-business-logic` |
+| Parameter/ID/body/header (12 sumbu) | `methods/input-and-dos.md` + `input-validation` |
+| App-layer DoS | `methods/input-and-dos.md` + `web2-vuln-classes` §27 |
+| Source/JS/source map/APK/CI-CD | `methods/source-sast.md` + `source-audit` (+ `mobile-pentest`/`cicd-security`/`web2-recon`) |
+| Radar non-classic, error/flag/hidden | `methods/radar.md` + `hunt-exceptional-conditions` |
+| Lantai kelas per unit | `methods/floor-matrix.md` (+ alias `hunt-checklist`) |
+| Closeout, NOVELTY, coverage, handoff | `methods/closeout.md` |
+| Validasi/triage/severity/chain/verify | `methods/validation.md` + `triage-validation` (pengetahuan) + `report-writing` (laporan) |
+| IDOR/BOLA/BFLA | `hunt-idor-bac` |
+| SSRF / URL fetch | `hunt-ssrf` + `argus` (OOB) |
+| OAuth/OIDC/SSO/token | `hunt-oauth-oidc` + `hunt-session` |
+| Session/cookie/JWT-as-session | `hunt-session` |
+| DOM/postMessage/prototype pollution | `hunt-dom` |
+| WebSocket | `hunt-websocket` |
+| Host header / cache poison | `hunt-host-header` + `web2-vuln-classes` |
+| SSTI / template → RCE | `hunt-ssti` (+ `hunt-python-web` untuk Django/Flask) |
+| File upload / XML importer | `hunt-python-web` + `security-arsenal` |
+| SPA/JS bundle, shadow/zombie API | `hunt-spa-api` + `hunt-shadow-api` |
+| Source map/.env/.git/secret | `hunt-source-leak` |
+| Framework: Next/Node/Spring/Laravel/ASP.NET | skill `hunt-nextjs`/`hunt-nodejs`/`hunt-springboot`/`hunt-laravel`/`hunt-aspnet` |
+| GraphQL | `graphql-audit` |
+| Bot-management/WAF/CAPTCHA/TLS fingerprint | `hunt-antibot` (+ `resources/flaresolverr.md` untuk Cloudflare) |
+| Request bertanda tangan/anti-bot | `client-reverse` |
+| M365/Entra, Okta, cloud IAM | `m365-entra-attack` · `okta-attack` · `cloud-iam-deep` |
+| Mobile APK/IPA | `mobile-pentest` |
+| CI/CD, repo publik | `cicd-security` |
+| Web3/DeFi | `web3-audit` (+ `meme-coin-audit` untuk token) |
+| Kredensial/spray (hanya bila diminta) | `credential-attack` |
+| Payload/bypass table/wordlist | `security-arsenal` |
+| Bukti/screenshot/HAR ber-PII | `evidence-hygiene` |
+| Laporan akhir | `report-writing` |
+| Pola pikir, prioritisasi, anti-pattern, rotasi | `bb-methodology` |
+| Playbook produk (ADFS/Citrix/Exchange/Jenkins/GitLab/…) | `resources/tech-playbooks.md` |
+| Peta global & alias (non-normatif) | `resources/bughunting-map.md` |
+| Teknik/bypass terbaru saat stuck | `resources/hunt-news.md` |
+
+**Aturan.** Muat sebelum fase (bukan setelah stuck) · satu skill per kebutuhan · jangan dump
+skill besar · agent harness opsional (semua gate bisa lewat skill/command) · konflik aturan:
+kernel + metode menang.
+
+**Gate yang memeriksa.** Tidak ada gate mesin khusus; kepatuhan routing terlihat dari
+`HIT-ORIGIN`/`UNDERSTAND` dan kualitas baris `PROBES.md`.
+
+**Rujukan.** `resources/bughunting-map.md` (peta global + alias) · `THIRD-PARTY-NOTICE.md`
+(atribusi) · indeks section tiga skill besar.

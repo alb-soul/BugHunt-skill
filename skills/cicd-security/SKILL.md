@@ -69,7 +69,7 @@ trufflehog filesystem . --json --only-verified
 - Semgrep rules: `p/github-actions`, `p/secrets`, `p/ci`.
 - Secret hit = **lead**; validasi aktif dan in-scope.
 - Scanner hit → verifikasi manual workflow + PoC; jangan lapor hit mentah.
-- Detail tool/command: `../bughunt-core/resources/sast.md`.
+- Detail tool/command: `../bughunt-core/methods/source-sast.md`.
 
 ---
 

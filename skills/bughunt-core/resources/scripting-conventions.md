@@ -83,7 +83,7 @@ print(json.dumps({"status": code, "len": len(body),
 
 Aturan: argparse bila >1 argumen · try/except per request · hasil ditulis ke
 file bukti (`poc-*.json`) bila jadi temuan · penanda `poc-` pada payload
-write (hunt-core §0H).
+write (skills/bughunt-core/methods/validation.md).
 
 ## §5 Bash — bila tetap perlu
 

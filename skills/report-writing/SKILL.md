@@ -31,7 +31,7 @@ Dua artefak berbeda, jangan dicampur:
 
 - **Living report (internal, per target):** `PHASE0-INVENTORY.md` + `PROBES.md`
   — coverage matrix (✅/🔄/⏳/🔥/⚠️), residual risk, chain notes, surface baru.
-  Diatur oleh overlay `../bughunt-core/resources/principal-engineer.md` Phase 5.
+  Diatur oleh overlay `../bughunt-core/contract.md` Phase 5.
 - **Submitted report:** template platform (H1/Bugcrowd/Intigriti/Immunefi) saja.
   Jangan tempel coverage matrix internal kecuali benar-benar membantu triager
   memahami scope. Fokus: impact terbukti + langkah reproduksi.

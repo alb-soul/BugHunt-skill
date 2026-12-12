@@ -3,12 +3,12 @@ name: m365-entra-attack
 description: Microsoft 365 / Entra ID red-team attack chain — current 2026 reality. AADSTS code reference, user enumeration vectors (with hardening status), Smart Lockout math, Conditional Access bypass options, ROPC + SAML SSO browser flow, Burp/Playwright templates. Built from authorized red-team work where ROPC spray surfaced pre-existing lockouts and CA-blocked credentials, plus real-time external attacker activity correlation. Use for any M365/Entra credential attack, password spray, user enumeration, CA-bypass exploration, or active-attacker-detection scenario.
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/contract.md`, bukan dokumen ini.
 
 > **LOCAL GATE (wajib):** spray/credential testing hanya jika program
 > **eksplisit** mengizinkan; baca gate di `credential-attack`. Maksimal
 > 1–2 attempt/user, patuhi Smart Lockout, jangan menyentuh akun yang sudah
-> locked. Data mailbox/user lain read-only. Ikuti `../bughunt-core/resources/hunt-core.md`
+> locked. Data mailbox/user lain read-only. Ikuti `../bughunt-core/contract.md`
 > §0H.
 
 ## When to use this skill
@@ -310,7 +310,7 @@ This is the **highest-impact byproduct** of any M365 spray engagement. Always tr
 ## Common password patterns to spray (multi-brand enterprise targets)
 
 > **Gate:** spray hanya jika program eksplisit mengizinkan credential testing —
-> baca `credential-attack` dan `../bughunt-core/resources/hunt-core.md` §0H.
+> baca `credential-attack` dan `../bughunt-core/contract.md` §0H.
 
 - `<BrandName>@<Year>` — `<Brand>@2026`, `Tata@2026`
 - `<BrandName>@123` — `<Brand>@123` (very common)

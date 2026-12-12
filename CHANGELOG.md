@@ -80,6 +80,41 @@ Lihat `RULES-INVENTORY.md` §"Ringkasan konflik". Yang paling material:
 
 ## v2.0.0 — refactor struktur & validasi temuan (sedang dikerjakan)
 
+### F2 — metode
+
+**Hasil ukur (setelah F2):**
+
+| Metrik | v1.8 | F1 | F2 |
+|---|---|---|---|
+| Boot `/hunt-full` | 57.576 | 49.317 | **4.325** (target ≤15.000) |
+| Kernel `AGENTS.md` | 8.878 | 2.467 | 2.467 |
+| `methods/*.md` | — | 12 stub | **16.521 total**, terbesar `validation.md` 2.433 (target ≤2.500/file) |
+| Total 45 `SKILL.md` | 263.428 | 263.428 | 262.794 |
+| "Kasus nyata" di L0/L1 | 1 file | 0 | 0 |
+
+**Yang berubah:**
+
+- 12 file `methods/`: `explore-first` · `surface` · `access` · `restricted-bypass` ·
+  `flow-abuse` · `input-and-dos` · `source-sast` · `radar` · `floor-matrix` ·
+  `closeout` · `validation` · `routing`. Format seragam: kapan dipakai · langkah ·
+  yang dicatat di ledger · gate yang memeriksa · rujukan skill.
+- Stub 1 versi (peta bagian lama → pemilik baru): `resources/hunt-core.md`,
+  `resources/principal-engineer.md`, `resources/explore-first.md`,
+  `resources/flow-abuse-and-source-first.md`, `resources/sast.md`.
+- `resources/environment.md`: tool/MCP/wordlist/shell dipindah dari kontrak & hunt-core §1.
+- Indeks HowToHunt dipindah dari `hunt-checklist` §5 → `resources/indeks-howtohunt.md`.
+- Rujukan path diperbarui di 33 file skill/prompt/README/map + `hunt_init.py`,
+  `probe_audit.py`, `hunt_runner.py`; 0 link putus.
+- Alasan flow-abuse (tiga mode gagal: follow-the-flow, surface-only, presence check)
+  dipindah ke file ini; aturannya di `methods/flow-abuse.md`.
+- Aturan tambahan ARTEX (3-gate codeaudit, evidence manifest + retester, 3-step
+  auth-gate SPA recon) tetap berlaku sebagai additive → `methods/source-sast.md`
+  + `resources/artex-method.md`.
+
+**Catatan perubahan perilaku:** `methods/closeout.md` memuat satu daftar Surface
+Completion Gate (dulu tersebar di AGENTS §12, hunt-core §0D, PE §11); penentu PASS tetap
+`hunt_gate.py`. Cadence ledger mengikuti ±25 probe (konflik "5 siklus" diputuskan di sini).
+
 ### F1 — kernel & prompt
 
 **Hasil ukur (setelah F1, `scripts/measure_pack.py`):**

@@ -3,7 +3,7 @@ name: hunt-laravel
 description: Hunt Laravel specific vulnerabilities — Debug mode leakage (APP_DEBUG=true exposes full stack trace + env vars), Laravel Telescope/Horizon dashboard unauthorized access, Ignition RCE (CVE-2021-3129), Signed URL manipulation, Queue Worker abuse, mass assignment via Eloquent, deserialization via cookies, .env file exposure. Use when target runs Laravel (PHP) — detected via X-Powered-By, Laravel session cookies, or /storage/ paths.
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/contract.md`, bukan dokumen ini.
 
 # HUNT-LARAVEL — Laravel Specific Vulnerabilities
 

@@ -1,5 +1,5 @@
 ---
-description: Akun test last-resort via email-bridge. Prasyarat hunt-core §0B-3 (UNAUTH_EXHAUSTED). Buat alamat disposable (fallback otomatis antar-provider), daftarkan di target, ambil verifikasi/OTP via MCP email-bridge.
+description: Akun test last-resort via email-bridge. Prasyarat skills/bughunt-core/methods/access.md (UNAUTH_EXHAUSTED). Buat alamat disposable (fallback otomatis antar-provider), daftarkan di target, ambil verifikasi/OTP via MCP email-bridge.
 ---
 
 # /account — Akun Test Last Resort (bug hunting)
@@ -21,7 +21,7 @@ $ARGUMENTS
 Alat **last resort**. Dipakai hanya ketika surface anonim sudah habis dan sebuah fitur/kelas
 benar-benar tidak bisa diuji tanpa sesi (IDOR lintas-akun, dashboard employer, workflow ber-state).
 
-## Prasyarat (WAJIB — hunt-core §0B-3)
+## Prasyarat (WAJIB — skills/bughunt-core/methods/access.md)
 Jalankan pembuatan akun HANYA jika `NEXT.md` target memuat:
 - `UNAUTH_EXHAUSTED: ya — bukti U1..U8`
 - `AKUN_DIBUTUHKAN_KARENA: <alasan struktural>`

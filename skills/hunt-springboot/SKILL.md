@@ -3,12 +3,12 @@ name: hunt-springboot
 description: Hunt Spring Boot specific vulnerabilities — Actuator endpoints (heapdump, env, loggers, mappings, shutdown), Spring Expression Language (SpEL) injection → RCE, H2 console RCE, Jolokia JMX exposure, Spring4Shell (CVE-2022-22965), Spring Cloud Function SPEL (CVE-2022-22963), heap dump credential extraction. Use when target runs Spring Boot — detected via X-Application-Context header, /actuator, Whitelabel Error Page, or Java stack traces.
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
+> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/contract.md`, bukan dokumen ini.
 
 > **LOCAL GATE (wajib):** `/actuator/shutdown`, `CREATE ALIAS` RCE, dan write
 > actuator (env/loggers/heapdump) hanya boleh di asset test sendiri — jangan
 > pernah di production/shared. `shutdown`/delete massal dilarang mutlak
-> (`../bughunt-core/resources/hunt-core.md` §0H). Untuk RCE, buktikan terbatas (`id`/`whoami`),
+> (`../bughunt-core/contract.md` §0H). Untuk RCE, buktikan terbatas (`id`/`whoami`),
 > jangan command destruktif/persistence.
 
 # HUNT-SPRINGBOOT — Spring Boot Specific Vulnerabilities

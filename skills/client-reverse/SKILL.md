@@ -100,7 +100,7 @@ grep -rnE "HmacSHA|createHmac|sign\(|nonce|timestamp|CryptoJS|JSEncrypt|wasm" <j
 - Prettify minified bundle dulu; mulai dari string literal header (`X-Signature`,
   `sign`, `token`) lalu trace writer ← builder ← entry ← source.
 - Scanner hit = **lead**; buktikan `sign(input)` equivalence untuk input baru.
-- Detail tool: `../bughunt-core/resources/sast.md`.
+- Detail tool: `../bughunt-core/methods/source-sast.md`.
 
 ### Strong first observation points (where to put the breakpoint)
 

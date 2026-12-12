@@ -34,6 +34,31 @@ BugHunt-skill/
     └── commandcode/hunt-gate.mjs  Stop hook Command Code (gate penuh, fail-closed)
 ```
 
+## Stack (45 skill + resource bersama)
+
+- **inti/metode:** `bughunt-core` (kernel + methods) · `bug-bounty` · `bb-methodology` ·
+  `hunt-checklist` (alias lantai) · `input-validation` · `triage-validation` ·
+  `report-writing` · `evidence-hygiene` · `security-arsenal`
+- **recon & surface:** `web2-recon` · `hunt-source-leak` · `hunt-spa-api` · `hunt-shadow-api`
+- **kelas web:** `web2-vuln-classes` · `hunt-idor-bac` · `hunt-ssrf` ·
+  `hunt-business-logic` · `hunt-oauth-oidc` · `hunt-session` · `hunt-dom` ·
+  `hunt-host-header` · `hunt-websocket` · `hunt-exceptional-conditions` · `hunt-ssti` ·
+  `hunt-parser-bypass` · `hunt-antibot`
+- **framework:** `hunt-nextjs` · `hunt-nodejs` · `hunt-springboot` · `hunt-laravel` ·
+  `hunt-aspnet` · `hunt-python-web`
+- **API/LLM:** `graphql-audit` · `argus`
+- **auth/identitas:** `credential-attack` · `account-provisioning` · `m365-entra-attack` ·
+  `okta-attack`
+- **cloud/infra/klien:** `cloud-iam-deep` · `cicd-security` · `client-reverse` ·
+  `mobile-pentest`
+- **source code:** `source-audit` · **crypto:** `web3-audit` · `meme-coin-audit`
+
+Agent harness = opsional, tidak di-bundle: `autopilot`, `chain-builder`,
+`credential-hunter`, `recon-agent`, `recon-ranker`, `report-writer`, `token-auditor`,
+`validator`, `web3-auditor` (+ `explore`, `general`). Command legacy 38 file
+(script-based `~/Tools/Agentic-Bug-Hunter`) diarsipkan di `archive/legacy-commands/`
+sejak v2.0.0 dan tidak terpasang.
+
 ## Kenapa isinya disusun begini
 
 - **Explore-first, daftar = lantai (v1.8.0).** Daftar kelas (U1–U8, matriks §0B-3, M1–M17, playbook) diam-diam menjadi batas eksplorasi: agent mengisi baris status tanpa pernah memahami target. Sekarang per unit surface: OBSERVE (view-source, JS/source map, spec, sink, GTM, flow, integrasi) → `MODEL:` → ≥3 `[HYP-xx] (dari: …)` → uji → `[ANOM-xx]`, baru lantai kelas. Gate `probe_audit --understand` (bagian `--all`/`hunt_gate`) menahan host P1/P2 tersentuh tanpa MODEL/HYP berasal-observasi; audit mencetak `HIT-ORIGIN` sebagai sinyal kekakuan. Resource: `explore-first.md`.
@@ -166,7 +191,19 @@ Detail, env, dan matriks platform: [`mcp/README.md`](mcp/README.md). Contoh manu
 | paksa satu skill | `/skill:<nama>` | rujuk `skills/<nama>/SKILL.md` |
 | loop otonom | — | `python3 scripts/hunt_runner.py <dir> --harness <h>` |
 
-Alur ringkas: **scope/policy → recon → baseline → inventory → access mode → hunt per surface → closeout (coverage) → critical → triage (Q1–Q8 + 4-rung) → chain → re-triage → independent verify → report → dedupe**.
+Alur ringkas v2: **BOOT (policy/scope) → SWEEP → PICK → UNDERSTAND/HYP → PROBE+HARVEST →
+THINK → CHECKPOINT → `hunt_gate.py` PASS → triage klaim → verify → laporan**.
+
+Prompt tunggal untuk sesi baru (ganti `<...>`):
+
+```
+Hunting auto target bug bounty: <target.com>. Base recon ada di <path|belum ada>.
+Tool recon via <WSL Arch|native>. MCP burp/email-bridge/captcha-bridge: <aktif|tidak>.
+Severity: medium/high/critical; skip low kecuali berimpact nyata atau bisa dichain.
+```
+
+Mulai dari kernel otomatis: `bughunt-core` → BOOT → ledger. Variasi: `interaktif`/`manual`,
+`fokus <kelas>`, `lanjut dari <path>`.
 
 ## Update & sinkron
 

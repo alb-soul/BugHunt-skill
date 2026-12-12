@@ -21,7 +21,7 @@ Diambil dari ledger nyata (Swissbankers, Bentley, Route, CyberGhost, Jagoanhosti
 - **Bootstrap `bughunting` "berhenti dan ngobrol"** ikut terbaca saat `/hunt-full` → di-override untuk mode auto.
 - **COVERAGE-GAP tidak memengaruhi verdict** (bug `probe_audit.py`) → sekarang memblokir.
 - **Antrean lapar**: NEXT.md isinya hanya "butuh device/akun/VPN" → `QUEUE-STARVED`.
-- **Label blokir prematur** (`/snap/` diblok → host dicap IP allowlist; API terbuka anonim) → kontrak §19, hunt-core §0E-4.
+- **Label blokir prematur** (`/snap/` diblok → host dicap IP allowlist; API terbuka anonim) → kontrak §19, skills/bughunt-core/methods/surface.md.
 - **Host ADFS diuji path generik** → `tech-playbooks.md` (fingerprint → playbook).
 - **Overclaim tanpa kontrol negatif** (captcha) → `triage-validation` Q6b.
 - **Low yang diremehkan** (custom domain member → pembajakan URL webhook) → Q6c escalation pass.
@@ -62,9 +62,9 @@ Sumber lengkap + peta fase: `field-tips-2026-11.md`. Skill baru: `hunt-ssti`, `h
 
 ## 2026-11-14 — Overlay flow-abuse / source-first (port dari DeepAI)
 
-1. **BTF-12 inline** — jangan hanya ikut alur UI. Endpoint ber-state: batch yang sama berisi fungsi utama + mutasi BTF. Minimum universal BTF-6 (forged state), BTF-7 (cross-account), BTF-12 (unauth) + 1 negative space. Counter `BTF x/12` di `PROBES.md`. Resource: `flow-abuse-and-source-first.md`; checklist M16; hunt-core §0L.
+1. **BTF-12 inline** — jangan hanya ikut alur UI. Endpoint ber-state: batch yang sama berisi fungsi utama + mutasi BTF. Minimum universal BTF-6 (forged state), BTF-7 (cross-account), BTF-12 (unauth) + 1 negative space. Counter `BTF x/12` di `PROBES.md`. Resource: `flow-abuse-and-source-first.md`; checklist M16; skills/bughunt-core/methods/flow-abuse.md.
 2. **INJECTION-MAP** — alias `SOURCE-MAP.md`. Baris `Sanitizer TIDAK`/`TAK-YAKIN` yang `UNTESTED` = gate belum lolos. Ditumbuhkan saat sink ketemu, bukan fase terpisah.
-3. **Hemat konteks** — jangan dump `bug-bounty` / `web2-vuln-classes` / `security-arsenal` penuh di awal sesi. Baca per section saat kelas itu diuji (hunt-core §0G aturan 7).
+3. **Hemat konteks** — jangan dump `bug-bounty` / `web2-vuln-classes` / `security-arsenal` penuh di awal sesi. Baca per section saat kelas itu diuji (skills/bughunt-core/methods/routing.md aturan 7).
 
 ## 2026-11-05 — Batch dari engagement (target di-redact)
 

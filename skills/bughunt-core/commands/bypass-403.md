@@ -104,7 +104,7 @@ tools/waf_response_analyzer.py --classify --status 200 --body /tmp/resp.html \
   --headers /tmp/resp.hdr --baseline /tmp/baseline.json --metrics "200|2048|0.05" --format json
 ```
 
-## Mandatory classification (hunt-core §0I-2)
+## Mandatory classification (skills/bughunt-core/methods/restricted-bypass.md)
 
 Setiap probe 401/403/404 wajib dicatat dengan salah satu status:
 

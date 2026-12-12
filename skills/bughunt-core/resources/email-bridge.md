@@ -1,6 +1,6 @@
 # Email Bridge — Akun Test (LAST RESORT)
 
-> **Prasyarat normatif (hunt-core §0B-3).** Jangan pakai bridge ini saat setup/recon.
+> **Prasyarat normatif (skills/bughunt-core/methods/access.md).** Jangan pakai bridge ini saat setup/recon.
 > Pembuatan akun hanya boleh setelah `NEXT.md` memuat `UNAUTH_EXHAUSTED: ya — bukti U1..U8`
 > dan `AKUN_DIBUTUHKAN_KARENA: <alasan>`. Menguji flow signup/login sebagai attack surface
 > anonim tetap boleh tanpa membuat akun.

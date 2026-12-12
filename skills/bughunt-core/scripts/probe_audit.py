@@ -609,7 +609,7 @@ def scan_understanding(target: str, min_hyp: int = 3) -> list[dict]:
                     "kind": "UNDERSTAND",
                     "priority": prio,
                     "text": f"UNDERSTAND [{row.get('tier')} {prio}] {host}: " + "; ".join(reasons)
-                    + " — OBSERVE (view-source/JS/source map/GTM/flow/spec) → MODEL → HYP (resources/explore-first.md)",
+                    + " — OBSERVE (view-source/JS/source map/GTM/flow/spec) → MODEL → HYP (methods/explore-first.md)",
                 }
             )
     out.sort(key=lambda x: -x["priority"])

@@ -1,46 +1,41 @@
 # Peta Stack Bug Hunting — lintas harness
 
-> **Non-normative overview.** Aturan normatif tetap di `resources/hunt-core.md`
-> (§0A–§0M, §1–§1D, §2–§4) dan kontrak `../contract.md`. **Anti-drift:** ubah
-> routing di hunt-core §0G dulu, lalu sinkronkan file ini. Jangan sebaliknya.
+> **Non-normative overview.** Aturan normatif tetap di kernel `contract.md`
+> (salinan `AGENTS.md`) dan `methods/*.md`. **Anti-drift:** ubah routing di
+> `skills/bughunt-core/methods/routing.md` dulu, lalu sinkronkan file ini. Jangan sebaliknya.
 
 ## Layer diagram
 
 ```
-AGENTS.md          kontrak (auto-load bila harness mendukung; Hermes: tulis
-   │               .hermes.md/AGENTS.md di direktori target lewat /hunt-init)
+AGENTS.md          KERNEL (auto-load bila harness mendukung; Hermes: .hermes.md /
+   │               AGENTS.md di direktori target ditulis /hunt-init)
+   │
+   ▼
+methods/ (12)      L1 — satu pemilik per topik: explore-first · surface · access ·
+   │               restricted-bypass · flow-abuse · input-and-dos · source-sast ·
+   │               radar · floor-matrix · closeout · validation · routing
+   │
    ▼
 prompts/ (11)      entry point Indonesia, canonical — /bughunting, /hunt-clientside,
    │               /hunt-serverside, /hunt-all, /hunt-full, /hunt-init,
    │               /hunt-resume, /hunt-verify, /account, /mapping,
-   │               /update-bughunting-skills
-   │               (Hermes: wrapper skill di-generate install.sh)
-   ▼
-bughunt-core/      skill kontrak + resources/ + templates/ + scripts/ + commands/
+   │               /update-bughunting-skills (Hermes: wrapper digenerate install.sh)
    │
    ▼
-hunt-core.md       fondasi normative (§0 legal · §0B mode · §0D anti-berhenti ·
-   │               §0E recon-ingest · §0F radar+baseline · §0G routing · §0H severity ·
-   │               §0I principal-engineer overlay · §0L flow-abuse/BTF · §0M ARTEX)
-   ▼
-principal-engineer.md  overlay Phase 0–5 (inventory, 401/403 gate, chain,
-   │                   coverage + residual risk) — additive, bukan pengganti
-   ▼
-skills/ (44)       spesialis — dimuat on-demand per fase (tool `skill`)
+skills/ (44)       L2 — spesialis, dimuat on-demand per fase (tool `skill`)
    │
    ▼
-agents/ (11, opsional)  agent harness — TIDAK di-bundle; kontrak tetap jalan tanpa mereka
+resources/         L3 — environment · tech-playbooks · field-tips-* · hunt-news ·
+   │               artex-method · flaresolverr · email-bridge · scripting-conventions ·
+   │               indeks-howtohunt · bughunting-map; templates/ = state hunt
    │
    ▼
-commands/ (38)     LEGACY script toolkit (Agentic-Bug-Hunter) — butuh CWD
-                   ~/Tools/Agentic-Bug-Hunter + tools terinstall (bash install_tools.sh)
+archive/           command legacy 38 file (script toolkit) — tidak terpasang
 ```
 
-Sumber daya pendukung: `resources/` (hunt-core · principal-engineer ·
-flow-abuse-and-source-first · email-bridge · flaresolverr · scripting-conventions ·
-hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF), MCP
-(`email-bridge` + `captcha-bridge` + `burp` opsional), shell sesuai harness
-(Linux/macOS/Windows/WSL; tool recon langsung dari PATH atau lewat
+Sumber daya pendukung: `templates/` (file state hunt + `PHASE0-INVENTORY.md` +
+`PRIMITIVES.md`), MCP (`email-bridge` + `captcha-bridge` + `burp` opsional), shell sesuai
+harness (Linux/macOS/Windows/WSL; tool recon langsung dari PATH atau lewat
 `wsl -d <distro> -- <tool>`).
 
 ## Alias registry
@@ -56,7 +51,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 | `/report` | skill `report-writing` | Format H1/BC/Intigriti/Immunefi |
 | `/chain` | skill `bug-bounty` §Known A→B→C Chains + `triage-validation` | Bug A → B → C untuk severity naik |
 | `/autopilot` | prompt `/hunt-full` + `scripts/hunt_runner.py` (di repo, dijalankan user) | Loop otonom lintas-sesi (tanpa agent eksternal) |
-| `/account` | skill `account-provisioning` + hunt-core §0B-3/§1C | Akun test manual — hanya setelah `UNAUTH_EXHAUSTED` |
+| `/account` | skill `account-provisioning` + `skills/bughunt-core/methods/access.md` | Akun test manual — hanya setelah gate akses anonim |
 | `/pickup` + `/remember` | hunt memory (journal/patterns JSONL) | Resume + log sesi |
 | `/surface` | skill `bb-methodology` + `hunt-checklist` M1 | Ranking attack surface |
 | `fokus <kelas>` (di `/hunt-full`) | pin 1 vuln class + satelit rule (lihat bawah) | Surface completion boleh dipinjam |
@@ -70,7 +65,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 
 | Skill | Fungsi singkat |
 |---|---|
-| `bughunt-core` ★ | Kontrak + resource bersama (hunt-core, PE overlay, BTF, SAST, templates, scripts); muat pertama |
+| `bughunt-core` ★ | Kernel (`contract.md`) + 12 metode + resource/templates/scripts; muat pertama |
 | `hunt-idor-bac` ★ | IDOR/BOLA/BFLA: enumerasi objek, dua sesi, read vs write, tenant, GraphQL/batch |
 | `hunt-ssrf` ★ | Sink fetch server, localhost/private/metadata, bypass allowlist, OOB |
 | `hunt-business-logic` ★ | Harga/kuantitas/kupon/refund, state machine, race/limit, idempotency |
@@ -177,7 +172,7 @@ hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF),
 
 | Path | Isi |
 |---|---|
-| `resources/hunt-core.md` | Normative core §0A–§4 (WAJIB dibaca tiap hunt) |
+| `contract.md` | Normative core §0A–§4 (WAJIB dibaca tiap hunt) |
 | `resources/email-bridge.md` | Akun test last-resort (MCP email-bridge) — prasyarat §0B-3 |
 | `resources/flaresolverr.md` | Solver Cloudflare challenge (Docker :8191) |
 | `resources/scripting-conventions.md` | Bakuan python-first + pola shell rusak yang dilarang |

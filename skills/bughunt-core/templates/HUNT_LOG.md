@@ -1,7 +1,7 @@
 # HUNT_LOG — <target>
 
 > Log kronologis (append-only, jangan dirapikan). Satu baris per aksi nyata
-> (hunt-core §0D). Sesi baru cukup membaca file ini + NEXT.md untuk tahu posisi.
+> (skills/bughunt-core/methods/closeout.md). Sesi baru cukup membaca file ini + NEXT.md untuk tahu posisi.
 
 Format: `timestamp | aksi/command | hasil ringkas | status`
 

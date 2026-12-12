@@ -7,7 +7,7 @@ description: Complete bug bounty workflow — recon, pre-hunt learning, vulnerab
 
 Full pipeline: Recon -> Learn -> Hunt -> Validate -> Report. One skill for everything.
 
-> **Overlay wajib:** `../bughunt-core/resources/principal-engineer.md` — Phase 0–5, gate
+> **Overlay wajib:** `../bughunt-core/contract.md` — Phase 0–5, gate
 > 401/403 7-kategori, second-order impact/chaining, coverage matrix + residual
 > risk. File ini adalah referensi; overlay yang mengatur urutan gate.
 
@@ -75,7 +75,7 @@ server-side, 12-axis input validation, ReDoS, business logic) against every
 anonymous-reachable sink. Injection is not an authenticated-only bug class.
 
 **Account gate:** do not register until the U1–U8 unauth-exhaustion checklist
-passes (hunt-core §0B-3 / bb-methodology Phase 0.5) and `UNAUTH_EXHAUSTED: yes`
+passes (skills/bughunt-core/methods/access.md / bb-methodology Phase 0.5) and `UNAUTH_EXHAUSTED: yes`
 is recorded in `NEXT.md`. Only then load auth **once** at that point and let
 every downstream tool (httpx, katana, ffuf, nuclei, dalfox, the SQLi / SSTI
 / upload PoC verifiers) send those headers automatically.
@@ -1656,7 +1656,7 @@ When payout is being downgraded, use these counters:
 > **Tidak perlu instalasi ulang.** Skill ini sudah aktif di
 > `skills/bug-bounty/`; muat lewat tool `skill` atau biarkan
 > auto-load DeepAI Code. Untuk stack lengkap, lihat `../bughunt-core/contract.md`,
-> `../bughunt-core/resources/bughunting-map.md`, dan `../bughunt-core/resources/hunt-core.md`.
+> `../bughunt-core/resources/bughunting-map.md`, dan `../bughunt-core/contract.md`.
 
 ## FLARESOLVERR (Cloudflare Challenge bypass for testing)
 A 403 with `cf-mitigated: challenge` / `Just a moment...` is an edge fingerprint check, not a WAF verdict — don't file it as "blocked" and don't burn time rotating User-Agents (Chrome/Firefox spoofing never clears a managed challenge). Solve with FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA. Know the limits: clearance is IP-bound, AWS-WAF bot tokens aren't issued, sensitive paths (OTP) may IP-ban after repeats (cooldown, max 1 retry). Full protocol: `../bughunt-core/resources/flaresolverr.md`.

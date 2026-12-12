@@ -21,7 +21,7 @@ Recon bukan hanya daftar URL. Output Phase 0 wajib **`PHASE0-INVENTORY.md`**
 - peta hierarkis + coverage matrix + residual risk.
 
 Sebelum sweep: baseline random-path per host + route oracle 7 verb
-(`GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`). Detail: `../bughunt-core/resources/principal-engineer.md` §2.
+(`GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`). Detail: `../bughunt-core/contract.md` §2.
 
 ---
 
@@ -237,7 +237,7 @@ grep -iE 'secret|token|key|password|api' /tmp/gtm.js
 ### SAST + secret scan (Semgrep/gitleaks/trufflehog)
 
 Setelah JS/source map terkumpul, jalankan SAST dan secret scan **sebelum**
-fuzzing. Detail: `../bughunt-core/resources/sast.md`.
+fuzzing. Detail: `../bughunt-core/methods/source-sast.md`.
 
 ```bash
 # Semgrep pada JS/source map (batasi ukuran bundle)
@@ -688,7 +688,7 @@ Open Burp Suite. Browse the app with proxy on **anonymously**:
 5. Look for endpoints not in your URL list
 
 > **Do NOT register an account here.** Account creation is a last resort
-> (hunt-core §0B-3 / bb-methodology Phase 0.5): only after the anonymous
+> (skills/bughunt-core/methods/access.md / bb-methodology Phase 0.5): only after the anonymous
 > surface is exhausted and `UNAUTH_EXHAUSTED` is recorded in `NEXT.md`.
 
 ### After 30 min: Prioritize

@@ -14,7 +14,7 @@ ter-autentikasi tidak terputus.
 Registrasi adalah **last resort**, bukan langkah recon. Sebelum memanggil tool
 apa pun:
 
-1. `NEXT.md` memuat `UNAUTH_EXHAUSTED: ya — bukti U1..U8` (hunt-core §0B-3).
+1. `NEXT.md` memuat `UNAUTH_EXHAUSTED: ya — bukti U1..U8` (skills/bughunt-core/methods/access.md).
 2. `NEXT.md` memuat `AKUN_DIBUTUHKAN_KARENA: <alasan spesifik>` — bukan
    "biar lengkap".
 3. Target ada di scope program (§0A), dan program tidak melarang pembuatan akun.
@@ -70,7 +70,7 @@ registrasi tanpa bukti.
    ```
 2. **Buka/inspeksi flow register** (Burp/curl). Catat field wajib, aturan
    password, dan apakah ada `confirmPassword`, `terms`, `inviteCode`.
-3. **Isi form** dengan penanda write-guard (hunt-core §0H):
+3. **Isi form** dengan penanda write-guard (skills/bughunt-core/methods/validation.md):
    - display name: `POC Security Test <epoch>` (mis. `POC Security Test 1762900000`)
    - email: address dari langkah 1
    - password: generated (simpan di state; jangan pakai password pribadi)

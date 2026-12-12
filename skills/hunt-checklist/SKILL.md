@@ -11,7 +11,7 @@ Skill pendamping seluruh workflow hunting. Tugasnya: memastikan **lantai minimum
 > metode umum sudah dicoba?", bukan "apakah target sudah dipahami?". Temuan
 > bernilai biasanya spesifik target (route yang hanya dijaga di client, flag
 > beta, tag GTM, field tersembunyi) dan tidak ada di baris mana pun. Jalankan
-> **explore-first** dulu per unit (`../bughunt-core/resources/explore-first.md`:
+> **explore-first** dulu per unit (`../bughunt-core/methods/explore-first.md`:
 > OBSERVE → `MODEL:` → ≥3 `[HYP-xx] (dari: …)` → `[ANOM-xx]`), baru matriks ini
 > untuk menutup sisa. Matriks penuh tanpa HYP/ANOM = hunt kaku.
 
@@ -31,7 +31,7 @@ Sumber metodologi: [HowToHunt](https://kathan19.gitbook.io/howtohunt) (KathanP19
 ## §1 Pre-probe gates (berlaku untuk SEMUA baris)
 
 - [ ] ACCESS MODE tercatat (RICH/PARTIAL/UNAUTH) — tanpa ini jangan mulai.
-- [ ] **UNAUTH-FIRST gate**: belum ada akun → sweep anonim dulu. Registrasi/pembuatan akun HANYA setelah checklist U1–U8 (hunt-core §0B-3) lulus dan dicatat `UNAUTH_EXHAUSTED: ya` di `NEXT.md`. Menguji flow signup/login sebagai attack surface tetap boleh tanpa akun.
+- [ ] **UNAUTH-FIRST gate**: belum ada akun → sweep anonim dulu. Registrasi/pembuatan akun HANYA setelah checklist U1–U8 (skills/bughunt-core/methods/access.md) lulus dan dicatat `UNAUTH_EXHAUSTED: ya` di `NEXT.md`. Menguji flow signup/login sebagai attack surface tetap boleh tanpa akun.
 - [ ] **FASE U = hunt aktif**: selama gate terbuka, tiap unit surface tetap menjalankan matriks applicable dari M1–M17 — termasuk injeksi (XSS/DOM/postMessage, SQLi/NoSQLi/SSTi/CMDi/XXE/SSRF/LFI, ReDoS), app-layer DoS bounded (M14), source/SAST bila source/JS/APK tersedia (M15), flow abuse BTF inline (M16) pada flow anonim ber-state, 12 sumbu `input-validation`, dan business logic pada flow anonim. Endpoint terdaftar saja ≠ exhausted.
 - [ ] Baseline calibration: probe 1 path random per host SEBELUM sweep; status tanpa baseline = noise.
 - [ ] Route oracle: sweep GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD; `405` + `Allow:` = route ADA, uji tiap verb.
@@ -158,7 +158,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M12 — 401/403 / access-denied bypass (per endpoint restricted)
 
-> **Gate tambahan dari overlay `principal-engineer` (hunt-core §0I-2).** M3
+> **Gate tambahan dari overlay `principal-engineer` (skills/bughunt-core/methods/restricted-bypass.md).** M3
 > menguji bypass dalam konteks IDOR; M12 adalah gate tersendiri untuk **setiap**
 > 401/403/404 mencurigakan sebelum endpoint ditandai "protected". Wajib dicatat
 > `BYPASSED` / `FAILED` / `MUT n/N` / `AUTH-BLOCKED` / `NOT TESTED` + bukti.
@@ -179,7 +179,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M13 — Error handling, feature flag, hidden functionality (per app/endpoint)
 
-> **Gate tambahan overlay `principal-engineer` (hunt-core §0I-4).** Error dan
+> **Gate tambahan overlay `principal-engineer` (skills/bughunt-core/methods/radar.md).** Error dan
 > fitur tersembunyi adalah sumber info disclosure + hidden attack surface.
 
 - [ ] Force error: type confusion, oversized, null, array/object, duplicate, special char
@@ -190,7 +190,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M14 — App-Layer DoS (per input/surface — bounded, bukan network DDoS)
 
-> Overlay `principal-engineer` §5.6a + hunt-core §0J. **Network/volumetric DoS = OOS.**
+> Overlay `principal-engineer` §5.6a + skills/bughunt-core/methods/input-and-dos.md. **Network/volumetric DoS = OOS.**
 > **App-layer DoS hanya diuji jika `PROGRAM-RULES.md` mengizinkan** (banyak program
 > melarang stress/DoS). Wajib bounded: 1–2 request per hipotesis, timeout 10s,
 > stop jika >5s; dilarang flood/paralel massal. Policy silent → `N-A`.
@@ -225,7 +225,7 @@ Legenda kolom Route: skill yang di-load sebelum eksekusi baris itu. `HTH:` = pan
 
 ### M16 — Flow abuse (break the flow) & negative space (inline per endpoint)
 
-> Overlay: `../bughunt-core/resources/flow-abuse-and-source-first.md` (hunt-core §0L).
+> Overlay: `../bughunt-core/methods/flow-abuse.md` (skills/bughunt-core/methods/flow-abuse.md).
 > **Dijalankan sambil probe, bukan fase terpisah**: begitu endpoint ber-state
 > disentuh, mutasinya masuk batch request yang sama. "Sudah mengikuti alur UI"
 > bukan bukti.
@@ -277,7 +277,7 @@ Kode: HIT (terbukti + PoC) · DEAD (terbukti negatif + bukti) · N-A (tak applic
 
 Status hidup: ✅ Fully covered · 🔄 In progress · ⏳ Pending · 🔥 High priority ·
 ⚠️ Residual risk. Update minimal tiap 5 siklus; jangan klaim exhausted tanpa
-matriks ini terisi (hunt-core §0D/§0I-6).
+matriks ini terisi (skills/bughunt-core/methods/closeout.md/§0I-6).
 
 ## §4 Sinkronisasi skill (agent opsional)
 
@@ -305,10 +305,10 @@ matriks ini terisi (hunt-core §0D/§0I-6).
 | Chain low→impact | `bug-bounty` §Known A→B→C Chains + `triage-validation` |
 | Inventory Phase 0 / coverage / residual risk | `principal-engineer` + `../bughunt-core/templates/PHASE0-INVENTORY.md` |
 | Flow abuse / BTF / negative space / INJECTION-MAP | resource `flow-abuse-and-source-first.md` + M16 |
-| Bypass 401/403/404 | hunt-core §0I-2 → `/bypass-403` → `security-arsenal` |
+| Bypass 401/403/404 | skills/bughunt-core/methods/restricted-bypass.md → `/bypass-403` → `security-arsenal` |
 | Tulis laporan H1/BC | `report-writing` |
 
-Alur baku per HIT: matriks ini → `triage-validation` → (chain: `bug-bounty` §A→B→C bila low) → `report-writing`. Skill ini TAK PERNAH menulis laporan; ia hanya memastikan tidak ada probe yang miss. (Tabel routing normatif: hunt-core §0G; peta global & alias: `../bughunt-core/resources/bughunting-map.md`.)
+Alur baku per HIT: matriks ini → `triage-validation` → (chain: `bug-bounty` §A→B→C bila low) → `report-writing`. Skill ini TAK PERNAH menulis laporan; ia hanya memastikan tidak ada probe yang miss. (Tabel routing normatif: skills/bughunt-core/methods/routing.md; peta global & alias: `../bughunt-core/resources/bughunting-map.md`.)
 
 ## §5 Indeks HowToHunt (rujukan cepat per kelas)
 

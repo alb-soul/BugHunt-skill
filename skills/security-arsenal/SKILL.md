@@ -836,7 +836,7 @@ Status `405 Method Not Allowed` = **route ADA, verb salah**. Ini peta surface, b
 
 Sweep verb minimum: `GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD`. Jalankan otomatis saat `ACCESS_MODE=UNAUTH` — di mode itu surface publik adalah satu-satunya sumber kebenaran. Contoh nyata: `GET /v1/users/{id}` → 405/401 sementara `PATCH /v1/users/{id}` → 401; route `PATCH` hanya terlihat lewat sweep verb, dan justru route itulah yang jadi kandidat IDOR paling bernilai.
 
-> **Mandatory gate (hunt-core §0I-2 / overlay `principal-engineer`):** setiap
+> **Mandatory gate (skills/bughunt-core/methods/restricted-bypass.md / overlay `principal-engineer`):** setiap
 > 401/403/404 mencurigakan wajib melewati **7 kategori** — path/encoding,
 > method+override, header, parameter tricks, protocol, auth context,
 > tech/WAF-specific — sebelum ditandai "protected". Catat

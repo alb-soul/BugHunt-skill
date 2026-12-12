@@ -7,7 +7,7 @@ description: "IDOR / Broken Access Control / BOLA-BFLA — enumerate object IDs,
 
 > **Fase:** Phase 2 (map object) → Phase 3 (H+V, BOLA/BFLA) → Phase 4 (proof).
 > **Gate:** data user lain **read-only**; write lintas akun hanya dengan 2 akun
-> sendiri + marker `poc-` (hunt-core §0H). Jangan mengubah/menghapus data victim.
+> sendiri + marker `poc-` (skills/bughunt-core/methods/validation.md). Jangan mengubah/menghapus data victim.
 
 ## 0. Prinsip
 
@@ -117,7 +117,7 @@ dengan body sama → SPA fallback, bukan IDOR.
 - **HIT:** objek/fungsi milik identitas lain bisa dibaca/diubah dengan dua sesi
   sendiri; diff respons + field yang bocor.
 - **DEAD:** 401/403 konsisten di semua identitas setelah 7 kategori bypass
-  (hunt-core §0I-2) — bukan `N-A` tanpa bukti.
+  (skills/bughunt-core/methods/restricted-bypass.md) — bukan `N-A` tanpa bukti.
 - **N-A:** objek publik by design / tidak ada ID objek / self-only tanpa consumer.
 - **Routing:** `hunt-checklist` M3, `input-validation` (format/ID confusion),
   `hunt-session` (dua sesi), `triage-validation` sebelum lapor.

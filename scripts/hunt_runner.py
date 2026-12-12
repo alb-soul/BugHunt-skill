@@ -259,7 +259,7 @@ def build_prompt(target: str, item: dict) -> str:
     text = item.get("text", "")
     common = (
         f"Lanjutkan hunt otonom di direktori `{target}`.\n"
-        "Muat skill `bughunt-core` (kontrak) dan `hunt-checklist` bila belum.\n"
+        "Muat kernel `bughunt-core` (contract.md + methods/) dan `explore-first` bila belum.\n"
         "Aturan: cek scope.json dulu, patuhi PROGRAM-RULES.md, write hanya di "
         "akun test sendiri + marker poc-, jangan DoS jaringan.\n"
         "DILARANG menulis ringkasan/berhenti sebelum `hunt_gate.py .` PASS; "

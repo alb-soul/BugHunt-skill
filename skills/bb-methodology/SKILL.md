@@ -43,7 +43,7 @@ Before touching any tool:
 bernilai lalu jalankan 12 mutasi BTF (skip step, reorder, replay, race,
 forged terminal state, cross-account state, partial completion, numeric abuse,
 downgrade, stale token, unauth transition) — checklist lengkap di
-`../bughunt-core/resources/flow-abuse-and-source-first.md` §2. Minimum universal:
+`../bughunt-core/methods/flow-abuse.md` §2. Minimum universal:
 BTF-6 + BTF-7 + BTF-12 + 1 negative space, inline di batch probe yang sama
 (`hunt-checklist` M16). "Sudah dicoba di UI" bukan bukti.
 
@@ -184,7 +184,7 @@ High-signal prompts:
 
 ### Principal Engineer Overlay (Phase 0–5 mapping — WAJIB)
 
-`../bughunt-core/resources/principal-engineer.md` adalah overlay canonical yang mengadopsi
+`../bughunt-core/contract.md` adalah overlay canonical yang mengadopsi
 prompt "Principal Security Engineer + Elite Bug Hunter + Tech Lead". Muat di
 awal hunt. Ia **tidak mengganti** 5-phase flow di bawah — ia memetakan phase
 prompt ke phase OpenCode + artefak wajib:
@@ -207,7 +207,7 @@ Tiga gate baru yang wajib dibawa dari overlay:
 3. **Coverage matrix + residual risk** — status ✅/🔄/⏳/🔥/⚠️; area tidak
    "done" tanpa multi-teknik.
 
-Detail + template: `../bughunt-core/resources/principal-engineer.md`,
+Detail + template: `../bughunt-core/contract.md`,
 `../bughunt-core/templates/PHASE0-INVENTORY.md`, `../bughunt-core/templates/PROBES.md`.
 
 ### Phase 0: SESSION START (Every Time)

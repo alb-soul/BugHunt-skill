@@ -1,6 +1,6 @@
 # Templates — File State Hunting
 
-Salin ke direktori target saat memulai hunt (hunt-core §0D/§0E/§0F).
+Salin ke direktori target saat memulai hunt (skills/bughunt-core/methods/closeout.md/§0E/§0F).
 Sesi baru harus bisa lanjut hanya dengan membaca file-file ini.
 
 | File | Fungsi | Kapan diupdate |
@@ -15,4 +15,4 @@ Sesi baru harus bisa lanjut hanya dengan membaca file-file ini.
 | `PROBES.md` | Matriks probe anti-miss per unit surface (M1–M15, termasuk bypass 401/403 + coverage matrix) | Per unit surface; baris SATELIT saat mode fokus |
 
 Aturan gate: "surface exhausted" hanya boleh diklaim bila Surface Completion
-Gate (hunt-core §0D) lolos, dengan bukti dituliskan.
+Gate (skills/bughunt-core/methods/closeout.md) lolos, dengan bukti dituliskan.
