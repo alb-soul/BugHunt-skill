@@ -24,7 +24,8 @@ $ARGUMENTS
 1. Scope re-read dari halaman policy → `scope.json` + `PROGRAM-RULES.md` (`USER_AGENT`/`REQUIRED_HEADERS`/`MAX_REQ_PER_SEC`). Ledger belum ada → `hunt_init.py`. Target CLI tidak otomatis in-scope. Wajib lulus `python3 ../skills/bughunt-core/scripts/hunt_policy.py <dir> --require-automation` sebelum traffic otomatis.
 2. `python3 ../skills/bughunt-core/scripts/host_sweep.py <dir> --from <tiap file host/subdomain di base recon> --merge` → `hosts.tsv`.
 3. `python3 ../skills/bughunt-core/scripts/probe_audit.py <dir> --all --next 15` → isi `NEXT.md` → mulai dari item #1.
-4. Host ber-`tech` → `../skills/bughunt-core/resources/tech-playbooks.md` dulu.
+4. **Explore-first per host** (`../skills/bughunt-core/resources/explore-first.md`): OBSERVE (view-source, JS bundle + source map, endpoint/spec, sink → INJECTION-MAP, GTM/dataLayer, flow & state, integrasi, error/header; host ber-`tech` → `../skills/bughunt-core/resources/tech-playbooks.md`) → `MODEL: <host> …` → ≥3 `[HYP-xx] … (dari: <observasi>)` → uji → `[ANOM-xx]` untuk tiap penyimpangan.
+5. Daftar kelas (clientside/serverside/IV-12/bizlogic/M1–M17) = **lantai minimum, bukan batas** — dipakai setelah HYP untuk menutup sisa. Matriks penuh tanpa HYP/ANOM = hunt kaku → kembali ke OBSERVE.
 
 ## Semantik
 - Perintah ini **identik dengan `/hunt-all auto $ARGUMENTS`**.

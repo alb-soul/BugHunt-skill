@@ -1,8 +1,18 @@
-# PROBES — Matriks Probe Anti-Miss (dari skill `hunt-checklist`)
+# PROBES — Ledger per unit surface (explore-first, lalu lantai kelas)
 
 Salin satu seksi di bawah ini ke `PROBES.md` di direktori target **per unit
-surface** (satu endpoint / satu host / satu fitur). Isi baris dari matriks
-§2 `hunt-checklist` (M1–M17) yang applicable.
+surface** (satu host / app / fitur). **Urutannya penting** (kontrak §25,
+`resources/explore-first.md`):
+
+1. **OBSERVE** unit itu: view-source, JS bundle + source map, endpoint/spec,
+   sink, GTM/dataLayer, flow & state, integrasi, error/header, playbook produk.
+2. **MODEL:** satu baris (≥80 karakter, tanpa `|`).
+3. **HYP** ≥3, spesifik target, masing-masing `(dari: <observasi>)`.
+4. **ANOM** untuk setiap respons yang menyimpang.
+5. Baru **lantai kelas** (`hunt-checklist` M1–M17) untuk menutup sisa.
+
+Daftar lantai = cakupan MINIMUM yang diaudit gate, **bukan batas eksplorasi**.
+Matriks terisi penuh tanpa satu pun HYP/ANOM = tanda hunt kaku.
 
 Status:
 - `OPEN` / `PARTIAL` → masih bisa dikerjakan (gate akan menahan klaim selesai).
@@ -19,6 +29,25 @@ Aturan keras:
 ## <unit surface> — <tanggal>
 ACCESS_MODE: <RICH|PARTIAL|UNAUTH> | scope: <in-scope|out-of-scope> | baseline: random-path = <kode/isi ringkas>
 
+### Model (wajib — satu baris `MODEL:`, tanpa `|`, ≥80 karakter)
+Contoh format (fenced, tidak dihitung audit — tulis versi nyata di luar fence):
+```text
+MODEL: app.target.com — SPA React; aktor guest/user/admin (role dari JWT claim r); data invoice+payout; trust: merchant_id dari body, harga dihitung client; state draft→paid via webhook; output ke email+PDF; asumsi dev: route admin cukup disembunyikan di bundle
+```
+
+### Hipotesis dari pemahaman (≥3, spesifik target, wajib `(dari: …)`)
+```text
+- [HYP-01] app.target.com POST /api/v2/payouts percaya merchant_id dari body → payout ke merchant lain (dari: main.js fetch payout + MODEL trust) | OPEN | YYYY-MM-DD
+- [HYP-02] app.target.com /internal/export hanya dijaga `if (role==='admin')` di bundle (dari: chunk-admin.js route table) | OPEN | YYYY-MM-DD
+- [HYP-03] app.target.com tag GTM Custom HTML menulis utm_content ke DOM (dari: gtm.js?id=GTM-XXXX tag 14) | OPEN | YYYY-MM-DD
+```
+
+### Anomali (setiap penyimpangan dari baseline/ekspektasi)
+```text
+- [ANOM-01] app.target.com /api/v2/users?id=1e0 → 200 + 2 objek (normal 1) | OPEN | YYYY-MM-DD
+```
+
+### Lantai kelas (minimum — bukan batas; isi setelah HYP)
 - [IDOR-1] ganti ID→akun lain | OPEN | YYYY-MM-DD
 - [XSS-2] stored di nama | OPEN | YYYY-MM-DD
 - [SSRF-3] param url= | OPEN | YYYY-MM-DD
@@ -46,6 +75,9 @@ Status hidup: ✅ Fully covered · 🔄 In progress · ⏳ Pending · 🔥 High 
 ## Contoh baris terisi (referensi format — fenced, tidak dihitung audit)
 
 ```text
+MODEL: api.example.com — API REST v1/v2 untuk SPA; aktor guest/user; data profil pelanggan (kunden); auth via middleware path-prefix /api/ws; asumsi dev: filter path cocok dengan routing
+- [HYP-01] api.example.com filter auth mencocokkan path mentah, router menormalisasi → varian encoding lolos (dari: 401 di /api/ws/kunden + 200 di /api/ws/health) | HIT (poc-kunden_20261201.json) | 2026-12-01
+- [ANOM-01] api.example.com /api/ws/kunden;x → 404 bukan 401 (beda perilaku filter) | HIT (mengarah ke HYP-01) | 2026-12-01
 - [XSS-2] stored di nama | HIT (PoC: poc-xss-nama_20261201.png) → triage | 2026-12-01
 - [IDOR-1] ganti ID→akun lain | DEAD (403 konsisten; MUT 40/40 seed=7f3a) | 2026-12-01
 - [SSRF-3] param url= | N-A (tidak ada param URL di surface ini) | 2026-12-01

@@ -5,6 +5,7 @@ Jalankan:
   python3 -m unittest discover -s skills/bughunt-core/scripts -p "test_*.py"
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -279,6 +280,80 @@ class ProbeAuditTests(unittest.TestCase):
     def test_runnable_queue_not_starved(self):
         items = [{"text": "IDOR /api/account/{id}"}, {"text": "MUT sweep /admin"}, {"text": "XSS ?q="}]
         self.assertEqual(probe_audit.scan_queue_starved(items, gaps=5), [])
+
+    # ---- v1.8: explore-first (MODEL + HYP berasal-observasi), HIT-ORIGIN ----
+
+    FLOOR_ONLY = (
+        "- [M12] admin.example.com / | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-12\n"
+        "- [INJ-CLIENT] admin.example.com XSS | DEAD (2 family) | 2026-12-12\n"
+    )
+    MODEL_LINE = (
+        "MODEL: admin.example.com — Jenkins 2.440 di balik nginx; aktor anonim/user/admin; "
+        "data: log build + kredensial job; trust: header X-Forwarded-User dari proxy; asumsi dev: hanya internal\n"
+    )
+    SOURCED_HYPS = "".join(
+        f"- [HYP-0{i}] admin.example.com hipotesis {i} spesifik (dari: /api/json + header X-Jenkins) | DEAD (bukti req-{i}) | 2026-12-12\n"
+        for i in range(1, 4)
+    )
+
+    def test_floor_only_host_needs_understanding(self):
+        d = self._hosts(self.FLOOR_ONLY, self.HOSTS_TSV)
+        items = probe_audit.scan_understanding(d)
+        self.assertEqual(len(items), 1)
+        self.assertIn("admin.example.com", items[0]["text"])
+        self.assertIn("MODEL", items[0]["text"])
+        self.assertIn("0/3", items[0]["text"])
+
+    def test_model_and_sourced_hyps_satisfy_gate(self):
+        d = self._hosts(self.FLOOR_ONLY + self.MODEL_LINE + self.SOURCED_HYPS, self.HOSTS_TSV)
+        self.assertEqual(probe_audit.scan_understanding(d), [])
+
+    def test_generic_hyps_without_source_not_counted(self):
+        generic = "".join(
+            f"- [HYP-0{i}] admin.example.com cek XSS umum | DEAD | 2026-12-12\n" for i in range(1, 4)
+        )
+        d = self._hosts(self.FLOOR_ONLY + self.MODEL_LINE + generic, self.HOSTS_TSV)
+        items = probe_audit.scan_understanding(d)
+        self.assertEqual(len(items), 1)
+        self.assertIn("generik", items[0]["text"])
+
+    def test_short_model_rejected(self):
+        d = self._hosts(self.FLOOR_ONLY + "MODEL: admin.example.com — jenkins\n" + self.SOURCED_HYPS, self.HOSTS_TSV)
+        self.assertIn("MODEL", probe_audit.scan_understanding(d)[0]["text"])
+
+    def test_untouched_and_low_tier_hosts_skipped(self):
+        # www (P3) tersentuh tanpa MODEL → tidak dituntut; admin belum disentuh → urusan HOST-UNTOUCHED.
+        d = self._hosts("- [RADAR] www.example.com landing | DEAD (statis) | 2026-12-12\n", self.HOSTS_TSV)
+        self.assertEqual(probe_audit.scan_understanding(d), [])
+
+    def test_open_anom_and_hyp_block_like_open_rows(self):
+        d = self._ledger("- [ANOM-01] x.example.com 200 vs 404 | OPEN | 2026-12-12\n- [HYP-01] y (dari: js) | OPEN | 2026-12-12\n")
+        self.assertEqual(len(probe_audit.scan_probes(os.path.join(d, "PROBES.md"))), 2)
+
+    def test_understand_in_all_and_queue(self):
+        d = self._hosts(self.FLOOR_ONLY, self.HOSTS_TSV)
+        r = self._cli(d, "--all", "--next", "10", "--json")
+        data = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(data["understand_count"], 1)
+        self.assertIn("UNDERSTAND", [q["kind"] for q in data["queue"]])
+        self.assertEqual(r.returncode, 1)
+
+    def test_hit_origin_counts(self):
+        probes = (
+            "- [HYP-01] a (dari: js) | HIT (poc-a.json) | 2026-12-12\n"
+            "- [ANOM-02] b | HIT (poc-b.json) | 2026-12-12\n"
+            "- [XSS-2] c | HIT (poc-c.png) | 2026-12-12\n"
+            "- [IDOR-1] d | DEAD | 2026-12-12\n"
+        )
+        d = self._ledger(probes)
+        self.assertEqual(probe_audit.hit_origin(d), {"hyp": 1, "anom": 1, "nov": 0, "floor": 1})
+
+    def test_template_examples_not_counted(self):
+        tpl = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "PROBES.md")
+        d = self._ledger(probe_audit.read(tpl))
+        texts = " ".join(x["text"] for x in probe_audit.scan_probes(os.path.join(d, "PROBES.md")))
+        self.assertNotIn("HYP-0", texts)
+        self.assertNotIn("ANOM-0", texts)
 
 
 if __name__ == "__main__":

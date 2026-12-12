@@ -561,6 +561,74 @@ def scan_queue_starved(next_items: list[dict], gaps: int) -> list[dict]:
     ]
 
 
+MODEL_RE = re.compile(r"^\s*MODEL:\s*\S+", re.I)
+HYP_RE = re.compile(r"^\s*[-*]\s*\[HYP-[A-Za-z0-9]+\]")
+SOURCED_RE = re.compile(r"\(\s*(dari|src|source)\s*:", re.I)
+MODEL_MIN_CHARS = 80
+
+
+def scan_understanding(target: str, min_hyp: int = 3) -> list[dict]:
+    """Gate explore-first (v1.8): host P1/P2 yang disentuh wajib MODEL + ≥N HYP berasal-observasi.
+
+    Menutup kegagalan "daftar kelas jadi batas": agent mengisi baris lantai
+    (INJ-CLIENT, IV-12, ...) tanpa pernah memodelkan target. HYP tanpa
+    `(dari: <observasi>)` dihitung generik dan tidak masuk hitungan.
+    """
+    hosts = load_hosts_tsv(target)
+    if not hosts:
+        return []
+    lines = strip_fences(read(os.path.join(target, "PROBES.md"))).splitlines()
+    lower = [ln.lower() for ln in lines]
+    out = []
+    for host, row in hosts.items():
+        if row.get("disposition") != "LIVE" or row.get("tier") not in ("P1", "P2"):
+            continue
+        if not any(_token_in(ln, host) for ln in lower):
+            continue  # belum disentuh → urusan HOST-UNTOUCHED, bukan UNDERSTAND
+        has_model = any(
+            MODEL_RE.match(ln) and _token_in(ln.lower(), host) and len(ln.strip()) >= MODEL_MIN_CHARS
+            for ln in lines
+        )
+        hyps = [ln for ln in lines if HYP_RE.match(ln) and _token_in(ln.lower(), host)]
+        sourced = [ln for ln in hyps if SOURCED_RE.search(ln)]
+        reasons = []
+        if not has_model:
+            reasons.append(f"belum ada `MODEL: {host} …` (≥{MODEL_MIN_CHARS} karakter)")
+        if len(sourced) < min_hyp:
+            generic = len(hyps) - len(sourced)
+            reasons.append(
+                f"HYP berasal-observasi {len(sourced)}/{min_hyp}"
+                + (f" ({generic} HYP tanpa `(dari: …)` = generik)" if generic else "")
+            )
+        if reasons:
+            prio = int(row.get("priority") or 0)
+            out.append(
+                {
+                    "file": "PROBES.md",
+                    "line": 0,
+                    "kind": "UNDERSTAND",
+                    "priority": prio,
+                    "text": f"UNDERSTAND [{row.get('tier')} {prio}] {host}: " + "; ".join(reasons)
+                    + " — OBSERVE (view-source/JS/source map/GTM/flow/spec) → MODEL → HYP (resources/explore-first.md)",
+                }
+            )
+    out.sort(key=lambda x: -x["priority"])
+    return out
+
+
+def hit_origin(target: str) -> dict:
+    """Hitung HIT per asal: HYP/ANOM/NOV (pemahaman) vs lantai kelas. Sinyal kekakuan hunt."""
+    counts = {"hyp": 0, "anom": 0, "nov": 0, "floor": 0}
+    for line in strip_fences(read(os.path.join(target, "PROBES.md"))).splitlines():
+        if not re.search(r"\|\s*HIT\b", line, re.I):
+            continue
+        m = TAG_ROW.match(line)
+        tag = m.group(1).upper() if m else ""
+        key = "hyp" if tag.startswith("HYP-") else "anom" if tag.startswith("ANOM-") else "nov" if tag.startswith("NOV-") else "floor"
+        counts[key] += 1
+    return counts
+
+
 def _mut_annotation(text: str) -> tuple[int, int] | None:
     m = MUT_RE.search(text)
     if not m:
@@ -651,11 +719,13 @@ def main() -> int:
     p.add_argument("--min-mut", type=int, default=40, help="minimum varian MUT untuk route terlarang")
     p.add_argument("--strict", action="store_true", help="AUTH-BLOCKED dihitung sebagai blocker (lama)")
     p.add_argument("--hosts", action="store_true", help="gate host: hosts.tsv (host_sweep.py) + host LIVE unik disentuh")
-    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts")
+    p.add_argument("--understand", action="store_true", help="gate explore-first: host P1/P2 tersentuh wajib MODEL + ≥N HYP")
+    p.add_argument("--min-hyp", type=int, default=3, help="minimum HYP berasal-observasi per host P1/P2")
+    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts --understand")
     p.add_argument("--next", type=int, default=0, metavar="N", help="cetak N item antrean kerja berikutnya (urut prioritas)")
     args = p.parse_args()
     if args.all:
-        args.coverage = args.depth = args.hosts = True
+        args.coverage = args.depth = args.hosts = args.understand = True
 
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
@@ -692,10 +762,12 @@ def main() -> int:
     if host_items and host_items[0]["kind"] == "HOST-SWEEP":
         host_names |= set(surface_host_keys(target))
     coverage_items = [c for c in coverage_items if c["text"].rsplit(" ", 1)[-1] not in host_names]
-    gaps = len(open_items) + len(depth_items) + len(coverage_items) + len(host_items)
+    understand_items = scan_understanding(target, args.min_hyp) if args.understand else []
+    origin = hit_origin(target)
+    gaps = len(open_items) + len(depth_items) + len(coverage_items) + len(host_items) + len(understand_items)
     starved = scan_queue_starved(next_items, gaps)
 
-    work = open_items or depth_items or coverage_items or host_items or starved or runnable_next
+    work = open_items or depth_items or coverage_items or host_items or understand_items or starved or runnable_next
     verdict = "blocked" if work else ("residual" if blocked_items else "clean")
     if args.strict and blocked_items:
         verdict = "blocked"
@@ -706,6 +778,7 @@ def main() -> int:
         queue += [dict(it, kind="PROBE-OPEN") for it in open_items]
         queue += [dict(it, kind="PROBE-NEXT") for it in runnable_next]
         queue += [it for it in host_items if it["kind"] in ("HOST-SWEEP", "HOST-UNSWEPT")]
+        queue += understand_items
         queue += [it for it in host_items if it["kind"] == "HOST-UNTOUCHED" and it["priority"] >= 35]
         queue += [dict(it, kind="DEPTH", text=f"{it['reason']}: {it['text']}") for it in depth_items]
         queue += [dict(it, kind="COVERAGE") for it in coverage_items]
@@ -718,6 +791,8 @@ def main() -> int:
         "blocked_count": len(blocked_items),
         "coverage_count": len(coverage_items),
         "host_count": len(host_items),
+        "understand_count": len(understand_items),
+        "hit_origin": origin,
         "starved": bool(starved),
         "depth_count": len(depth_items),
         "next_count": len(next_items),
@@ -726,6 +801,7 @@ def main() -> int:
         "blocked_items": blocked_items[: args.max_items],
         "coverage_items": coverage_items[: args.max_items],
         "host_items": host_items[: args.max_items],
+        "understand_items": understand_items[: args.max_items],
         "depth_items": depth_items[: args.max_items],
         "next_items": next_items[: args.max_items],
         "queue": queue,
@@ -737,10 +813,19 @@ def main() -> int:
         print(f"LEDGER: {', '.join(present)}")
         print(
             f"OPEN: {len(open_items)} | BLOCKED-AUTH: {len(blocked_items)} | "
-            f"COVERAGE-GAP: {len(coverage_items)} | HOST: {len(host_items)} | DEPTH: {len(depth_items)} | "
-            f"NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
+            f"COVERAGE-GAP: {len(coverage_items)} | HOST: {len(host_items)} | UNDERSTAND: {len(understand_items)} | "
+            f"DEPTH: {len(depth_items)} | NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
         )
+        total_hit = sum(origin.values())
+        if total_hit:
+            explore = origin["hyp"] + origin["anom"] + origin["nov"]
+            print(
+                f"HIT-ORIGIN: HYP {origin['hyp']} · ANOM {origin['anom']} · NOV {origin['nov']} · lantai {origin['floor']}"
+                + ("  ⚠ semua HIT dari lantai kelas — hunt mungkin terlalu kaku, kembali ke OBSERVE" if not explore else "")
+            )
         for it in starved:
+            print(f"  {it['text']}")
+        for it in understand_items[: args.max_items]:
             print(f"  {it['text']}")
         for it in open_items[: args.max_items]:
             print(f"  [{it['file']}:{it['line']}] {it['text']}")

@@ -5,13 +5,22 @@ description: "Probe-exhaustion checklist untuk bug bounty hunting — matriks ce
 
 # Hunt Checklist — matriks probe anti-miss (berbasis HowToHunt)
 
-Skill pendamping seluruh workflow hunting. Tugasnya satu: memastikan **setiap unit surface (endpoint/host/fitur) diuji dengan SEMUA metode yang relevan sebelum dinyatakan exhausted**. Bukan pengganti skill spesialis — skill ini yang memanggil mereka per baris.
+Skill pendamping seluruh workflow hunting. Tugasnya: memastikan **lantai minimum** — setiap unit surface (endpoint/host/fitur) sudah tersentuh metode umum yang relevan sebelum dinyatakan exhausted. Bukan pengganti skill spesialis — skill ini yang memanggil mereka per baris.
+
+> **Matriks ini LANTAI, bukan batas (kontrak §25).** Ia hanya menjawab "apakah
+> metode umum sudah dicoba?", bukan "apakah target sudah dipahami?". Temuan
+> bernilai biasanya spesifik target (route yang hanya dijaga di client, flag
+> beta, tag GTM, field tersembunyi) dan tidak ada di baris mana pun. Jalankan
+> **explore-first** dulu per unit (`../bughunt-core/resources/explore-first.md`:
+> OBSERVE → `MODEL:` → ≥3 `[HYP-xx] (dari: …)` → `[ANOM-xx]`), baru matriks ini
+> untuk menutup sisa. Matriks penuh tanpa HYP/ANOM = hunt kaku.
 
 Sumber metodologi: [HowToHunt](https://kathan19.gitbook.io/howtohunt) (KathanP19, CC/community). Indeks lengkap ada di §7. Tiap baris matriks mencantumkan panduan asal + skill yang di-load untuk eksekusi.
 
 ## §0 Cara pakai (wajib)
 
 1. **Pilih unit surface**: satu endpoint, satu host, atau satu fitur (mis. `POST /api/search`, `oauth.<provider>.<target>`, flow signup).
+1b. **Pahami dulu**: OBSERVE (view-source, JS/source map, spec, sink, GTM, flow, error) → `MODEL:` → ≥3 HYP berasal-observasi, diuji sebelum matriks. Gate `UNDERSTAND` menahan host P1/P2 yang dilewati langkah ini.
 2. **Salin matriks yang relevan** dari §2 ke `PROBES.md` di direktori target (satu seksi per unit).
 3. **Eksekusi per baris**: jalankan probe-nya (load skill di kolom Route bila perlu), catat hasil dengan kode status §3 + bukti.
 4. **Gate**: unit dinyatakan exhausted HANYA bila semua baris applicable berstatus HIT/DEAD/N-A. Klaim "tidak ada bug" tanpa matriks lengkap = dilarang.

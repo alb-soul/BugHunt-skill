@@ -7,6 +7,12 @@ memilih teknik bypass.
 
 Status: terisi (batch manual pertama dari engagement internal 2026-11-05; overlay flow-abuse 2026-11-14).
 
+## 2026-12-12 — v1.8 explore-first (daftar kelas = lantai, bukan batas)
+
+- **Gejala:** hunt mengisi baris INJ-CLIENT/INJ-SERVER/IV-12/U1–U8 lalu merasa tuntas, tanpa pernah memahami target; lead yang hanya muncul dari view-source/JS/source map/GTM/flow terlewat.
+- **Akar:** template `PROBES.md` dimulai dari baris kelas; §0B-3 menyebut daftar kelas tanpa langkah pemahaman; NOVELTY baru di akhir.
+- **Perbaikan:** `explore-first.md` (OBSERVE → MODEL → HYP → TEST → ANOM → RE-MODEL), kontrak §25, Operating Loop langkah 3, template PROBES (MODEL/HYP/ANOM dulu, lantai belakangan), gate `UNDERSTAND`, metrik `HIT-ORIGIN`.
+
 ## 2026-12-10 — v1.6 retrospektif lintas-sesi (kenapa agent buntu/berhenti)
 
 Diambil dari ledger nyata (Swissbankers, Bentley, Route, CyberGhost, Jagoanhosting, BMKG, Hookdeck):

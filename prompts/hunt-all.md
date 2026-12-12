@@ -15,7 +15,9 @@ Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket), `../s
 > **Bila mode `auto`:** dari `bughunting` hanya Persona & Constraints yang dipakai —
 > Step 0 bootstrap / "berhenti dan ngobrol" TIDAK berlaku. Jalankan Operating Loop
 > (`contract.md`): `host_sweep.py --merge` → `probe_audit.py . --all --next 15` →
-> playbook teknologi (`resources/tech-playbooks.md`) → probe. Berhenti hanya
+> **explore-first per host** (`resources/explore-first.md`: OBSERVE view-source/JS/source map/
+> GTM/flow/spec → `MODEL:` → ≥3 `[HYP-xx] (dari: …)` → `[ANOM-xx]`) + playbook teknologi
+> (`resources/tech-playbooks.md`) → baru lantai kelas (daftar = minimum, bukan batas) → probe. Berhenti hanya
 > `hunt_gate.py .` → `GATE: PASS`. Tidak ada budget probe/waktu.
 
 $ARGUMENTS

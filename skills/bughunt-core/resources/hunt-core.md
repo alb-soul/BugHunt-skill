@@ -53,7 +53,7 @@ ACCESS_MODE: UNAUTH | alasan: registrasi butuh SMS, tidak ada nomor riset | kons
 | # | Pilar | Bukti minimum |
 |---|-------|---------------|
 | U1 | Surface inventory | semua host/endpoint/param/JS/subdomain/port masuk `surface.txt`; **setiap host lolos `scope.json`**; baseline per host (§0F-G); route oracle 7 verb (§0F-G2) |
-| U2 | Source & secret | semua JS bundle, source map, robots/sitemap/`.well-known`, error response, APK/IPA, extension dianalisis; tiap kandidat secret diuji validitas + scope (bukan sekadar grep) |
+| U2 | Source & pemahaman | semua JS bundle, source map, view-source/config inline, GTM/dataLayer, robots/sitemap/`.well-known`, error response, APK/IPA, extension dianalisis **untuk memahami logika** (route, role/flag client, sink, flow) — bukan hanya grep secret; tiap kandidat secret diuji validitas + scope; tiap host P1/P2 tersentuh punya `MODEL:` + ≥3 HYP berasal-observasi |
 | U3 | Restricted bypass | setiap `401/403/405/406/429` dicoba ≥2 teknik saat triage, lalu 7 kategori (§0I-2); route 401/403 butuh **sweep path ≥40 varian** (`mutate_path.py`) sebelum `FAILED`; catat `BYPASSED/FAILED/MUT n/N/AUTH-BLOCKED` + bukti di `PROBES.md` |
 | U4 | Misconfig | object storage, debug/actuator/console/`.git`/`.env`/backup, CORS credentialed, cache poison/deception, SSRF/redirect, takeover |
 | U5 | Leak & PII | endpoint/response/error/API docs/GraphQL yang mengembalikan data tanpa auth; field over-fetching; objek ID tanpa auth |
@@ -61,9 +61,17 @@ ACCESS_MODE: UNAUTH | alasan: registrasi butuh SMS, tidak ada nomor riset | kons
 | U7 | Infra/network | DNS/CNAME/takeover, port non-web, CI/CD, mobile/extension statis |
 | U8 | Konvergensi | 2 expansion round berturut-turut 0 host/endpoint baru; 0 route 401/403 tanpa `MUT n/N`; open-set pass §0D-2 selesai (`NOVELTY: 20/20`); 0 lead surface OPEN yang **bisa diuji anonim**; baris khusus auth = `AUTH-BLOCKED` (bukan `N-A`, bukan closed) |
 
-**FASE U = HUNT AKTIF, bukan inventaris pasif.** Selama gate belum lulus, setiap unit surface wajib melewati matriks kelas yang applicable — probe dan buktikan, bukan hanya daftar/ping. Injeksi bisa muncul di mana saja (path, query, body, header, filename, redirect, search/sort, template, GraphQL args, bahkan endpoint tanpa auth), jadi hunt clientside + serverside + business logic berjalan **bersamaan** di fase ini:
+**FASE U = HUNT AKTIF yang digerakkan PEMAHAMAN, bukan inventaris pasif dan bukan pengisian daftar.** Per unit surface urutannya (`resources/explore-first.md`, kontrak §25):
 
-| Ranah | Kelas minimum yang diuji |
+1. **OBSERVE** — view-source (komentar, hidden input, config inline `__NEXT_DATA__`/`__INITIAL_STATE__`), JS bundle + source map (route tersembunyi, cek role/flag di client, API base/versi, sink DOM, listener `postMessage`, operation GraphQL/WS), endpoint/spec (field schema yang tak dipakai UI), sink → `INJECTION-MAP.md`, GTM/dataLayer/sGTM (tag Custom HTML yang membaca URL/cookie), flow & state (FLOW-MAP), integrasi (OAuth, payment callback, webhook, storage), error/header, i18n/string fitur tersembunyi, playbook produk.
+2. **MODEL** — baris `MODEL: <host> …` (fungsi, aktor/role, data, nilai client yang dipercaya server, state, konsumen output, asumsi dev).
+3. **HYP** — ≥3 `[HYP-xx] … (dari: <observasi>)` spesifik target; uji dengan request nyata + kontrol negatif.
+4. **ANOM** — penyimpangan dari baseline → `[ANOM-xx]` sampai tertutup; pemahaman berubah → perbarui MODEL + HYP baru.
+5. **Lantai kelas** — tabel di bawah menutup sisa yang belum tersentuh HYP.
+
+Tabel di bawah adalah **lantai minimum yang diaudit gate, BUKAN ruang lingkup eksplorasi** — hal di luar tabel yang muncul dari pemahaman justru prioritas. Injeksi bisa muncul di mana saja (path, query, body, header, filename, redirect, search/sort, template, GraphQL args, bahkan endpoint tanpa auth), jadi hunt clientside + serverside + business logic berjalan **bersamaan** di fase ini:
+
+| Ranah | Lantai minimum (bukan batas) |
 |---|---|
 | **Client-side** | reflected/stored/DOM XSS, HTML injection, postMessage origin, prototype pollution, CSS injection, client open redirect, CSP bypass, source map, token storage |
 | **Server-side** | SQLi/NoSQLi, SSTi, command injection, XXE, SSRF, LFI/path traversal, deserialization, HTTP smuggling, host-header/cache |
@@ -79,7 +87,8 @@ Aturan eksekusi FASE U:
 - Fokus payload **presisi dulu** (1–2 per hipotesis, bounded); ReDoS/depth/nesting/array-width wajib dibatasi (§1B/§0J) **dan hanya jika `PROGRAM-RULES.md` mengizinkan**. Dilarang flooding/volumetrik atau menghabiskan resource sampai service down.
 - Injeksi diuji pada **semua sink yang reachable tanpa auth**; jangan menunggu akun untuk menguji XSS/SQLi/SSTi/SSRF/redirect/ReDoS.
 - Business logic diuji pada flow anonim yang bisa dicapai (apply, report, subscribe, reset, claim, upload, checkout publik).
-- Klaim `UNAUTH_EXHAUSTED` **tidak sah** hanya karena endpoint sudah didaftar — wajib ada cakupan matriks per surface.
+- Klaim `UNAUTH_EXHAUSTED` **tidak sah** hanya karena endpoint sudah didaftar — wajib ada cakupan matriks per surface **dan** MODEL + HYP per host P1/P2 (gate `UNDERSTAND`).
+- Matriks terisi penuh tanpa satu pun HYP/ANOM = tanda hunt kaku, bukan tanda tuntas. Kembali ke OBSERVE.
 
 **Gate registrasi — semua harus benar sebelum akun dibuat:**
 1. U1–U8 lulus dengan bukti tertulis di `NEXT.md`: `UNAUTH_EXHAUSTED: ya — bukti U1..U8`. Baris `AUTH-BLOCKED` tidak dihitung closed, tetapi dikecualikan dari gate ini (justru itu alasan registrasi).
@@ -118,7 +127,7 @@ Aturan eksekusi FASE U:
 9. **Antrean tidak boleh lapar.** `NEXT.md` "Probe berikutnya" wajib ≥3 probe yang bisa jalan tanpa user. Item bersyarat → "Butuh user". Audit menandai `QUEUE-STARVED` bila dilanggar sementara gap masih ada.
 
 **Surface Completion Gate — boleh klaim "surface exhausted" HANYA jika SEMUA:**
-- [ ] `hunt_gate.py .` → `GATE: PASS token=<...>` + `AUDIT.json` (0 HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED, 0 COVERAGE-GAP, 0 QUEUE-STARVED, 0 DEPTH, 0 OPEN; residual AUTH-BLOCKED punya `AUTH-EXHAUSTED:`/`POLICY:`/`RESIDUALS.md`). Gate yang di-pipe ke `tail/head` tidak sah.
+- [ ] `hunt_gate.py .` → `GATE: PASS token=<...>` + `AUDIT.json` (0 HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED, 0 COVERAGE-GAP, 0 QUEUE-STARVED, 0 DEPTH, 0 OPEN termasuk HYP/ANOM, 0 UNDERSTAND; residual AUTH-BLOCKED punya `AUTH-EXHAUSTED:`/`POLICY:`/`RESIDUALS.md`). Gate yang di-pipe ke `tail/head` tidak sah.
 - [ ] `hosts.tsv` mutakhir (sweep ulang setelah ≥10 host baru) dan setiap host LIVE unik punya status tertutup + playbook teknologinya dijalankan (§0E-3)
 - [ ] semua host di `surface.txt` sudah dites >=1 vuln class
 - [ ] 0 endpoint dengan param ID/objek yang belum dites

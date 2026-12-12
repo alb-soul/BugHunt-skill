@@ -281,6 +281,7 @@ def main() -> int:
         "depth": len(data.get("depth_items") or []),
         "coverage": len(data.get("coverage_items") or []),
         "host": len(data.get("host_items") or []),
+        "understand": int(data.get("understand_count") or 0),
         "next": len(data.get("next_items") or []),
         "next_runnable": int(data.get("next_runnable") or 0),
         "starved": bool(data.get("starved")),
@@ -291,6 +292,7 @@ def main() -> int:
         + counts["depth"]
         + counts["coverage"]
         + counts["host"]
+        + counts["understand"]
         + counts["next_runnable"]
         + (1 if counts["starved"] else 0)
     )
@@ -307,7 +309,7 @@ def main() -> int:
     if work:
         failures.append(
             f"work tersisa: OPEN={counts['open']} DEPTH={counts['depth']} "
-            f"COVERAGE={counts['coverage']} HOST={counts['host']} "
+            f"COVERAGE={counts['coverage']} HOST={counts['host']} UNDERSTAND={counts['understand']} "
             f"NEXT={counts['next_runnable']} STARVED={counts['starved']}"
         )
 

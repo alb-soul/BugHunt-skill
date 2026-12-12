@@ -6,6 +6,10 @@ Overlay ini menutup tiga mode kegagalan yang paling sering bikin AI hunting lupu
 2. **Surface-only** — hanya menguji input yang terlihat di form/endpoint, tidak menurunkan injeksi dari source.
 3. **Presence check** — memeriksa "ada filter/tidak ada error", bukan "kontrol mana yang seharusnya ada tapi tidak ada".
 
+> Didahului `explore-first.md` (v1.8): pahami unit (`MODEL:` + HYP berasal-observasi)
+> sebelum memicu BTF/INJECTION-MAP — FLOW-MAP dan sink yang ditemukan saat OBSERVE
+> langsung jadi HYP, bukan menunggu baris checklist.
+
 Bukan pengganti skill lain: bypass 401/403 tetap `hunt-core §0I-2` + M12 + `/bypass-403`; taint dataflow tetap `source-audit`. Overlay ini yang memaksa **dua hal itu dieksekusi sebagai bagian dari pipeline**, bukan opsional.
 
 Port ke OpenCode 2026-11-14 dari overlay DeepAI Code (isi BTF-12 / INJECTION-MAP / negative space). Path di sini memakai tree OpenCode.

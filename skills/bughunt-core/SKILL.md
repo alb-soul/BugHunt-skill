@@ -23,6 +23,7 @@ Skill ini adalah **otak bersama** paket BugHunt. Muat ini dulu; skill spesialis
 | 6 | `resources/mdpsec-field-lessons.md` | 4-rung proof, So-What, bucket, dedupe |
 | 7 | `resources/field-tips-2026-11.md` | tips lapangan terbaru |
 | 8 | `resources/artex-method.md` | planner→worker, dual graph, evidence manifest (non-normative) |
+| tiap unit surface | `resources/explore-first.md` | OBSERVE → MODEL → HYP → TEST; daftar kelas = lantai, bukan batas; ANOM log |
 | saat host ber-`tech` | `resources/tech-playbooks.md` | set probe minimal per produk (ADFS, Citrix, Jenkins, CMS, ...) |
 
 Skrip inti (v1.6): `scripts/host_sweep.py` (semua host → `hosts.tsv`),

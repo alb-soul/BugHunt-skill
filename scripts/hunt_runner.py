@@ -149,6 +149,7 @@ KIND_MAP = {
     "HOST-SWEEP": "sweep",
     "HOST-UNSWEPT": "sweep",
     "HOST-UNTOUCHED": "host",
+    "UNDERSTAND": "understand",
     "COVERAGE": "coverage",
     "QUEUE": "queue",
     "GATE": "gate",
@@ -206,6 +207,7 @@ def progress_key(a: dict) -> str:
     rows = [(x.get("file"), x.get("text")) for x in (a.get("open_items") or [])]
     rows += [(x.get("file"), x.get("reason"), x.get("text")) for x in (a.get("depth_items") or [])]
     rows += [(x.get("kind"), x.get("text")) for x in (a.get("host_items") or [])]
+    rows += [("understand", x.get("text")) for x in (a.get("understand_items") or [])]
     rows += [("coverage", x.get("text")) for x in (a.get("coverage_items") or [])]
     rows += [("next", x.get("text")) for x in (a.get("next_items") or [])]
     rows.append(("starved", a.get("starved")))
@@ -271,6 +273,16 @@ def build_prompt(target: str, item: dict) -> str:
             f"- {text}\n\n"
             f"Jalankan `python3 {SCRIPTS}/host_sweep.py . --from <setiap file host/subdomain di direktori> --merge`, "
             "lalu `probe_audit.py . --all --next 15` dan salin antrean ke NEXT.md."
+        )
+    if item.get("kind") == "understand":
+        return common + (
+            "PAHAMI HOST INI DULU (explore-first, bukan isi daftar kelas):\n"
+            f"- {text}\n\n"
+            f"Ikuti `{os.path.join(SCRIPTS, '..', 'resources', 'explore-first.md')}`: OBSERVE (view-source, "
+            "JS bundle + source map, endpoint/spec, sink → INJECTION-MAP, GTM/dataLayer, flow & state, "
+            "integrasi, error/header) → tulis `MODEL: <host> …` (≥80 karakter, tanpa `|`) → ≥3 baris "
+            "`[HYP-xx] <hipotesis spesifik target> (dari: <observasi>) | OPEN | tanggal` → uji tiap HYP "
+            "dengan request nyata + kontrol negatif. Respons menyimpang → `[ANOM-xx]`."
         )
     if item.get("kind") == "host":
         return common + (

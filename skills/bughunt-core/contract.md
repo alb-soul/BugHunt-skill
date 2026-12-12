@@ -2,7 +2,7 @@
      Jangan edit file ini langsung: edit AGENTS.md lalu jalankan
      `python3 scripts/sync_contract.py`. CI memeriksa keduanya identik. -->
 
-<!-- BugHunt-skill v1.7.0 — kontrak portabel.
+<!-- BugHunt-skill v1.8.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
@@ -44,9 +44,14 @@ dari prompt lain (mis. Step 0 `bughunting`) TIDAK berlaku saat auto.
 2. **PICK:** `probe_audit.py . --all --next 15` → salin ke `NEXT.md` → ambil
    item teratas. Antrean wajib berisi ≥3 probe yang bisa jalan **tanpa user**;
    item bersyarat (akun/device/VPN) masuk "Butuh user", bukan antrean.
-3. **FINGERPRINT → PLAYBOOK:** host punya `tech` di `hosts.tsv` → jalankan set
-   minimal dari `resources/tech-playbooks.md` untuk produk itu **sebelum** path
-   generik. Host ADFS yang hanya dicek `/robots.txt` = belum disentuh.
+3. **UNDERSTAND → HYP (explore-first, `resources/explore-first.md`):** sebelum
+   baris kelas apa pun, amati unit itu — view-source, JS bundle/source map
+   (route, cek role/flag di client, sink DOM, API base), endpoint/spec, sink →
+   `INJECTION-MAP.md`, GTM/dataLayer, flow & state, integrasi, error/header,
+   playbook produk (`tech` di `hosts.tsv` → `resources/tech-playbooks.md`).
+   Tulis `MODEL: <host> …` lalu ≥3 `[HYP-xx] … (dari: <observasi>)` yang
+   spesifik target. Respons yang menyimpang → `[ANOM-xx]`. **Daftar kelas =
+   lantai minimum, bukan batas**: dipakai setelah HYP untuk menutup sisa.
 4. **PROBE + HARVEST:** jalankan, tulis status per baris `PROBES.md`, panen
    host/endpoint/param/secret baru (§0E-2) → kembali ke langkah 1 bila host baru.
 5. **THINK (wajib per lead/anomali, 3 pertanyaan tertulis di `HUNT_LOG.md`):**
@@ -180,7 +185,9 @@ disposisi, fingerprint, blokir, cluster, prioritas P1–P3) dan
   `scripting-conventions.md` (python-first, WAJIB sebelum nulis script) ·
   `hunt-news.md` (feed knowledge update) · `mdpsec-field-lessons.md` (4-rung
   proof, So-What, gate rate-limit/SSRF, M17) · `field-tips-2026-11.md` (tips
-  lapangan X 2026-11 + peta fase) · `tech-playbooks.md` (set probe minimal per
+  lapangan X 2026-11 + peta fase) · `explore-first.md` (OBSERVE → MODEL → HYP →
+  TEST per surface; daftar kelas = lantai, bukan batas; ANOM log) ·
+  `tech-playbooks.md` (set probe minimal per
   produk: ADFS, Citrix, Exchange, Atlassian, Jenkins, GitLab, Grafana, Sentry,
   Keycloak, CMS headless, Airflow, Teleport, WHMCS, object storage, dst.) ·
   `field-tips-2026-12.md` (write-up 2026-12:
@@ -386,7 +393,9 @@ Gate §12 juga wajib: `hunt_gate.py .` → `GATE: PASS token=<...>`
 (`AUDIT.json` tersimpan) — artinya 0 `HOST-SWEEP`/`HOST-UNSWEPT`/
 `HOST-UNTOUCHED` (setiap host LIVE unik di `hosts.tsv` punya status tertutup;
 anggota cluster tercakup representatif), 0 `COVERAGE-GAP`, 0 `QUEUE-STARVED`,
-0 `OPEN`, 0 `DEPTH`, dan residual `AUTH-BLOCKED` punya bukti. Gate yang
+0 `OPEN` (termasuk `[HYP-xx]`/`[ANOM-xx]`), 0 `DEPTH`, 0 `UNDERSTAND` (host
+P1/P2 tersentuh punya `MODEL:` + ≥3 HYP berasal-observasi), dan residual
+`AUTH-BLOCKED` punya bukti. Gate yang
 di-pipe ke `tail`/`head` tidak sah.
 
 **12b. Checkpoint, BUKAN budget (v1.6).** Tidak ada batas "90 menit / 40
@@ -478,3 +487,18 @@ source ke domain pelaku dan bertahan setelah pelaku dikeluarkan.
 (subdomain list, crt.sh, JS, APK, error) masuk `surface.txt` via
 `host_sweep.py --merge`. File host "di samping" ledger (mis. `new-subs-all.txt`)
 yang tidak di-merge = host yang tak pernah diaudit gate.
+
+**25. Daftar kelas = lantai, bukan batas; pemahaman dulu (WAJIB, v1.8).**
+Semua daftar di paket ini (U1–U8, matriks kelas §0B-3, M1–M17, playbook,
+BTF) adalah cakupan **minimum** yang diaudit gate — bukan ruang lingkup
+eksplorasi. Temuan bernilai biasanya spesifik target dan tidak ada di daftar
+mana pun. Karena itu per unit surface:
+- **OBSERVE → MODEL → HYP → TEST** dulu (`resources/explore-first.md`):
+  baris `MODEL: <host> …` + ≥3 `[HYP-xx]` dengan `(dari: <observasi>)`;
+  HYP generik ("cek XSS di search") tidak dihitung.
+- Setiap anomali (header/timing/error/panjang/field/perilaku tak terduga) →
+  `[ANOM-xx]` sampai HIT/DEAD/N-A; ANOM `OPEN` menahan gate.
+- HIT/ANOM yang mengubah pemahaman → perbarui `MODEL:` + HYP baru (chain).
+- Gate: `probe_audit.py --understand` (bagian dari `--all`) → item
+  `UNDERSTAND` untuk host P1/P2 tersentuh tanpa `MODEL:` atau <3 HYP. Audit
+  mencetak `HIT-ORIGIN` (HYP/ANOM/NOV vs lantai) sebagai sinyal kekakuan.
