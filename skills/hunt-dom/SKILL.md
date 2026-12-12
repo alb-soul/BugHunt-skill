@@ -3,7 +3,7 @@ name: hunt-dom
 description: "Hunt client-side DOM vulnerabilities — DOM Clobbering (overwrite JS globals via HTML injection), PostMessage hijacking (missing origin check), Service Worker abuse (intercept requests from same-origin script), CSS Injection/Exfiltration (attribute selectors → token char-by-char via OOB), client-side template injection, dangerouslySetInnerHTML. Grounded in named public research: Gareth Heyes / PortSwigger DOM-clobbering + DOM-Invader, Michał Bentkowski DOMPurify clobbering bypasses, jQuery htmlPrefilter XSS (CVE-2020-11022 / CVE-2020-11023), d0nut CSS-exfil research. Use when hunting DOM-XSS, client-side auth bypass, or token exfiltration without server-side interaction."
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/contract.md`, bukan dokumen ini.
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
 
 > **LOCAL GATE (wajib):** `postMessage` flood/race dibatasi (loop pendek,
 > beberapa detik) — jangan DoS browser/user lain. CSS exfil hanya ke OOB

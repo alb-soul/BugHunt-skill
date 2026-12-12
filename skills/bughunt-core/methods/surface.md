@@ -1,4 +1,4 @@
-# surface — recon, ingest, host sweep, baseline, route oracle
+# surface — recon, ingest, host sweep, baseline, pemetaan route
 
 **Kapan dipakai.** BOOT target baru, resume sesi, dan setiap kali harvest menemukan
 host/endpoint baru. Menutup "recon sekali lalu berhenti".

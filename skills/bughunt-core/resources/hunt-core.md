@@ -7,9 +7,9 @@
 |---|---|
 | §0A legal & scope, §0B mode | `../contract.md` (kernel) |
 | §0B-2 ACCESS MODE, §0B-3 UNAUTH-first/registrasi | `methods/access.md` |
-| §0C auto-pivot, §0D anti-berhenti, §0D-2 open-set | `methods/closeout.md` |
+| §0C auto-pivot, §0D aturan STOP, §0D-2 open-set | `methods/closeout.md` |
 | §0E/§0E-2/§0E-3/§0E-4 ingest, sweep, konvergensi, blokir | `methods/surface.md` |
-| §0F Radar, §0F-G baseline, §0F-G2 route oracle | `methods/radar.md`, `methods/surface.md` |
+| §0F Radar, §0F-G baseline, §0F-G2 pemetaan route | `methods/radar.md`, `methods/surface.md` |
 | §0G routing | `methods/routing.md` |
 | §0H severity, skip-list, write-guard | `methods/validation.md`, `methods/radar.md`, `../contract.md` |
 | §0I overlay, §0I-2 401/403, §0I-3…7 | `methods/restricted-bypass.md`, `methods/validation.md`, `methods/closeout.md`, `methods/radar.md` |

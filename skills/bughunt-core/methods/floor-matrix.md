@@ -5,7 +5,7 @@ yang belum tersentuh. Juga saat pindah unit/kelas. **Daftar ini lantai, bukan ba
 temuan bernilai biasanya spesifik target dan tidak ada di baris mana pun.
 
 **Pre-probe gates (berlaku semua baris).**
-`ACCESS_MODE` tercatat · gate akses anonim (`access.md`) · baseline + route oracle
+`ACCESS_MODE` tercatat · gate akses anonim (`access.md`) · baseline + pemetaan route
 (`surface.md`) · scope check per host · severity medium+ (low hanya impact nyata/chain) ·
 write hanya akun sendiri + marker `poc-` · tiap kandidat HIT butuh PoC + `validation.md`.
 Header program (mis. `X-Bug-Bounty`) dan UA/IP mengikuti `PROGRAM-RULES.md`.
@@ -27,16 +27,16 @@ berstatus; matriks penuh tanpa HYP/ANOM = hunt kaku.
 | **Per app client** (M9) | postMessage origin/replay; DOM XSS sink; open redirect client; CSP bypass; CORS (credentialed); CSRF (state GET/SameSite/token); clickjacking/tabnabbing; request signing/anti-bot | `hunt-dom` · `web2-vuln-classes` · `argus` · `client-reverse` |
 | **Per host** (M10) | header injection (Host/XFH/X-Original-URL); cache poison/deception; cloud (S3/takeover/origin/debug/.git/backup/version/EXIF); WAF bypass header; Transfer-Encoding case oracle; CMS/Jira | `web2-vuln-classes` · `web2-recon` · `argus` · `hunt-antibot` |
 | **Kondisional** (M11) | secret di JS/docs (uji relevansi); mobile APK/IPA → decompile/deeplink/pinning; LLM prompt injection/system leak/generated-file XSS; kredensial via pipeline breach-check | `web2-recon` · `mobile-pentest` · `argus` · `credential-attack` |
-| **Restricted route** (M12) | 7 kategori + ≥40 varian + `MUT n/N` | `restricted-bypass.md` |
+| **Restricted route** (M12) | kategori bypass + ≥40 varian + `sweep MUT` | `restricted-bypass.md` |
 | **Error/flag/hidden** (M13) | paksa error, bandingkan auth/unauth, cari flag/beta/debug | `radar.md` |
 | **App-layer DoS** (M14) | ReDoS/width/depth/type/decompress/queue — bounded, policy | `input-and-dos.md` |
 | **Source/SAST** (M15) | Semgrep + gitleaks/trufflehog; sink→source→endpoint→PoC | `source-sast.md` |
-| **Flow abuse** (M16) | BTF-6/7/12 + NS; 12/12 untuk flow bernilai | `flow-abuse.md` |
-| **Closeout** (M17) | gate coverage + NOVELTY + residual + handoff | `closeout.md` |
+| **Flow abuse** (M16) | mutasi BTF minimum + NS; 12/12 untuk flow bernilai | `flow-abuse.md` |
+| **Closeout** (M17) | gate coverage + open-set pass + residual + handoff | `closeout.md` |
 
 **Mode `fokus <kelas>`.** Kelas dipin, tetapi tiap unit surface yang disentuh tetap dapat
 **probe silang singkat** (baris `SATELIT` di `PROBES.md`): endpoint ber-ID → 1× IDOR +
-route oracle; input apa pun → minimal 1 sumbu input; param URL/redirect → quick SSRF +
+pemetaan route; input apa pun → minimal 1 sumbu input; param URL/redirect → quick SSRF +
 open redirect. Fokus ≠ buta lintas kelas.
 
 **Yang dicatat di ledger.** `PROBES.md` per unit: baris applicable + status + bukti;

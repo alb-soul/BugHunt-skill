@@ -3,7 +3,7 @@ name: hunt-shadow-api
 description: "Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) — enumerate the full API version history (v1/v2/beta/legacy paths, header- and subdomain-based versioning), pull and diff every reachable OpenAPI/Swagger spec (including ones only findable via the Wayback Machine), and behaviorally diff old vs. current versions for auth/rate-limit/validation regressions rather than just response-shape differences. Distinct from web2-vuln-classes §API + input-validation, which own exploitation once you have a spec or endpoint (mass assignment, JWT, OData, Swagger-chain attacks); distinct from web2-recon, which owns host-level discovery. This skill owns the version-inventory and behavioral-diff workflow itself. Use when the target has versioned API paths, multiple specs, a changelog referencing deprecated endpoints, or a mobile app whose hardcoded backend calls look older than the current web app's."
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/contract.md`, bukan dokumen ini.
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
 
 > **Kelas umum/payload:** `web2-vuln-classes` §12 (API misconfig);
 > `input-validation`.

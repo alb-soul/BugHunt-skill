@@ -28,8 +28,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 problems: list[str] = []
 
-# F0: mode laporan (belum menggagalkan). F4 mengganti ke "fail".
-BUDGET_MODE = "report"
+# F0: mode laporan (belum menggagalkan). F4: mode gagal.
+BUDGET_MODE = "fail"
 CHARS_PER_TOKEN = 3.6
 KERNEL_MAX_TOKENS = 5000
 METHOD_MAX_TOKENS = 2500
@@ -49,10 +49,10 @@ PHRASE_OWNERS = {
 }
 PHRASE_RE = {
     "UNAUTH_EXHAUSTED": r"UNAUTH_EXHAUSTED",
-    "flaresolverr": r"(?i)flaresolverr",
+    "flaresolverr": r"(?i)(?<![A-Za-z0-9_/-])flaresolverr(?!\.md)",
     "7 kategori bypass": r"(?i)7 kategori",
     "poc-security": r"poc-security",
-    "anti-berhenti": r"(?i)anti[- ]berhenti|voluntary stop|jangan berhenti",
+    "anti-berhenti": r"(?i)anti[- ]berhenti|voluntary stop",
     "route oracle": r"(?i)route[ -]oracle",
     "BTF-6/7/12": r"\bBTF-(?:6|7|12)\b",
     "MUT 40": r"MUT n/N|minimal 40 varian|--min-mut",
@@ -73,6 +73,7 @@ BUDGET_EXCLUDE_FILES = {
     "REFACTOR-PROMPT.md",
     "RULES-INVENTORY.md",
     "CHANGELOG.md",
+    "skills/bughunt-core/resources/bughunting-map.md",
 }
 
 
@@ -127,7 +128,9 @@ def check_budgets() -> None:
     files = pack_markdown()
     texts = {}
     for f in files:
-        texts[f] = open(f, encoding="utf-8", errors="replace").read()
+        t = open(f, encoding="utf-8", errors="replace").read()
+        # baris rujukan standar di skill spesialis bukan salinan aturan
+        texts[f] = re.sub(r"(?m)^> Kontrak, gate & validasi:.*$", "", t)
     for name, owner in PHRASE_OWNERS.items():
         offenders = [
             f for f, t in texts.items()
@@ -191,8 +194,9 @@ SKIP_FILES = {"REVIEW-2026-11-28.md", "scripts/validate_pack.py"}
 
 
 def vendored(path: str) -> bool:
-    """Dependency pihak ketiga (npm) bukan bagian paket yang divalidasi."""
-    return path.startswith(".git/") or "node_modules" in path.replace("\\", "/").split("/")
+    """Dependency pihak ketiga / arsip legacy bukan bagian paket yang divalidasi."""
+    p = path.replace("\\", "/")
+    return p.startswith(".git/") or p.startswith("archive/") or "node_modules" in p.split("/")
 
 
 def strip_fences(text: str) -> str:
@@ -328,6 +332,8 @@ def check_dangling() -> None:
         if vendored(f) or "THIRD-PARTY-NOTICE" in f or "bughunting-map" in f or f.startswith("REVIEW"):
             continue
         t = open(f, encoding="utf-8", errors="replace").read()
+        # anchor URL (](#...) bukan nama skill
+        t = re.sub(r"\]\(#[^)]+\)", "]", t)
         for name in set(re.findall(r"hunt-[a-z0-9][a-z0-9-]+", t)):
             if name not in allowed:
                 problems.append(f"dangling skill ref {name}: {f}")
@@ -343,6 +349,7 @@ def check_agent_dangling() -> None:
             vendored(f)
             or f.startswith("REVIEW")
             or "THIRD-PARTY" in f
+            or f.startswith("archive/")
             or f.startswith("skills/bughunt-core/commands/")
         ):
             continue

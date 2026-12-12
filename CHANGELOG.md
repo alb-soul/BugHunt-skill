@@ -80,6 +80,44 @@ Lihat `RULES-INVENTORY.md` §"Ringkasan konflik". Yang paling material:
 
 ## v2.0.0 — refactor struktur & validasi temuan (sedang dikerjakan)
 
+### F4 — skill spesialis & referensi
+
+**Hasil ukur (setelah F4):**
+
+| Metrik | v1.8 | F2 | F4 |
+|---|---|---|---|
+| Boot `/hunt-full` | 57.576 | 4.325 | **4.325** |
+| Kernel | 8.878 | 2.467 | 2.467 |
+| 45 `SKILL.md` | 263.428 | 262.794 | **243.7k** |
+| `bb-methodology` | 8.626 | 8.626 | **~2.1k** |
+| `hunt-checklist` | 11.135 | 11.135 | **~0.4k** (alias) |
+| Frasa aturan di luar pemilik | 9–33 file | 4–15 | **0** (1–2 file = pemilik + kernel) |
+| "Kasus nyata" L0/L1 | 1 file | 0 | 0 |
+
+**Yang berubah:**
+
+- Boilerplate "Catatan lokal (opencode)" dihapus dari 17 skill; 16 seksi FlareSolverr
+  berulang dihapus. Pengganti: satu baris rujukan di bawah frontmatter
+  (`Kontrak, gate & validasi: bughunt-core …`).
+- Salinan aturan kontrak (UNAUTH, MUT, write-guard, NOVELTY, anti-berhenti, route
+  oracle) dihapus dari skill spesialis dan diganti rujukan ke pemiliknya.
+- Indeks section (16 entri) ditambahkan di `web2-vuln-classes`, `security-arsenal`,
+  `bug-bounty` — dibaca per section.
+- `bb-methodology` dipangkas jadi skill pola pikir (~2.1k): core principle, 5 goals,
+  thinking domains + AI analyst, amateur-vs-pro, dua rute, anti-pattern, rotasi 20
+  menit. Fase/gate/tool routing (pemilik: kernel + methods) dibuang.
+- `hunt-checklist` jadi alias tipis (~0,4k) ke `methods/floor-matrix.md` +
+  `explore-first.md`; indeks HowToHunt di `resources/indeks-howtohunt.md`.
+- Command legacy 38 file diarsipkan ke `archive/legacy-commands/` (tidak terpasang);
+  rujukan diperbarui; `validate_pack` melewati `archive/`.
+- `scripts/gen_map.py`: `resources/bughunting-map.md` dibuat otomatis dari frontmatter
+  (45 skill + 12 metode + resource + prompt).
+- `validate_pack.py` sekarang **mode gagal**: anggaran token kernel ≤5k & metode
+  ≤2.5k, frasa kunci hanya di pemilik + kernel, 0 "Kasus nyata" di L0/L1.
+- README: struktur v2, catatan instalasi per harness (termasuk patch "muat
+  `contract.md` dulu" untuk Claude Code), dokumentasi perekam evidence, perintah
+  `gen_map.py`/`measure_pack.py`.
+
 ### F3 — validasi temuan v2
 
 **Prinsip baru:** triage menentukan apa yang boleh **DIKLAIM**, bukan apa yang boleh

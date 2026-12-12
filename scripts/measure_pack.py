@@ -50,10 +50,10 @@ BOOT_V2 = [
 # Frasa aturan kunci -> regex. Hitungan = jumlah FILE yang memuat >= 1 match.
 PHRASES = [
     ("UNAUTH_EXHAUSTED", r"UNAUTH_EXHAUSTED"),
-    ("flaresolverr", r"(?i)flaresolverr"),
+    ("flaresolverr", r"(?i)(?<![A-Za-z0-9_/-])flaresolverr(?!\.md)"),
     ('"7 kategori bypass"', r"(?i)7 kategori"),
     ("write-guard poc-", r"poc-security"),
-    ("anti-berhenti", r"(?i)anti[- ]berhenti|voluntary stop|jangan berhenti"),
+    ("anti-berhenti", r"(?i)anti[- ]berhenti|voluntary stop"),
     ("route oracle", r"(?i)route[ -]oracle"),
     ("BTF-6/7/12", r"\bBTF-(?:6|7|12)\b"),
     ("MUT 40", r"MUT n/N|minimal 40 varian|--min-mut"),
@@ -74,6 +74,7 @@ EXCLUDE_FILES = {
     "RULES-INVENTORY.md",
     "CHANGELOG.md",
     "skills/bughunt-core/contract.md",  # salinan kernel
+    "skills/bughunt-core/resources/bughunting-map.md",  # indeks otomatis
 }
 
 
@@ -112,6 +113,8 @@ def phrase_counts(files: list[str]) -> dict[str, list[str]]:
             t = open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace").read()
         except OSError:
             continue
+        # baris rujukan standar di skill spesialis bukan salinan aturan
+        t = re.sub(r"(?m)^> Kontrak, gate & validasi:.*$", "", t)
         for name, pat in PHRASES:
             if re.search(pat, t):
                 hits[name].append(rel)

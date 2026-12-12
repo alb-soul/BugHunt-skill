@@ -3,36 +3,15 @@ name: web2-vuln-classes
 description: Complete reference for 27 web2 bug classes — IDOR, XSS, SSRF, SQLi, auth bypass, business logic, race, OAuth/OIDC, file upload, GraphQL, LLM/AI, SSTI, LFI, deserialization, HTTP smuggling, cache poisoning, MFA/SAML, cloud misconfig. Root causes, detection, bypass tables, exploits, paid examples. Use when hunting a specific vuln class.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # WEB2 BUG CLASSES — 27 Classes
 
-Root cause, pattern, bypass table, chaining opportunity, real paid examples.
+## Indeks section (baca yang relevan saja)
 
-> **Routing depth:** `web2-vuln-classes` adalah index/fallback. Untuk kelas
-> dengan skill dedicated, muat skill itu: `hunt-session` (session fixation/
-> invalidation/refresh token), `hunt-dom` (DOM clobbering/postMessage/service
-> worker/CSS exfil), `hunt-host-header` (host-header/cache poisoning),
-> `hunt-websocket` (CSWSH/socket.io/SignalR), `hunt-exceptional-conditions`
-> (verbose error/fail-open), `hunt-spa-api`/`hunt-shadow-api` (API dari JS
-> bundle/versi lama).
+[1. IDOR — INSECURE DIRECT OBJECT REFERENCE  🔐](#1-idor-insecure-direct-object-reference-) · [2. BROKEN AUTH / ACCESS CONTROL  🔐](#2-broken-auth-access-control-) · [3. XSS — CROSS-SITE SCRIPTING](#3-xss-cross-site-scripting) · [4. SSRF — SERVER-SIDE REQUEST FORGERY](#4-ssrf-server-side-request-forgery) · [5. BUSINESS LOGIC](#5-business-logic) · [6. RACE CONDITIONS](#6-race-conditions) · [7. SQL INJECTION](#7-sql-injection) · [8. OAUTH / OIDC BUGS](#8-oauth-oidc-bugs) · [9. FILE UPLOAD](#9-file-upload) · [10. GRAPHQL-SPECIFIC](#10-graphql-specific) · [11. LLM / AI FEATURES](#11-llm-ai-features) · [12. API SECURITY MISCONFIGURATION](#12-api-security-misconfiguration) · [13. ATO — ACCOUNT TAKEOVER TAXONOMY](#13-ato-account-takeover-taxonomy) · [14. SSTI — SERVER-SIDE TEMPLATE INJECTION](#14-ssti-server-side-template-injection) · [15. SUBDOMAIN TAKEOVER](#15-subdomain-takeover) · [16. CLOUD / INFRA MISCONFIGS](#16-cloud-infra-misconfigs)
 
-> **Toolkit paths:** contoh command yang memakai `hunt.py`, `tools/...`, atau
-> `.private/` diasumsikan dijalankan dari `~/Tools/Agentic-Bug-Hunter`.
-
-> **Auth-required classes** (🔐): the ones below need **at least one logged-in
-> session** loaded into the hunt to be testable. Use `hunt.py --auth-file
-> .private/T.json` or `--cookie/--bearer` flags — every recon/scan tool then
-> inherits the headers automatically. For IDOR/BOLA/priv-esc, load **two
-> sessions** (low- and high-priv) and diff. See `~/Tools/Agentic-Bug-Hunter/docs/auth-sessions.md`.
->
-> 🔐 IDOR · Broken Auth/Access Control · Mass Assignment · OAuth/OIDC · JWT ·
-> GraphQL field-level auth · LLM/AI chatbot IDOR · MFA (rate-limit + response
-> manipulation tests) · ATO chains · SSRF behind login
->
-> The MFA workflow-skip and SAML signature-stripping probes intentionally
-> stay **unauthenticated** even when a session is loaded — that's the
-> attack premise.
-
----
+> Muat per section sesuai kelas yang diuji; aturan/gate di `bughunt-core`.
 
 ## 1. IDOR — INSECURE DIRECT OBJECT REFERENCE  🔐
 > #1 most paid web2 class — 30% of all submissions that get paid.
@@ -91,7 +70,7 @@ def get_order(order_id):
 > against the same paths hit anonymously.
 
 > **401/403 gate (overlay `principal-engineer`):** setiap 401/403/404
-> mencurigakan wajib melewati 7 kategori bypass — path/encoding, method+override,
+> mencurigakan wajib melewati kategori bypass — path/encoding, method+override,
 > header, parameter tricks, protocol, auth context, tech/WAF-specific — sebelum
 > ditandai "protected". Lihat `hunt-core` §0I-2, `hunt-checklist` M12,
 > `security-arsenal` §403, dan `/bypass-403`. `401→404/405` = peta, bukan HIT.
@@ -666,7 +645,7 @@ mempercayai output sendiri (ASI09). Pola lapangan (p0psec, 2026-11-05):
 
 Uji dulu di **sesi sendiri**. Cross-user = bagikan file/tautan hasil generate
 ke akun kedua. Sink lain: “summarize this URL into a doc”, export HTML/CSV/PDF,
-“create a dashboard from this JSON”. Payload canary: `poc-security-ai-xss_<ts>`.
+“create a dashboard from this JSON”. Payload canary: `marker write-ai-xss_<ts>`.
 Self-inject tanpa korban = N/A. Detail: `../bughunt-core/resources/field-tips-2026-11.md` §12.
 
 ### IDOR via Chatbot (highest value AI bug)
@@ -2145,6 +2124,3 @@ Crypto oracle suspected but no working tamper/decrypt PoC                       
 
 > Catatan: app-layer DoS sering ditolak bukan karena OOS, tapi karena tidak ada
 > bukti cross-user/shared impact. Uji A heavy + B small dan TTFB sebelum lapor.
-
-### FlareSolverr (applies to every class above)
-A 403 challenge page is not a verdict on ANY class: solve via FlareSolverr (`cf_clearance`) and re-test before claiming "blocked/hardened". UA spoofing never clears a managed challenge. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.

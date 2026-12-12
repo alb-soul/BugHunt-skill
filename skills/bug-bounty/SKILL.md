@@ -3,16 +3,15 @@ name: bug-bounty
 description: Complete bug bounty workflow — recon, pre-hunt learning, vulnerability hunting (IDOR, SSRF, XSS, auth bypass, SQLi, business logic, GraphQL, OAuth/OIDC, ATO, LLM/AI), A-to-B chaining, bypass tables, language-specific grep, and reporting (Gate Q1–Q8, CVSS 3.1, PoC, submission checklist). Use for ANY bug bounty task — new target, recon, hunting a class, source audit, AI features, validating findings, or writing reports. 中文触发词：漏洞赏金、安全测试、渗透测试、漏洞挖掘、信息收集、XSS、SQL注入、SSRF、安全审计、漏洞报告
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # Bug Bounty Master Workflow
 
-Full pipeline: Recon -> Learn -> Hunt -> Validate -> Report. One skill for everything.
+## Indeks section (baca yang relevan saja)
 
-> **Overlay wajib:** `../bughunt-core/contract.md` — Phase 0–5, gate
-> 401/403 7-kategori, second-order impact/chaining, coverage matrix + residual
-> risk. File ini adalah referensi; overlay yang mengatur urutan gate.
+[THE ONLY QUESTION THAT MATTERS](#the-only-question-that-matters) · [CRITICAL RULES](#critical-rules) · [AUTH-AWARE HUNTING (only after the anonymous surface is exhausted)](#auth-aware-hunting-only-after-the-anonymous-surface-is-exhausted) · [A->B BUG SIGNAL METHOD (Cluster Hunting)](#a-b-bug-signal-method-cluster-hunting) · [How Elite Hackers Think Differently](#how-elite-hackers-think-differently) · [Pre-Hunt Mental Framework](#pre-hunt-mental-framework) · [The Top 1% Mental Checklist](#the-top-1-mental-checklist) · [Mindset Rules from Top Hunters](#mindset-rules-from-top-hunters) · [Go Binaries](#go-binaries) · [Tools to Install When Needed](#tools-to-install-when-needed) · [Static Analysis (Semgrep Quick Audit)](#static-analysis-semgrep-quick-audit) · [FFUF Advanced Techniques](#ffuf-advanced-techniques) · [AI-Assisted Tools](#ai-assisted-tools) · [AI-ASSISTED HUNT LOOP](#ai-assisted-hunt-loop) · [Standard Recon Pipeline](#standard-recon-pipeline) · [Cloud Asset Enumeration](#cloud-asset-enumeration)
 
-> **Toolkit paths:** contoh command `tools/...`, `hunt.py`, dan `.private/`
-> dijalankan dari root toolkit `~/Tools/Agentic-Bug-Hunter`.
+> Muat per section sesuai kelas yang diuji; aturan/gate di `bughunt-core`.
 
 ## THE ONLY QUESTION THAT MATTERS
 
@@ -75,7 +74,7 @@ server-side, 12-axis input validation, ReDoS, business logic) against every
 anonymous-reachable sink. Injection is not an authenticated-only bug class.
 
 **Account gate:** do not register until the U1–U8 unauth-exhaustion checklist
-passes (skills/bughunt-core/methods/access.md / bb-methodology Phase 0.5) and `UNAUTH_EXHAUSTED: yes`
+passes (skills/bughunt-core/methods/access.md / bb-methodology Phase 0.5) and `gate akses anonim: yes`
 is recorded in `NEXT.md`. Only then load auth **once** at that point and let
 every downstream tool (httpx, katana, ffuf, nuclei, dalfox, the SQLi / SSTI
 / upload PoC verifiers) send those headers automatically.
@@ -1376,11 +1375,11 @@ curl -s -X PUT "https://TARGET-APP.firebaseio.com/test.json" -d '"pwned"'
 ### Firebase / Identity Toolkit leaked `AIza` key (jangan langsung Low)
 
 ```bash
-# Akun sendiri saja, prefix poc-security-<ts>. Jangan email karyawan.
+# Akun sendiri saja, prefix marker write-<ts>. Jangan email karyawan.
 curl -sk -X POST \
   "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIza..." \
   -H "Content-Type: application/json" \
-  -d '{"email":"poc-security-<ts>@YOURDOMAIN","password":"Test12345!","returnSecureToken":true}'
+  -d '{"email":"marker write-<ts>@YOURDOMAIN","password":"Test12345!","returnSecureToken":true}'
 ```
 
 `CONFIGURATION_NOT_FOUND` = Maps/analytics (Low). `idToken` + app yang percaya
@@ -1657,6 +1656,3 @@ When payout is being downgraded, use these counters:
 > `skills/bug-bounty/`; muat lewat tool `skill` atau biarkan
 > auto-load DeepAI Code. Untuk stack lengkap, lihat `../bughunt-core/contract.md`,
 > `../bughunt-core/resources/bughunting-map.md`, dan `../bughunt-core/contract.md`.
-
-## FLARESOLVERR (Cloudflare Challenge bypass for testing)
-A 403 with `cf-mitigated: challenge` / `Just a moment...` is an edge fingerprint check, not a WAF verdict — don't file it as "blocked" and don't burn time rotating User-Agents (Chrome/Firefox spoofing never clears a managed challenge). Solve with FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA. Know the limits: clearance is IP-bound, AWS-WAF bot tokens aren't issued, sensitive paths (OTP) may IP-ban after repeats (cooldown, max 1 retry). Full protocol: `../bughunt-core/resources/flaresolverr.md`.

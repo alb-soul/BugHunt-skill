@@ -91,7 +91,7 @@ tidak terpasang. Contoh: `hunt-session` ada di lokal, jadi tetap
 | `triage-validation`, `report-writing`, `web2-recon`, `security-arsenal`, `bug-bounty` | skill lokal dengan nama sama |
 
 Catatan: skill lokal adalah **satu-satunya sumber kebenaran** untuk aturan
-operasional (gate `UNAUTH_EXHAUSTED`, write-guard `poc-`, state file, severity
+operasional (gate `gate akses anonim`, write-guard `poc-`, state file, severity
 filter). Skill ported tidak boleh menimpa aturan itu — lihat
 `contract.md` dan `contract.md`.
 

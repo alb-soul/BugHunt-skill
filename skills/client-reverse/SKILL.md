@@ -3,6 +3,8 @@ name: client-reverse
 description: 'Client-side request-signing and anti-bot token reversal for bug bounty — when a request carries a sign/sig/hmac/token/nonce/timestamp/X-Sensor header that Burp Repeater cannot replay, recover the signer just enough to reproduce the request outside the client. Packet-first staging (capture real request → prove replay works → only reverse if replay fails) across the locate→recover→runtime→validation→replay spine. Covers tracing backward from the signature field (writer→builder→entry→source), isolating user-mutable sign inputs (timestamp/nonce/deviceId/body) vs constants (secret key), hooking fetch/XHR in DevTools, JS deobfuscation basics (webpack/wasm/JSVMP), and the bounty payoff: reach the protected API to then hunt IDOR/auth/business-logic. Use when Burp/mitmproxy replay of a signed or anti-bot-gated request fails and you suspect a client-computed field is blocking you.'
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # CLIENT-SIDE REQUEST-SIGNING / ANTI-BOT TOKEN REVERSAL
 
 You hit a request you cannot replay. Burp Repeater returns `401 invalid signature` or `403 bot detected` even though the browser/app does it fine. There is a `sign`, `sig`, `X-Signature`, `_token`, `nonce`, `X-Acf-Sensor-Data`, or encrypted body the client computes. This skill recovers **just enough** of that signer to reproduce the request **outside** the client.
@@ -304,5 +306,3 @@ Same spine, harder shell. These ship an SDK that emits an opaque sensor blob (`X
 
 See `references/browser-js-signing.md` for the full browser-JS staging detail, the boundary model, and handoff-card discipline.
 
-## FLARESOLVERR (challenge vs signature — don't confuse them)
-A Cloudflare challenge (`cf-mitigated`, `Just a moment...`) is NOT request signing: solve it with FlareSolverr (`sessions.create` → `request.get` → `cf_clearance`) instead of reversing anything. Only escalate to the locate→recover→runtime→replay spine when a replay with valid clearance still fails on a `sign/sig/hmac` field. Note the limit: FlareSolverr never yields AWS-WAF bot tokens (`x-aws-waf-token`) — those need a real interactive browser. Protocol: `../bughunt-core/resources/flaresolverr.md`.

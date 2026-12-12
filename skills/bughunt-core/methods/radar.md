@@ -15,7 +15,7 @@ server-side logic, infra.
 | **D. Client-side** | DOM XSS sink, postMessage origin, prototype pollution/clobbering, client redirect, token storage, source map |
 | **E. Server-side logic & app-layer DoS** | ReDoS/kompleksitas, array/pagination tanpa batas, deep nesting, type confusion/5xx, decompression, lock/queue/cache contention, race, mass assignment, IDOR H+V, smuggling, SSRF metadata |
 | **F. Network/infra** | takeover/dangling DNS, service non-web, CI/CD, IaC leak, host-header/cache |
-| **G. Baseline calibration** | wajib — prosedur di `surface.md` langkah 3 |
+| **G. kalibrasi baseline** | wajib — prosedur di `surface.md` langkah 3 |
 
 **Error handling, feature flag, hidden functionality** (bagian dari radar, bukan baris
 terpisah):

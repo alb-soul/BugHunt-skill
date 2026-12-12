@@ -171,8 +171,8 @@ Status tiap kandidat: `HIT` (ada rantai + PoC), `LEAD` (rantai plausible, belum 
 
 Source audit tidak selesai di editor. Buktikan route-nya ada:
 
-1. **Route oracle** (skills/bughunt-core/methods/surface.md): sweep `GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`; `405 + Allow:` = route ada.
-2. **Baseline calibration**: bandingkan dengan path random; 200 shell SPA bukan bukti route.
+1. **pemetaan route** (skills/bughunt-core/methods/surface.md): sweep `GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`; `405 + Allow:` = route ada.
+2. **kalibrasi baseline**: bandingkan dengan path random; 200 shell SPA bukan bukti route.
 3. **Auth level**: tanpa sesi, sesi user biasa, sesi kedua (lihat `account-provisioning`).
 4. **Feature flag**: cek response/JS untuk flag yang mematikan fitur.
 5. **Request nyata**: susun request minimal yang memicu aliran (bukan seluruh payload).

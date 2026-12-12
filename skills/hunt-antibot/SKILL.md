@@ -61,7 +61,7 @@ termuat, ambil cookie hasil eksekusi lalu **replay via `curl-cffi`/
 menjalankan browser tiap request.
 
 **L3 — Challenge solver siap pakai.**
-- Cloudflare managed challenge → FlareSolverr (`flaresolverr.md`, Docker `:8191`).
+- Cloudflare managed challenge → solver Cloudflare (`flaresolverr.md`, Docker `:8191`).
 - Vendor lain jarang punya solver umum yang tahan lama. Yang realistis: browser (L2) untuk menyelesaikan challenge, lalu ekstrak cookie/token.
 
 **L4 — Reverse token vendor (paling mahal).** Kalau token dihitung client-side (`x-kpsdk-ct`, sensor Akamai, `datadome` payload), pakai skill `client-reverse`: hook fungsi yang menghasilkan header, cari input yang bisa diubah (timestamp/nonce/body) vs konstanta (secret), lalu reproduksi. Ini pekerjaan berjam-jam; hanya kalau L1–L3 gagal dan endpoint bernilai tinggi.
@@ -106,7 +106,7 @@ naik ke solver/browser, coba differential encoding:
 - Profil/teknik yang berhasil + cookie/token yang dipakai (redaksi nilainya, simpan di `poc-*` lokal).
 - Berapa request berturut berhasil (stabilitas), dan apakah token perlu refresh.
 - Lanjutkan ke pengujian aplikasi di baliknya: IDOR/BOLA, authz per-endpoint, mass assignment, business logic — endpoint yang "dilindungi bot" sering lupa diauthorisasi.
-- Kalau bypass memerlukan akun/identitas, ingat gate `UNAUTH_EXHAUSTED` (`hunt-core` §0B-3).
+- Kalau bypass memerlukan akun/identitas, ingat gate `gate akses anonim` (`hunt-core` §0B-3).
 
 ## §5 Aturan berhenti (jangan dilewati)
 

@@ -3,6 +3,8 @@ name: graphql-audit
 description: GraphQL security hunting — introspection abuse, field suggestion enumeration (clairvoyance), batching DoS, IDOR via aliasing, auth bypass, injection via arguments, subscription abuse, depth/complexity bombs, and WAF bypass. Covers graphw00f fingerprinting, gqlmap, graphql-cop, and inql. Use when a target exposes a /graphql, /api/graphql, or GQL-over-HTTP endpoint.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # GRAPHQL SECURITY AUDIT
 
 > GraphQL flips the threat model — clients drive queries. One endpoint, infinite attack surface. Introspection hands you the schema; even without it, field suggestions give you 80% back.
@@ -525,5 +527,3 @@ Remediation:
 | `graphql-voyager` | Visual schema explorer | browser tool |
 | `wscat` | WebSocket subscription testing | `npm i -g wscat` |
 
-## FLARESOLVERR (challenge-gated GraphQL)
-A `/graphql` that returns 403 challenge HTML to every probe (including `graphw00f`) isn't hardened — it's edge-gated. Solve via FlareSolverr (`cf_clearance` + solution UA), then run the normal audit (introspection → batching → IDOR). Never mistake a challenge page for "schema locked down". Limits: `../bughunt-core/resources/flaresolverr.md`.

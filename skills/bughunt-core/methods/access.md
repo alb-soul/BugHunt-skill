@@ -20,14 +20,14 @@ registrasi/akun test. Akun adalah alat bantu **terakhir**, bukan langkah setup.
 
    | # | Pilar | Bukti minimum |
    |---|---|---|
-   | U1 | Surface inventory | semua host/endpoint/param/JS/subdomain/port di `surface.txt`; tiap host lolos scope; baseline; route oracle 7 verb |
+   | U1 | Surface inventory | semua host/endpoint/param/JS/subdomain/port di `surface.txt`; tiap host lolos scope; baseline; pemetaan route 7 verb |
    | U2 | Source & pemahaman | semua JS/source map/view-source/config inline/GTM/robots/error/APK dianalisis untuk **logika** (route, role/flag, sink, flow), bukan hanya grep secret; secret diuji validitas + scope; host P1/P2 punya `MODEL:` + ≥3 HYP |
-   | U3 | Restricted bypass | tiap `401/403/405/406/429` → ≥2 teknik saat triage, lalu 7 kategori (`restricted-bypass.md`); route 401/403 butuh `MUT n/N` sebelum `FAILED` |
+   | U3 | Restricted bypass | tiap `401/403/405/406/429` → ≥2 teknik saat triage, lalu kategori bypass (`restricted-bypass.md`); route 401/403 butuh `sweep MUT` sebelum `FAILED` |
    | U4 | Misconfig | object storage, debug/actuator/console/`.git`/`.env`/backup, CORS credentialed, cache poison/deception, SSRF/redirect, takeover |
    | U5 | Leak & PII | endpoint/response/error/docs/GraphQL yang mengembalikan data tanpa auth; over-fetching; objek ID tanpa auth |
    | U6 | Unauth action | apply/subscribe/contact/report/upload/reset/enum diuji sebatas write-guard: non-destruktif, data sendiri, marker `poc-` bila mungkin |
    | U7 | Infra/network | DNS/CNAME/takeover, port non-web, CI/CD, mobile/extension statis |
-   | U8 | Konvergensi | 2 round ekspansi 0 host/endpoint baru; 0 route 401/403 tanpa `MUT n/N`; open-set pass selesai; 0 lead anonim OPEN; baris khusus auth = `AUTH-BLOCKED` |
+   | U8 | Konvergensi | 2 round ekspansi 0 host/endpoint baru; 0 route 401/403 tanpa `sweep MUT`; open-set pass selesai; 0 lead anonim OPEN; baris khusus auth = `AUTH-BLOCKED` |
 
 3. **FASE U = hunt aktif yang digerakkan pemahaman.** Per unit: OBSERVE → `MODEL:` → ≥3
    HYP berasal-observasi → uji (lihat `explore-first.md`). Tabel kelas di `floor-matrix.md`

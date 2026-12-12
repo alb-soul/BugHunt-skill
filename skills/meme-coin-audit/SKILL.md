@@ -3,6 +3,8 @@ name: meme-coin-audit
 description: Meme coin and token security audit — rug pull detection (honeypot, hidden mint, fee manipulation, LP lock bypass), Solana SPL token analysis (freeze authority, mint authority, metadata mutability), Token-2022 extension risks (transfer hooks, permanent delegate), DEX liquidity pool attacks (sandwich amplification, LP drain, bonding curve exploits), pump.fun/Raydium/Jupiter integration risks, token_scanner.py automation, and real exploit examples from 2024-2025. Use for any token audit, rug pull assessment, meme coin security review, or pre-investment due diligence.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # MEME COIN & TOKEN SECURITY AUDIT
 
 Fast-kill rug pull detection and deep token security analysis for EVM and Solana meme coins.
@@ -296,5 +298,3 @@ For deep dives into specific areas:
 - `web3/11-solana-token-audit.md` — Solana-specific: SPL authorities, Token-2022, pump.fun, Raydium, Jupiter
 - `web3/12-dex-lp-attacks.md` — DEX & LP manipulation patterns (sandwich, pool sniping, CL position attacks)
 
-## FLARESOLVERR NOTE
-Mostly N/A here (RPC/explorer APIs are rarely challenge-gated), but if a project explorer or API returns CF challenge pages instead of data, solve via FlareSolverr rather than assuming the endpoint is dead. Protocol: `../bughunt-core/resources/flaresolverr.md`.

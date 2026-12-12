@@ -10,7 +10,7 @@ Status: terisi (batch manual pertama dari engagement internal 2026-11-05; overla
 ## 2026-12-12 — v1.8 explore-first (daftar kelas = lantai, bukan batas)
 
 - **Gejala:** hunt mengisi baris INJ-CLIENT/INJ-SERVER/IV-12/U1–U8 lalu merasa tuntas, tanpa pernah memahami target; lead yang hanya muncul dari view-source/JS/source map/GTM/flow terlewat.
-- **Akar:** template `PROBES.md` dimulai dari baris kelas; §0B-3 menyebut daftar kelas tanpa langkah pemahaman; NOVELTY baru di akhir.
+- **Akar:** template `PROBES.md` dimulai dari baris kelas; §0B-3 menyebut daftar kelas tanpa langkah pemahaman; open-set pass baru di akhir.
 - **Perbaikan:** `explore-first.md` (OBSERVE → MODEL → HYP → TEST → ANOM → RE-MODEL), kontrak §25, Operating Loop langkah 3, template PROBES (MODEL/HYP/ANOM dulu, lantai belakangan), gate `UNDERSTAND`, metrik `HIT-ORIGIN`.
 
 ## 2026-12-10 — v1.6 retrospektif lintas-sesi (kenapa agent buntu/berhenti)
@@ -62,7 +62,7 @@ Sumber lengkap + peta fase: `field-tips-2026-11.md`. Skill baru: `hunt-ssti`, `h
 
 ## 2026-11-14 — Overlay flow-abuse / source-first (port dari DeepAI)
 
-1. **BTF-12 inline** — jangan hanya ikut alur UI. Endpoint ber-state: batch yang sama berisi fungsi utama + mutasi BTF. Minimum universal BTF-6 (forged state), BTF-7 (cross-account), BTF-12 (unauth) + 1 negative space. Counter `BTF x/12` di `PROBES.md`. Resource: `flow-abuse-and-source-first.md`; checklist M16; skills/bughunt-core/methods/flow-abuse.md.
+1. **Break-the-flow inline** — jangan hanya ikut alur UI. Endpoint ber-state: batch yang sama berisi fungsi utama + mutasi BTF. Minimum universal: tiga mutasi inti (forged state, cross-account, unauth) + 1 negative space — detail `methods/flow-abuse.md`. Counter `BTF x/12` di `PROBES.md`. Checklist M16.
 2. **INJECTION-MAP** — alias `SOURCE-MAP.md`. Baris `Sanitizer TIDAK`/`TAK-YAKIN` yang `UNTESTED` = gate belum lolos. Ditumbuhkan saat sink ketemu, bukan fase terpisah.
 3. **Hemat konteks** — jangan dump `bug-bounty` / `web2-vuln-classes` / `security-arsenal` penuh di awal sesi. Baca per section saat kelas itu diuji (skills/bughunt-core/methods/routing.md aturan 7).
 

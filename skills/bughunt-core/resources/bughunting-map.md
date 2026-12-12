@@ -1,231 +1,117 @@
-# Peta Stack Bug Hunting — lintas harness
+# Peta Stack Bug Hunting — otomatis dari frontmatter
 
-> **Non-normative overview.** Aturan normatif tetap di kernel `contract.md`
-> (salinan `AGENTS.md`) dan `methods/*.md`. **Anti-drift:** ubah routing di
-> `skills/bughunt-core/methods/routing.md` dulu, lalu sinkronkan file ini. Jangan sebaliknya.
+> **Non-normatif.** Dihasilkan oleh `python3 scripts/gen_map.py`; jangan edit manual.
+> Routing resmi: `methods/routing.md`. Kernel: `AGENTS.md` (`contract.md`).
+> **Anti-drift:** ubah routing di `methods/routing.md` dulu, lalu jalankan generator.
 
-## Layer diagram
+## Layer
 
 ```
-AGENTS.md          KERNEL (auto-load bila harness mendukung; Hermes: .hermes.md /
-   │               AGENTS.md di direktori target ditulis /hunt-init)
-   │
-   ▼
-methods/ (12)      L1 — satu pemilik per topik: explore-first · surface · access ·
-   │               restricted-bypass · flow-abuse · input-and-dos · source-sast ·
-   │               radar · floor-matrix · closeout · validation · routing
-   │
-   ▼
-prompts/ (11)      entry point Indonesia, canonical — /bughunting, /hunt-clientside,
-   │               /hunt-serverside, /hunt-all, /hunt-full, /hunt-init,
-   │               /hunt-resume, /hunt-verify, /account, /mapping,
-   │               /update-bughunting-skills (Hermes: wrapper digenerate install.sh)
-   │
-   ▼
-skills/ (44)       L2 — spesialis, dimuat on-demand per fase (tool `skill`)
-   │
-   ▼
-resources/         L3 — environment · tech-playbooks · field-tips-* · hunt-news ·
-   │               artex-method · flaresolverr · email-bridge · scripting-conventions ·
-   │               indeks-howtohunt · bughunting-map; templates/ = state hunt
-   │
-   ▼
-archive/           command legacy 38 file (script toolkit) — tidak terpasang
+AGENTS.md        L0 kernel — aktivasi/mode, Operating Loop, batas keras, gate mesin
+methods/ (12)    L1 metode — satu pemilik per topik (dibaca saat dipicu)
+skills/ (45)     L2 pengetahuan spesialis — dimuat on-demand per kelas/framework
+resources/       L3 referensi (environment, playbook, field-tips, news, indeks)
+templates/       state hunt (PROBES, NEXT, RADAR, PRIMITIVES, finding, ...)
+archive/         legacy 38 command — tidak terpasang
 ```
 
-Sumber daya pendukung: `templates/` (file state hunt + `PHASE0-INVENTORY.md` +
-`PRIMITIVES.md`), MCP (`email-bridge` + `captcha-bridge` + `burp` opsional), shell sesuai
-harness (Linux/macOS/Windows/WSL; tool recon langsung dari PATH atau lewat
-`wsl -d <distro> -- <tool>`).
+## Metode (L1)
 
-## Alias registry
-
-| Alias / nama | Identik dengan | Catatan |
+| File | Isi | Layer |
 |---|---|---|
-| `/hunt-full <t>` | `/hunt-all auto <t>` | Entry point utama hunting auto |
-| `/hunt-all auto <t>` | clientside fase 1–14 + serverside 1–14 + Radar A–G, auto penuh | Tanpa `auto` = interaktif |
-| `/bughunting` | persona bootstrap (cek Burp, wordlist, konteks) | Interactive by default |
-| `/hunt <t>` | `python3 tools/hunt.py` (toolkit) | **CWD = ~/Tools/Agentic-Bug-Hunter** — bukan entry hunt session |
-| `/validate` | skill `triage-validation` (+ `/hunt-verify`) | Gate Q1–Q8 |
-| `/triage` | quick Gate Q1–Q8 (tanpa 4 pre-submit gate) | Go/no-go cepat |
-| `/report` | skill `report-writing` | Format H1/BC/Intigriti/Immunefi |
-| `/chain` | skill `bug-bounty` §Known A→B→C Chains + `triage-validation` | Bug A → B → C untuk severity naik |
-| `/autopilot` | prompt `/hunt-full` + `scripts/hunt_runner.py` (di repo, dijalankan user) | Loop otonom lintas-sesi (tanpa agent eksternal) |
-| `/account` | skill `account-provisioning` + `skills/bughunt-core/methods/access.md` | Akun test manual — hanya setelah gate akses anonim |
-| `/pickup` + `/remember` | hunt memory (journal/patterns JSONL) | Resume + log sesi |
-| `/surface` | skill `bb-methodology` + `hunt-checklist` M1 | Ranking attack surface |
-| `fokus <kelas>` (di `/hunt-full`) | pin 1 vuln class + satelit rule (lihat bawah) | Surface completion boleh dipinjam |
-| `lanjut dari <path>` (di `/hunt-full`) | resume dari file state (NEXT/RADAR/DEADENDS) | Lanjut sesi lama |
+| `methods/access.md` | access — akses, UNAUTH-first, registrasi akun | L1 |
+| `methods/closeout.md` | closeout — STOP, completion gate, open-set pass, handoff | L1 |
+| `methods/explore-first.md` | explore-first — pahami dulu, HYP dari pengamatan | L1 |
+| `methods/floor-matrix.md` | floor-matrix — lantai kelas per unit surface | L1 |
+| `methods/flow-abuse.md` | flow-abuse — BTF, INJECTION-MAP, negative space (inline) | L1 |
+| `methods/input-and-dos.md` | input-and-dos — 12 sumbu input & app-layer DoS (bounded) | L1 |
+| `methods/radar.md` | radar — Non-Classic Radar A–G, skip-list, error/flag | L1 |
+| `methods/restricted-bypass.md` | restricted-bypass — gate 401/403/404 (kategori bypass + sweep MUT) | L1 |
+| `methods/routing.md` | routing — situasi → skill/metode | L1 |
+| `methods/source-sast.md` | source-sast — source, JS, APK, CI/CD (scanner = lead) | L1 |
+| `methods/surface.md` | surface — recon, ingest, host sweep, baseline, pemetaan route | L1 |
+| `methods/validation.md` | validation — validasi temuan v2 (pemilik tunggal) | L1 |
 
-## Skills (45) — ringkasan 1 baris
+## Skill (45 skill)
 
-> 19 di antaranya ditambahkan 2026-11-12: 17 diport dari Claude-BugHunter
-> (commit `4a2d93e`) + 2 original (`source-audit`, `account-provisioning`).
-> Atribusi & routing map: `skills/bughunt-core/THIRD-PARTY-NOTICE.md`.
+| Skill | Ringkasan | Judul |
+|---|---|---|
+| `account-provisioning` | Provisioning akun test lewat MCP email-bridge untuk hunting ter-autentikasi — registrasi, verifikasi email/OTP, multi-a… | Account Provisioning — akun test, sesi, dan bukti lintas akun |
+| `argus` | Argus — the all-seeing scanner suite | ARGUS — THE ALL-SEEING SCANNER SUITE |
+| `bb-methodology` | Hunting mindset & prioritization — how to think, not what to run: critical/multi-perspective/tactical/strategic domains… | Bug Bounty Mindset — How to Think |
+| `bug-bounty` | Complete bug bounty workflow — recon, pre-hunt learning, vulnerability hunting (IDOR, SSRF, XSS, auth bypass, SQLi, bus… | Bug Bounty Master Workflow |
+| `bughunt-core` | Kernel + metode BugHunt-skill: kontrak (AGENTS.md/contract.md), Operating Loop, tabel gate mesin, dan 12 file metode (e… | BugHunt Core — kernel + metode |
+| `cicd-security` | CI/CD pipeline security hunting — GitHub Actions workflow injection, secret exfiltration, self-hosted runner poisoning,… | CI/CD SECURITY — Pipeline Attack Surface |
+| `client-reverse` | 'Client-side request-signing and anti-bot token reversal for bug bounty — when a request carries a sign/sig/hmac/token/… | CLIENT-SIDE REQUEST-SIGNING / ANTI-BOT TOKEN REVERSAL |
+| `cloud-iam-deep` | Cloud IAM red-team attack chain across AWS, Azure, GCP — focused on EXTERNAL exploitation paths and post-credential-dis… | AWS access key patterns |
+| `credential-attack` | Password spray methodology for bug bounty — when to do it vs web-vuln hunting, the wordlist-gen + breach-check + osint-… | CREDENTIAL ATTACK PIPELINE |
+| `evidence-hygiene` | Evidence-capture and PoC-redaction discipline for bug-bounty submissions: cookie redaction protocol (which fields to ma… | EVIDENCE HYGIENE — PoC Capture & Redaction Discipline |
+| `graphql-audit` | GraphQL security hunting — introspection abuse, field suggestion enumeration (clairvoyance), batching DoS, IDOR via ali… | GRAPHQL SECURITY AUDIT |
+| `hunt-antibot` | Bypass anti-bot / bot-management selain Cloudflare — DataDome, Akamai Bot Manager, Kasada, PerimeterX/HUMAN, Imperva/In… | hunt-antibot — Anti-bot & Fingerprint Bypass (selain Cloudflare) |
+| `hunt-aspnet` | Hunt ASP.NET-specific surface — ViewState deserialization (signed-only vs encrypted), machineKey recovery, dual-parser… | Inspect body for: |
+| `hunt-business-logic` | Business logic & workflow abuse — price/quantity/coupon manipulation, refunds, currency/rounding, trial and referral ab… | HUNT-BUSINESS-LOGIC — uang, state, dan batas |
+| `hunt-checklist` | Alias tipis ke lantai kelas v2 | Hunt Checklist — alias lantai kelas |
+| `hunt-dom` | Hunt client-side DOM vulnerabilities — DOM Clobbering (overwrite JS globals via HTML injection), PostMessage hijacking… | HUNT-DOM — DOM Clobbering / PostMessage / Service Worker / CSS Exfil |
+| `hunt-exceptional-conditions` | Hunt mishandling of exceptional conditions — feed an endpoint malformed/unexpected input (wrong type, broken JSON, over… | HUNT-EXCEPTIONAL-CONDITIONS — Verbose Errors / Fail-Open (A10:2025) |
+| `hunt-host-header` | Hunt Host Header Injection — password reset poisoning → ATO, web cache poisoning via unkeyed Host/X-Forwarded-Host, rou… | HUNT-HOST-HEADER — Host Header Injection |
+| `hunt-idor-bac` | IDOR / Broken Access Control / BOLA-BFLA — enumerate object IDs, compare two sessions, test read vs write, nested/batch… | HUNT-IDOR-BAC — object-level & function-level authorization |
+| `hunt-laravel` | Hunt Laravel specific vulnerabilities — Debug mode leakage (APP_DEBUG=true exposes full stack trace + env vars), Larave… | HUNT-LARAVEL — Laravel Specific Vulnerabilities |
+| `hunt-nextjs` | Hunt Next.js specific vulnerabilities — Server Actions arbitrary function execution, Middleware auth bypass via static… | HUNT-NEXTJS — Next.js / SSR Framework Vulnerabilities |
+| `hunt-nodejs` | Hunt Node.js specific vulnerabilities — Prototype Pollution → RCE chains (lodash/merge/assign), Express trust proxy mis… | HUNT-NODEJS — Node.js Specific Vulnerabilities |
+| `hunt-oauth-oidc` | OAuth 2.0 / OIDC flaw hunting — redirect_uri bypass, state/CSRF, PKCE downgrade, code replay, mix-up, token audience/is… | HUNT-OAUTH-OIDC — authorization code, token, dan identitas |
+| `hunt-parser-bypass` | Parser & normalization differential bypasses — path-segment percent-encoding (/%61pi/ws/kunden), static-extension 401 b… | HUNT-PARSER-BYPASS — Parser & Normalization Differentials |
+| `hunt-python-web` | Python web framework hunting (Django / Flask / Werkzeug) — Django template compilation of user input → context traversa… | HUNT-PYTHON-WEB — Django / Flask / Werkzeug |
+| `hunt-session` | Hunt Session Management vulnerabilities — session fixation (no regeneration on login), insufficient invalidation on log… | HUNT-SESSION — Session Management |
+| `hunt-shadow-api` | Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) — enumerate the full API ver… | Path-based versioning |
+| `hunt-source-leak` | Hunt source code and build artifact leakage — JavaScript source maps (.js.map) reconstructing TypeScript/ES6 source, Sw… | HUNT-SOURCE-LEAK — Source Code & Build Artifact Leakage |
+| `hunt-spa-api` | Discover a single-page-app's hidden backend API from its public JS bundle, then test that API for broken access control… | React/CRA: |
+| `hunt-springboot` | Hunt Spring Boot specific vulnerabilities — Actuator endpoints (heapdump, env, loggers, mappings, shutdown), Spring Exp… | HUNT-SPRINGBOOT — Spring Boot Specific Vulnerabilities |
+| `hunt-ssrf` | Server-Side Request Forgery hunting — find URL-fetch sinks (webhook, import, image/PDF, preview, OAuth callback, AI too… | HUNT-SSRF — server-side fetch, from recon to proof |
+| `hunt-ssti` | Server-Side Template Injection (SSTI) hunting from recon to RCE — high-value sinks (email/notification builders, PDF/in… | HUNT-SSTI — Server-Side Template Injection: Recon → RCE |
+| `hunt-websocket` | Hunt WebSocket vulnerabilities — Cross-Site WebSocket Hijacking (CSWSH), missing/weak Origin validation on the WS hands… | HUNT-WEBSOCKET — WebSocket Security |
+| `input-validation` | Systematic improper input validation hunter — test every input axis (type confusion/coercion, numeric boundary & overfl… | INPUT VALIDATION HUNTER |
+| `m365-entra-attack` | Microsoft 365 / Entra ID red-team attack chain — current 2026 reality | For each owned domain |
+| `meme-coin-audit` | Meme coin and token security audit — rug pull detection (honeypot, hidden mint, fee manipulation, LP lock bypass), Sola… | MEME COIN & TOKEN SECURITY AUDIT |
+| `mobile-pentest` | 'Mobile app pentest for bug bounty (Android APK + iOS IPA) — runtime-first workflow: install app, proxy through Burp/mi… | MOBILE APP PENTEST (ANDROID / iOS) |
+| `okta-attack` | Okta-as-IdP red-team attack chain — tenant discovery, user enumeration (multiple vectors), authentication flow analysis… | Tenant subdomains often match the brand |
+| `report-writing` | Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — report templates, human tone guidelines, impact-first wr… | REPORT WRITING |
+| `security-arsenal` | Security payloads, bypass tables, wordlists, gf pattern names, always-rejected bug list, and conditionally-valid-with-c… | SECURITY ARSENAL |
+| `source-audit` | Audit source code sampai level dataflow — petakan entrypoint/route, source input user, propagasi, sanitizer, sink berba… | Source Audit — dari kode ke aliran taint, dari taint ke PoC |
+| `triage-validation` | Pengetahuan triage temuan: Gate Q1–Q8, 4-rung proof, So-What, kill-signal/N-A, NEVER SUBMIT, chain-required, CVSS 3.1,… | TRIAGE & VALIDATION |
+| `web2-recon` | Web2 recon pipeline — subdomain enumeration (subfinder, Chaos API, assetfinder), live host discovery (dnsx, httpx), URL… | WEB2 RECON PIPELINE |
+| `web2-vuln-classes` | Complete reference for 27 web2 bug classes — IDOR, XSS, SSRF, SQLi, auth bypass, business logic, race, OAuth/OIDC, file… | WEB2 BUG CLASSES — 27 Classes |
+| `web3-audit` | Smart contract security audit — 10 DeFi bug classes (accounting desync, access control, incomplete path, off-by-one, or… | WEB3 SMART CONTRACT AUDIT |
 
-| Skill | Fungsi singkat |
-|---|---|
-| `bughunt-core` ★ | Kernel (`contract.md`) + 12 metode + resource/templates/scripts; muat pertama |
-| `hunt-idor-bac` ★ | IDOR/BOLA/BFLA: enumerasi objek, dua sesi, read vs write, tenant, GraphQL/batch |
-| `hunt-ssrf` ★ | Sink fetch server, localhost/private/metadata, bypass allowlist, OOB |
-| `hunt-business-logic` ★ | Harga/kuantitas/kupon/refund, state machine, race/limit, idempotency |
-| `hunt-oauth-oidc` ★ | redirect_uri, state/PKCE, code replay, audience/issuer, account linking, SAML ringkas |
-| `bb-methodology` | Master orchestrator 5-phase + critical thinking + Principal Engineer Phase 0–5 overlay — "what next?" |
-| `bug-bounty` | Reference umum: workflow, bypass tables, gating, template laporan |
-| `web2-recon` | Subdomain/live-host/crawl/JS-harvest/monitoring pipeline |
-| `web2-vuln-classes` | 27 kelas web2: IDOR, SSRF, XSS, LLM/ASI01-10, SSTI, LFI→RCE, deserialisasi, dependency confusion |
-| `security-arsenal` | Payload, bypass table, wordlist, always-rejected list |
-| `input-validation` | 12 sumbu uji input (type/coercion/boundary/encoding/…) — WAJIB tiap uji nilai |
-| `hunt-checklist` | Matriks probe anti-miss M1–M17 (HowToHunt) + gate bypass 401/403 + flow abuse BTF + coverage matrix → PROBES.md |
-| `hunt-ssti` ★ | SSTI recon→RCE: high-value sink, polyglot/fingerprint, blind OOB, RCE matrix, Jinja2 WAF bypass |
-| `hunt-parser-bypass` ★ | Parser/normalization differential: static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot |
-| `triage-validation` | Gate Q1–Q8 + 4 pre-submit gate + intent research |
-| `report-writing` | Laporan H1/Bugcrowd/Intigriti/Immunefi, CVSS 3.1, human tone |
-| `argus` | Scanner JSON API: CORS, CRLF, NoSQLi, JWT, blind OOB, LLM red-team |
-| `graphql-audit` | Introspection, clairvoyance, batching, aliasing-IDOR, depth bomb |
-| `client-reverse` | Request signing/anti-bot reversal (sign/sig/hmac/X-Sensor) |
-| `credential-attack` | Pipeline spray: wordlist-gen → breach-check → osint → spray (go/no-go) |
-| `mobile-pentest` | APK/IPA: proxy, decompile, deeplink, pinning bypass |
-| `cicd-security` | GitHub Actions injection, runner poisoning, supply chain |
-| `web3-audit` | Smart contract: 10 kelas DeFi + kill signals + Foundry PoC |
-| `meme-coin-audit` | Rug pull: hidden mint, honeypot, fee manipulation, LP bypass |
-| `source-audit` ★ | Source → sink dataflow (Semgrep taint/Joern/CodeQL) + reachability + PoC; `code_map.py` |
-| `account-provisioning` ★ | Registrasi akun test via email-bridge, multi-akun, session injection, diff IDOR |
-| `hunt-source-leak` | Source map, `.env`/`.git`, swagger, asset-manifest, `.DS_Store` |
-| `hunt-spa-api` | Backend API dari JS bundle SPA → uji missing auth/BOLA |
-| `hunt-shadow-api` | Inventaris versi API + diff perilaku versi lama vs baru |
-| `hunt-session` | Fixation, invalidation, cookie flag, refresh-token rotation |
-| `hunt-dom` | DOM clobbering, postMessage, service worker, CSS exfil |
-| `hunt-host-header` | Reset poisoning → ATO, cache poisoning, routing SSRF |
-| `hunt-websocket` | CSWSH, origin check, per-message auth, socket.io/room |
-| `hunt-exceptional-conditions` | Error/stack-trace/fail-open → internal disclosure |
-| `hunt-antibot` | **Tambahan DeepAI Code** — bypass DataDome/Akamai/Kasada/PerimeterX/Imperva/AWS WAF/CAPTCHA + TLS/JA3 fingerprint (Cloudflare → `flaresolverr.md`) |
-| `hunt-nextjs` | Server Actions, middleware bypass, image SSRF, RSC leak |
-| `hunt-nodejs` | Prototype pollution → RCE, trust proxy, SSTI, require injection |
-| `hunt-springboot` | Actuator, SpEL, H2, Jolokia, Spring4Shell |
-| `hunt-laravel` | Debug/Ignition, Telescope/Horizon, signed URL, mass assignment |
-| `hunt-aspnet` | ViewState/machineKey, request validator, ELMAH/trace.axd |
-| `hunt-python-web` ★ | Django template → context traversal → eval RCE; Flask signed cookie → pickle RCE; Werkzeug; XML importer XXE |
-| `m365-entra-attack` | Enum, spray, CA bypass, ROPC/SAML flow M365/Entra |
-| `okta-attack` | Tenant discovery, factor enum, spray discipline, redirect_uri |
-| `cloud-iam-deep` | AWS/Azure/GCP credential → privilege escalation + Cognito |
-| `evidence-hygiene` | Redaksi cookie/PII, sanitasi HAR, screenshot hygiene |
+## Referensi (L3)
 
-## Agents (11, opsional) — ringkasan 1 baris
+| File | Isi | Layer |
+|---|---|---|
+| `resources/artex-method.md` | ARTEX methodology (distilled bridge resource) | L3 |
+| `resources/email-bridge.md` | Email Bridge — Akun Test (LAST RESORT) | L3 |
+| `resources/environment.md` | Environment — tool, shell, MCP per mesin (L3, non-normatif) | L3 |
+| `resources/explore-first.md` | explore-first — DIPINDAH (stub v2.0.0) | L3 |
+| `resources/field-tips-2026-11.md` | FIELD TIPS — 2026-11 (X / bug-hunter write-ups) | L3 |
+| `resources/field-tips-2026-12.md` | FIELD TIPS — 2026-12 (write-up pilihan) | L3 |
+| `resources/flaresolverr.md` | FlareSolverr — Solver Cloudflare Challenge untuk Bug Hunting | L3 |
+| `resources/flow-abuse-and-source-first.md` | flow-abuse-and-source-first — DIPINDAH (stub v2.0.0) | L3 |
+| `resources/hunt-core.md` | hunt-core — DIPINDAH ke kernel + methods (stub v2.0.0) | L3 |
+| `resources/hunt-news.md` | hunt-news — Feed Knowledge Bug Hunting | L3 |
+| `resources/indeks-howtohunt.md` | Indeks HowToHunt per kelas (rujukan cepat) | L3 |
+| `resources/mdpsec-field-lessons.md` | Field lessons — mdp_sec (bug-bounty-hunting-prompts & BB Arena) | L3 |
+| `resources/principal-engineer.md` | principal-engineer — DIPINDAH ke methods (stub v2.0.0) | L3 |
+| `resources/sast.md` | sast — DIPINDAH (stub v2.0.0) | L3 |
+| `resources/scripting-conventions.md` | Konvensi Scripting — Anti Error Terminal (WAJIB) | L3 |
+| `resources/tech-playbooks.md` | tech-playbooks — set probe minimal per produk (v1.6) | L3 |
 
-> **Tidak di-bundle.** Hanya tersedia jika harness/opencode-mu mendefinisikannya.
-> Jika tidak ada, gunakan skill padanan: validasi → `triage-validation`; chain →
-> `bug-bounty`; laporan → `report-writing`; ranking → `hunt-checklist` M1;
-> loop → `/hunt-full` + `scripts/hunt_runner.py`.
+## Template state
 
-| Agent | Fungsi singkat |
-|---|---|
-| `autopilot` | Loop otonom scope→recon→rank→hunt→validate→report (checkpoint configurable) |
-| `recon-agent` | Spesialis enum: subfinder/httpx/katana/nuclei → attack surface |
-| `recon-ranker` | Ranking surface pasca-recon (P1/P2/kill-list) |
-| `validator` | Gate Q1–Q8 + 4 gate pada satu finding |
-| `chain-builder` | Cari B+C untuk menaikkan severity bug A |
-| `report-writer` | Draft laporan submission-ready |
-| `credential-hunter` | Pipeline kredensial, HARD STOP sebelum spray |
-| `token-auditor` | 8 kelas token/SPL audit otomatis |
-| `web3-auditor` | Audit kontrak Solidity/Rust, 10 kelas |
-| `explore` | Explore codebase cepat |
-| `general` | Tugas umum multi-langkah |
+`DEADENDS.md`, `HUNT_LOG.md`, `INJECTION-MAP.md`, `NEXT.md`, `PHASE0-INVENTORY.md`, `PRIMITIVES.md`, `PROBES.md`, `PROGRAM-RULES.md`, `RADAR.md`, `README.md`, `RECON-NOTES.md`, `RESIDUALS.md`, `finding.md`, `scope.json`, `surface.txt`
 
-## Commands canonical (`command/`, 11) — Indonesia
+## Prompt
 
-| Command | Fungsi singkat |
-|---|---|
-| `/bughunting` | Persona + bootstrap mode hunting (Burp check, wordlist, konteks) |
-| `/hunt-clientside [t] [auto]` | 14 fase sisi client (XSS→HTMLi→CSPP→redirect→cache→chatbot→…) |
-| `/hunt-serverside [t] [auto]` | 14 fase sisi server (SSRF→unauth→IDOR→SQLi→smuggling→race→…) |
-| `/hunt-all [auto] [t]` | Kedua sisi sekaligus; `auto` = penuh otonom |
-| `/hunt-full [t]` | ≡ `/hunt-all auto` — **entry point utama** |
-| `/hunt-init <dir>` | Scaffold ledger hunt (NEXT/PROBES/INJECTION-MAP/RADAR) |
-| `/hunt-resume <dir>` | Lanjut sesi lama dari file state |
-| `/hunt-verify <path>` | Verifikasi temuan + 4-rung proof |
-| `/account [t]` | Akun test (last resort) via email-bridge + skill `account-provisioning`; prasyarat gate §0B-3 |
-| `/mapping <path>` | AI mapping hasil recon-wild (INDEX.md + secrets/tech playbook) |
-| `/update-bughunting-skills` | Update knowledge: HowToHunt + nuclei-templates + teknik/CVE terbaru → `resources/hunt-news.md` |
+`/account`, `/bughunting`, `/hunt-all`, `/hunt-clientside`, `/hunt-full`, `/hunt-init`, `/hunt-resume`, `/hunt-serverside`, `/hunt-verify`, `/mapping`, `/update-bughunting-skills`
 
-## Commands legacy (`commands/`, 38) — script toolkit
+## Atribusi
 
-> **Status: legacy.** Semua butuh CWD `~/Tools/Agentic-Bug-Hunter` + tool
-> terinstall (`bash tools/install_tools.sh`). Untuk hunt session AI-driven
-> gunakan `command/` di atas — jangan `/hunt` sebagai entry utama.
-
-**Core workflow:** `/recon` · `/hunt` · `/validate` · `/report` · `/autopilot` · `/pickup` · `/remember` · `/memory-gc`
-
-**Recon & enumeration:** `/surface` · `/scope-aggregate` · `/scope` · `/cloud-recon` · `/param-discover` · `/secrets-hunt` · `/takeover` · `/scan-cves` · `/sast` · `/portscan` · `/screenshot` · `/intel` · `/bypass-403`
-
-**Vuln scanner per kelas:** `/cors` · `/crlf` · `/nosqli` · `/jwt-scan` · `/oob` · `/domxss` · `/llm-redteam`
-
-**Chain & smart contract:** `/chain` · `/web3-audit` · `/token-scan`
-
-**Credential attack:** `/wordlist-gen` · `/osint-employees` · `/breach-check` · `/spray`
-
-**Utility:** `/arsenal` · `/triage`
-
-(Deskripsi lengkap per command: baca frontmatter masing-masing file di `commands/`.)
-
-## Resources & templates
-
-| Path | Isi |
-|---|---|
-| `contract.md` | Normative core §0A–§4 (WAJIB dibaca tiap hunt) |
-| `resources/email-bridge.md` | Akun test last-resort (MCP email-bridge) — prasyarat §0B-3 |
-| `resources/flaresolverr.md` | Solver Cloudflare challenge (Docker :8191) |
-| `resources/scripting-conventions.md` | Bakuan python-first + pola shell rusak yang dilarang |
-| `resources/hunt-news.md` | Feed knowledge update (diisi `/update-bughunting-skills`) |
-| `resources/field-tips-2026-11.md` | Tips lapangan X 2026-11 + peta fase + sitasi |
-| `resources/field-tips-2026-12.md` | Write-up 2026-12: URL parser XSS→ATO, payload splitting, Django/Flask RCE, RSC DoS, n8n PP, h3 TE, XXE |
-| `resources/mdpsec-field-lessons.md` | 4-rung proof, So-What, gate rate-limit/SSRF, M17 |
-| `templates/` | `surface.txt` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` · `HUNT_LOG.md` · `PROBES.md` |
-
-## Decision table — "saya mau X → pakai apa"
-
-| Situasi | Pakai |
-|---|---|
-| Mulai hunt auto target baru | `/hunt-full <t>` atau prompt baku di AGENTS.md |
-| Lanjut hunt lama | `/hunt-full <t> lanjut dari <path-state>` |
-| Fokus satu kelas (mis. IDOR) | `/hunt-full <t> fokus idor` (+ satelit rule) |
-| Interactive, banyak tanya | `/bughunting <t>` |
-| Hanya sisi client / server | `/hunt-clientside|serverside [auto] <t>` |
-| Surface anonim habis & butuh sesi | luluskan gate §0B-3 dulu, lalu §1C / `/account <t>` |
-| Mapping hasil recon-wild | `/mapping <path>` |
-| Scanner spesifik 1 kelas (CORS/JWT/NoSQL/OOB) | `/cors` `/jwt-scan` `/nosqli` `/oob` (toolkit) |
-| Validasi finding sebelum lapor | `triage-validation` (+ `/hunt-verify`) |
-| Naikkan severity via chain | `bug-bounty` §Known A→B→C Chains + `triage-validation` |
-| Tulis laporan akhir | `report-writing` |
-| Update knowledge internet | `/update-bughunting-skills` |
-| Buntu metodologi | `bb-methodology` |
-| SSTI di email/PDF/webhook/AI template | `hunt-ssti` |
-| 401/403, WAF block, OTP lock, parser differential | `hunt-parser-bypass` |
-
-## Fokus kelas & satelit rule (anti-tunnel-vision)
-
-Mode `fokus <kelas>` mem-pin satu vuln class dan boleh meminjam Surface
-Completion Gate — TAPI setiap unit surface yang disentuh tetap wajib dapat
-**probe silang singkat** yang dicatat di `PROBES.md` sebagai baris `SATELIT`:
-
-1. Endpoint dengan ID/objek → 1× cek IDOR + route oracle (verb Allow).
-2. Input apa pun → 1 sumbu inti `input-validation` (type/coercion minimum).
-3. Param URL/redirect → quick check SSRF + open redirect.
-
-Baris satelit berstatus HIT/DEAD/N-A. Fokus ≠ buta lintas kelas.
-
-## Update knowledge
-
-`/update-bughunting-skills` (manual on-demand) menarik: HowToHunt gitbook
-(halaman baru), rilis `nuclei-templates`, dan ~20 item teknik/CVE terbaru
-dengan pola payload — semua masuk `resources/hunt-news.md` ber-tanggal.
-
-## ARTEX bridge (non-normative pointer)
-
-`artex-method.md` — ARTEX methodology distilled into local
-flow terms; acts as a **supplement** for: `web2-recon` (dual-graph + ScopeSentry
-merge), `hunt-spa-api` (static-harvest → auth-gates → runtime-hook phases),
-`source-audit` (3-gate codeaudit + shared-defense catalog),
-`evidence-hygiene` (evidence manifest, binding roles, retester),
-`report-writing` (proof-strength block), and `cicd-security`
-(N-day patch-diff). Superseded notes live in the pointer file itself.
+`skills/bughunt-core/THIRD-PARTY-NOTICE.md` (HowToHunt, mdp_sec, ARTEX, dan
+upstream lain). Peta ini hanya indeks, bukan sumber aturan.

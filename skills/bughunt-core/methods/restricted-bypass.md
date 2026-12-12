@@ -1,4 +1,4 @@
-# restricted-bypass — gate 401/403/404 (7 kategori + MUT)
+# restricted-bypass — gate 401/403/404 (kategori bypass + sweep MUT)
 
 **Kapan dipakai.** Setiap kali muncul `401`, `403`, `404` mencurigakan, atau
 "access denied" — **sebelum** endpoint ditandai "protected"/DEAD. Route terbatas adalah
@@ -40,4 +40,4 @@ lihat klasifikasi per path di `surface.md`.
 
 **Rujukan skill.** `mutate_path.py` + `diff_probe.py` · `hunt-parser-bypass` §1b ·
 `security-arsenal` (403 quick reference + family modern) · `hunt-antibot` (WAF/challenge) ·
-`surface.md` (route oracle & klasifikasi blokir).
+`surface.md` (pemetaan route & klasifikasi blokir).

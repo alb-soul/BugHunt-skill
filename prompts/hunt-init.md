@@ -12,7 +12,7 @@ description: Scaffold ledger hunt baru + preflight scope/policy. Usage: /hunt-in
 3. Jalankan `python3 ../skills/bughunt-core/scripts/hunt_policy.py <dir-target> --require-automation`.
    Target yang ditulis di CLI **tidak otomatis in-scope**.
 4. Setelah preflight lulus: BOOT → `host_sweep.py . --from <file host> --merge` → baseline +
-   route oracle per host (`methods/surface.md`) → `probe_audit.py . --all --next 15`.
+   pemetaan route per host (`methods/surface.md`) → `probe_audit.py . --all --next 15`.
 
 Jangan registrasi akun di fase ini; akun test hanya setelah gate akses anonim lulus
 (`methods/access.md`).

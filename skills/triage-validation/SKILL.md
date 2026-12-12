@@ -3,6 +3,8 @@ name: triage-validation
 description: "Pengetahuan triage temuan: Gate Q1–Q8, 4-rung proof, So-What, kill-signal/N-A, NEVER SUBMIT, chain-required, CVSS 3.1, dedupe. Dipakai SEBELUM menulis laporan. Triage menentukan apa yang boleh DIKLAIM, bukan apa yang boleh DIUJI — alur primitif → eskalasi/chain → triage klaim → verifikasi ada di bughunt-core/methods/validation.md."
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # TRIAGE & VALIDATION
 
 > **Alur klaim v2** ada di `../bughunt-core/methods/validation.md`: HIT/ANOM → primitif
@@ -506,8 +508,3 @@ Overclaiming severity — triagers trust you less next time
 Under-describing impact — triager doesn't understand why it matters
 ```
 
-## FlareSolverr (reproducibility, bukan alasan NA)
-- PoC yang butuh `cf_clearance` tetap valid — tulis cara memperolehnya di Q1 Setup,
-  jangan anggap DEAD hanya karena "butuh cookie".
-- Challenge page (403 `Just a moment...`) BUKAN bukti "endpoint mati" maupun "terproteksi" — Q6 tidak boleh dijawab dari respons challenge.
-- Prosedur solver + batasan (IP-bound, cooldown OTP): `../bughunt-core/resources/flaresolverr.md`.

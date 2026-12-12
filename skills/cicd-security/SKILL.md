@@ -3,6 +3,8 @@ name: cicd-security
 description: CI/CD pipeline security hunting — GitHub Actions workflow injection, secret exfiltration, self-hosted runner poisoning, dependency confusion, OIDC token theft, and supply chain attacks. Covers sisakulint scanning, manual workflow analysis, and chaining CI/CD bugs into critical findings. Use when a target has public repos, GitHub Actions, CircleCI, Jenkins, or GitLab CI.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # CI/CD SECURITY — Pipeline Attack Surface
 
 > CI/CD pipelines are high-value targets — a single workflow injection can give you code execution on the build server, read ALL org secrets, and push backdoored releases to production.
@@ -399,9 +401,6 @@ gh run view <run-id> --log --repo owner/repo
 # List exposed secret names (names only — values never shown by API)
 gh secret list --repo owner/repo
 ```
-
-## FLARESOLVERR NOTE
-Rarely needed here (github.com APIs aren't challenge-gated), but self-hosted GitLab/Gitea/Jenkins in scope sometimes sit behind Cloudflare challenge — same rule: solve via FlareSolverr (`cf_clearance`), don't UA-spoof. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.
 
 ## N-day patch-diff bridge (ARTEX `skills/patch-diff`, optional)
 

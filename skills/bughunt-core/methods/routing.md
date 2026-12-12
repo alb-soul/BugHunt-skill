@@ -15,7 +15,7 @@ generalis.
 
 | Situasi | Muat |
 |---|---|
-| Recon/ingest, host sweep, baseline, route oracle | `methods/surface.md` + `web2-recon` |
+| Recon/ingest, host sweep, baseline, pemetaan route | `methods/surface.md` + `web2-recon` |
 | Paham unit, MODEL/HYP/ANOM | `methods/explore-first.md` |
 | Akses/registrasi/akun, ACCESS MODE | `methods/access.md` + `account-provisioning` (bila akun) |
 | 401/403/404, path normalization, 404→200 | `methods/restricted-bypass.md` + `hunt-parser-bypass` + `security-arsenal` |
@@ -25,7 +25,7 @@ generalis.
 | Source/JS/source map/APK/CI-CD | `methods/source-sast.md` + `source-audit` (+ `mobile-pentest`/`cicd-security`/`web2-recon`) |
 | Radar non-classic, error/flag/hidden | `methods/radar.md` + `hunt-exceptional-conditions` |
 | Lantai kelas per unit | `methods/floor-matrix.md` (+ alias `hunt-checklist`) |
-| Closeout, NOVELTY, coverage, handoff | `methods/closeout.md` |
+| Closeout, open-set pass, coverage, handoff | `methods/closeout.md` |
 | Validasi/triage/severity/chain/verify | `methods/validation.md` + `triage-validation` (pengetahuan) + `report-writing` (laporan) |
 | IDOR/BOLA/BFLA | `hunt-idor-bac` |
 | SSRF / URL fetch | `hunt-ssrf` + `argus` (OOB) |

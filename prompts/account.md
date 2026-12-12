@@ -1,5 +1,5 @@
 ---
-description: Akun test last-resort via email-bridge. Prasyarat skills/bughunt-core/methods/access.md (UNAUTH_EXHAUSTED). Buat alamat disposable (fallback otomatis antar-provider), daftarkan di target, ambil verifikasi/OTP via MCP email-bridge.
+description: Akun test last-resort via email-bridge. Prasyarat skills/bughunt-core/methods/access.md (gate akses anonim). Buat alamat disposable (fallback otomatis antar-provider), daftarkan di target, ambil verifikasi/OTP via MCP email-bridge.
 ---
 
 # /account — Akun Test Last Resort (bug hunting)
@@ -23,7 +23,7 @@ benar-benar tidak bisa diuji tanpa sesi (IDOR lintas-akun, dashboard employer, w
 
 ## Prasyarat (WAJIB — skills/bughunt-core/methods/access.md)
 Jalankan pembuatan akun HANYA jika `NEXT.md` target memuat:
-- `UNAUTH_EXHAUSTED: ya — bukti U1..U8`
+- `gate akses anonim: ya — bukti U1..U8`
 - `AKUN_DIBUTUHKAN_KARENA: <alasan struktural>`
 
 Jika belum ada: **TOLAK** pembuatan akun dan kembali ke unauth hunt (surface/JS/restricted

@@ -83,14 +83,14 @@ dengan body sama → SPA fallback, bukan IDOR.
 - Header: `X-Original-URL`, `X-Rewrite-URL`, `X-Forwarded-For`, `X-Real-IP`.
 - Param: `?admin=true`, `?debug=1`, duplicate/array.
 - Auth context: tanpa token, token expired, token akun lain, JWT claim edit.
-- Detail 7 kategori: `hunt-core` §0I-2, `hunt-checklist` M12, `hunt-parser-bypass`.
+- Detail kategori bypass: `hunt-core` §0I-2, `hunt-checklist` M12, `hunt-parser-bypass`.
 
 ## 5. False positive / N-A
 
 - Objek publik by design (katalog, artikel, listing) → bukan IDOR kecuali ada
   field privat yang ikut.
 - ID acak yang 200 karena SPA fallback → cek body.
-- 403/401 yang konsisten di semua identitas → `DEAD` setelah 2 teknik + 7 kategori
+- 403/401 yang konsisten di semua identitas → `DEAD` setelah 2 teknik + kategori bypass
   (bukan `N-A` tanpa bukti).
 - `self-only` (A mengubah objek A) → bukan finding kecuali ada consumer yang
   mempercayai state itu.
@@ -109,14 +109,14 @@ dengan body sama → SPA fallback, bukan IDOR.
 - [ ] semua endpoint ber-ID sudah dicoba (minimal read horizontal)
 - [ ] dua sesi tersedia (atau alasan `AUTH-BLOCKED`)
 - [ ] write hanya pada objek sendiri + marker `poc-`
-- [ ] 403/401 sudah lewat 7 kategori
+- [ ] 403/401 sudah lewat kategori bypass
 - [ ] hasil di `PROBES.md` (HIT/DEAD/N-A/AUTH-BLOCKED) + bukti
 
 ## 8. Status & routing
 
 - **HIT:** objek/fungsi milik identitas lain bisa dibaca/diubah dengan dua sesi
   sendiri; diff respons + field yang bocor.
-- **DEAD:** 401/403 konsisten di semua identitas setelah 7 kategori bypass
+- **DEAD:** 401/403 konsisten di semua identitas setelah kategori bypass
   (skills/bughunt-core/methods/restricted-bypass.md) — bukan `N-A` tanpa bukti.
 - **N-A:** objek publik by design / tidak ada ID objek / self-only tanpa consumer.
 - **Routing:** `hunt-checklist` M3, `input-validation` (format/ID confusion),

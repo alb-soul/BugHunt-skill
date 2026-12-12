@@ -1,4 +1,4 @@
-# closeout — anti-berhenti, completion gate, NOVELTY, handoff
+# closeout — STOP, completion gate, open-set pass, handoff
 
 **Kapan dipakai.** Setiap checkpoint (±25 probe), sebelum klaim "exhausted/selesai", dan saat
 konteks penuh/interupsi (handoff).
@@ -31,11 +31,11 @@ konteks penuh/interupsi (handoff).
      baseline/hunt.
    - Radar A–G applicable HIT/DEAD/N-A; 0 baris matriks (`INJ-CLIENT`/`INJ-SERVER`/`IV-12`/
      `BIZLOGIC`/`REDOS`/`DOS-APP`) applicable masih OPEN.
-   - Tiap flow ber-state punya `BTF x/12` (minimum BTF-6/7/12 + 1 negative space; flow
+   - Tiap flow ber-state punya `BTF x/12` (minimum tiga mutasi inti + 1 negative space; flow
      uang/identitas/role 12/12); 0 baris `INJECTION-MAP` `UNTESTED` untuk sanitizer
      `TIDAK`/`TAK-YAKIN`.
-   - Setiap 401/403/404 mencurigakan punya hasil 7 kategori (`BYPASSED`/`FAILED`/
-     `AUTH-BLOCKED`/`MUT n/N`), bukan `NOT TESTED`.
+   - Setiap 401/403/404 mencurigakan punya hasil kategori bypass (`BYPASSED`/`FAILED`/
+     `AUTH-BLOCKED`/`sweep MUT`), bukan `NOT TESTED`.
    - **Open-set pass selesai:** `NOVELTY: 20/20 seed=<4hex>` + 20 baris `[NOV-xx]`.
    - 0 secret/token mati tanpa endpoint pemakainya + 1 probe; 0 temuan manual tanpa
      triage/PoC; 0 nuclei medium/high tanpa review; semua hipotesis Tier-1 berstatus + bukti.
