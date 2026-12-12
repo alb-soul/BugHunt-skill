@@ -78,7 +78,97 @@ Lihat `RULES-INVENTORY.md` §"Ringkasan konflik". Yang paling material:
 4. BTF minimum "6/7/12 + negative space" vs "12/12 untuk flow uang/identitas/role"
    → dipertahankan **bertingkat** (lantai universal + kewajiban penuh untuk flow bernilai).
 
-## v2.0.0 — refactor struktur & validasi temuan (sedang dikerjakan)
+## v2.0.0 — refactor struktur & validasi temuan (rilis kandidat)
+
+### F5 — regresi, ukur akhir, rilis kandidat
+
+**VERSION = 2.0.0.** Branch `refactor/v2`; belum di-merge ke `main` (keputusan user).
+
+**Ukur akhir (alat ukur sama, baseline dihitung ulang dengan `measure_pack.py --root`
+worktree v1.8 @ `0468fbc`):**
+
+| Metrik | v1.8 | v2.0.0 |
+|---|---|---|
+| Boot `/hunt-full` | 57.576 tok | **4.325 tok** (−93%) |
+| Kernel `AGENTS.md` | 8.878 tok | **2.467 tok** |
+| Total 45 `SKILL.md` | 263.428 tok | **241.355 tok** |
+| File metode | — | 12 file, 16.539 tok (terbesar `validation.md` 2.433) |
+| `UNAUTH_EXHAUSTED` | 31 file | **1** (pemilik) |
+| `flaresolverr` | 21 file | **1** |
+| `7 kategori` | 13 file | **1** |
+| `poc-security` | 10 file | **1** |
+| anti-berhenti | 5 file | **1** |
+| `route oracle` | 9 file | **2** (pemilik + kernel) |
+| `BTF-6/7/12` | 11 file | **1** |
+| `MUT 40` | 8 file | **1** |
+| `NOVELTY` | 7 file | **2** (pemilik + kernel) |
+| `baseline` | 8 file | **1** |
+| "Kasus nyata" | 7 kemunculan | **0** |
+
+**Regresi ledger lama** (salinan `ledger Etoro` v1.8 → `/tmp`, tidak mengubah aslinya;
+123 baris PROBES, 212 host):
+
+- `probe_audit.py --all --next 15` → `VERDICT: blocked`, exit 1, alasan:
+  `OPEN 14 · DEPTH 9 · COVERAGE-GAP 76 · HOST 49 · UNDERSTAND 3 · NEXT 3`
+  (20 `HOST-UNTOUCHED`, 3 `UNDERSTAND`).
+- `hunt_gate.py` → `GATE: FAIL`, exit 1: `INCOMPLETE-LEDGER: PRIMITIVES.md`,
+  `PREFLIGHT` policy legacy belum `ya/tidak`, serta work tersisa di atas.
+- Setelah migrasi (tambah `PRIMITIVES.md`, satu `P-01` tanpa tangga, satu HIT tanpa
+  `P-xx`): audit menambah `ESCALATE: 1` + `PRIMITIVE: 1`, gate tetap FAIL dan
+  menyebut keduanya. Artinya gate v2 tetap memblokir ledger lama dengan alasan
+  yang bisa dikerjakan — bukan PASS palsu.
+
+**Inventaris aturan (RULES-INVENTORY, dihapus setelah rilis):** 210 aturan normatif
+diekstrak dari AGENTS/hunt-core/principal-engineer/bb-methodology/hunt-checklist/
+flow-abuse/mdpsec/explore-first/triage/prompts; semuanya punya pemilik baru dan
+diverifikasi (anchor check: 15 file pemilik, 0 hilang). 15 konflik ditemukan dan
+diputuskan:
+
+| # | Konflik | Keputusan |
+|---|---|---|
+| 1 | "tiap 5 siklus" vs "checkpoint ±25 probe" | **±25 probe** (v1.6, terbaru); "5 siklus" dihapus |
+| 2 | DEAD 401/403: "≥2 teknik" (PE) vs "≥40 varian" (hunt-core/M12) | **≥40 varian + famili lain** |
+| 3 | Gate penutup 3 versi (AGENTS §12, hunt-core §0D, PE §11) | Satu daftar di `methods/closeout.md`; PASS = `hunt_gate.py` |
+| 4 | BTF "6/7/12 + NS" vs "12/12 flow uang" | **Bertingkat**: lantai universal + 12/12 untuk flow bernilai |
+| 5 | Q6c escalation "sebelum downgrade" vs "sebelum triage" | **Sebelum triage klaim** |
+| 6 | Severity "confirmed/critical" sebelum triage | **Dilarang sampai `TRIAGED`** |
+| 7 | "One wrong answer = STOP/KILL" | **Belum bisa diklaim**; hanya `STOP-HARD` memotong |
+| 8 | Fuzzing besar: "ratusan/ribuan" vs "≤20 request" | Dua ambang berlaku (single-shot vs terarah vs massal) |
+| 9 | Baseline path `opencode-calibration-*` | Diganti `poc-calibration-*` (portabel) |
+| 10 | Bukti HIT: jumlah record vs ID per HIT | **ID `E-<n>` + host/path cocok** |
+| 11 | `hunt_verify` sampel 5 vs semua | **Semua HIT + findings + sampel DEAD** |
+| 12 | Bucket mdpsec vs level klaim v2 | **Level klaim v2** (DIG→REPORTABLE, dll.) |
+| 13 | Q5 "5 sumber" vs "≥1 sumber resmi" | Riset 5 sumber; **klaim wajib ≥1 sumber resmi** |
+| 14 | Coverage matrix "5 siklus" vs ±25 probe | **±25 probe** |
+| 15 | Command legacy 38 file dirujuk | **Arsip** `archive/legacy-commands/` + rujukan diperbarui |
+
+**Ringkasan file:**
+
+- **Baru:** `methods/*.md` (12) · `resources/environment.md` ·
+  `resources/indeks-howtohunt.md` · `templates/PRIMITIVES.md` · `templates/finding.md` ·
+  `extensions/claude/hunt-evidence.py` + `hunt-evidence.settings.json` ·
+  `scripts/measure_pack.py` · `scripts/gen_map.py` · `CHANGELOG.md` ·
+  `archive/legacy-commands/` (38) · `archive/refactor-v2/` (dokumen rencana).
+- **Stub 1 versi:** `resources/hunt-core.md` · `principal-engineer.md` ·
+  `explore-first.md` · `flow-abuse-and-source-first.md` · `sast.md` ·
+  `mdpsec-field-lessons.md`.
+- **Berubah besar:** `AGENTS.md` (kernel 2.467 tok) · `prompts/*` (hunt-full 405 tok,
+  alias tipis) · `bb-methodology` (~2.1k) · `hunt-checklist` (alias ~0.4k) ·
+  `bug-bounty` (72k, section duplikat dipangkas + indeks) · `triage-validation`
+  (bahasa klaim) · `web2-vuln-classes`/`security-arsenal` (indeks section) ·
+  17 skill boilerplate + 16 seksi FlareSolverr dihapus.
+- **Skrip:** `probe_audit.py` (PRIMITIVE/ESCALATE + count) · `hunt_gate.py` (ID
+  evidence, severity words, PRIMITIVES wajib) · `hunt_verify.py` (semua HIT +
+  findings + skema + replay) · `hunt_runner.py` (prompt primitif/eskalasi) ·
+  `hunt_init.py` (scaffold PRIMITIVES + findings) · `validate_pack.py` (mode gagal) ·
+  `measure_pack.py` · `gen_map.py` · `hunt-evidence.ts` (ID evidence).
+- **Tes:** 97 → **115**, semua lolos. `validate_pack` OK, 0 link putus,
+  `sync_contract` OK.
+
+**Yang perlu dilakukan user:** tinjau diff, jalankan `./install.sh <harness> --force`
+untuk memasang v2, dan putuskan merge ke `main`. Target hunt lama tetap bisa dibaca
+lewat stub 1 versi; migrasikan ledger dengan `hunt_init.py --force` (menambah
+`PRIMITIVES.md` + `findings/`) lalu isi primitif dari baris HIT.
 
 ### F4 — skill spesialis & referensi
 
