@@ -142,7 +142,7 @@ Setelah isi dipindah: `resources/hunt-core.md` dan `resources/principal-engineer
 - `bb-methodology` → skill pola pikir ≈3k (4 thinking domains, anti-pattern, amateur vs pro,
   rotasi 20 menit); buang salinan fase/gate/tool routing.
 - `hunt-checklist` → alias tipis (≤1 layar) yang menunjuk `methods/floor-matrix.md` + `explore-first.md`;
-  indeks HowToHunt dipindah ke `resources/howtohunt-index.md`.
+  indeks HowToHunt dipindah ke `resources/indeks-howtohunt.md`.
 - `triage-validation` → pengetahuan kill-signal/N-A/never-submit/CVSS/chain-required + rujukan
   `methods/validation.md`; lebur `resources/mdpsec-field-lessons.md` ke `methods/validation.md`/triage.
   **Ubah semua bahasa "STOP immediately / KILL IT / KILL FAST"** sesuai §4.
