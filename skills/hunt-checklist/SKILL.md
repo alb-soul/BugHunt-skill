@@ -22,4 +22,4 @@ Cara pakai: jalankan `explore-first` dulu, lalu tutup sisa dengan baris applicab
 
 Atribusi metodologi: [HowToHunt](https://kathan19.gitbook.io/howtohunt) oleh Kathan
 Patel (KathanP19) + kontributor komunitas; detail lisensi di
-`THIRD-PARTY-NOTICE.md`.
+`../bughunt-core/THIRD-PARTY-NOTICE.md`.
