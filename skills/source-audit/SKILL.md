@@ -15,7 +15,7 @@ entrypoint (route/handler)  ->  source (input user)  ->  propagator  ->  sanitiz
 
 ## §0 Posisi, gate, dan batas
 
-- Dipakai di **Phase 2 MAPPING** (setelah recon/JS harvest) dan **Phase 3** (targeted trace saat ada hipotesis). Rujukan tool & command dasar: `../bughunt-core/resources/sast.md` (§0K hunt-core).
+- Dipakai di **Phase 2 MAPPING** (setelah recon/JS harvest) dan **Phase 3** (targeted trace saat ada hipotesis). Rujukan tool & command dasar: `../bughunt-core/methods/source-sast.md` (§0K hunt-core).
 - **Gate finding**: source-only tanpa request nyata = `DEADENDS.md` baris `scanner lead, unproven`. Tidak boleh masuk laporan (`triage-validation`).
 - **Read-only**: jangan ubah source target, jangan eksekusi build script asing tanpa izin, jangan upload source/secret ke layanan eksternal.
 - **Scope**: hanya source dalam scope program (repo publik target, bundle target, APK target, leaked archive target). Source pihak ketiga/library hanya untuk memahami perilaku, bukan target uji.
@@ -99,7 +99,7 @@ rg -n -e '@(Get|Post|Put|Delete|Request)Mapping|@RequestParam|@PathVariable|@Req
 
 ## §4 Langkah 2 — Scanner sweep (lead generation)
 
-Ikuti `../bughunt-core/resources/sast.md` §3. Ringkas:
+Ikuti `../bughunt-core/methods/source-sast.md` §3. Ringkas:
 
 ```bash
 SEMGREP_SEND_METRICS=off semgrep scan --config p/ci --config p/secrets --json \
@@ -171,8 +171,8 @@ Status tiap kandidat: `HIT` (ada rantai + PoC), `LEAD` (rantai plausible, belum 
 
 Source audit tidak selesai di editor. Buktikan route-nya ada:
 
-1. **Route oracle** (hunt-core §0F-G2): sweep `GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`; `405 + Allow:` = route ada.
-2. **Baseline calibration**: bandingkan dengan path random; 200 shell SPA bukan bukti route.
+1. **pemetaan route** (skills/bughunt-core/methods/surface.md): sweep `GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`; `405 + Allow:` = route ada.
+2. **kalibrasi baseline**: bandingkan dengan path random; 200 shell SPA bukan bukti route.
 3. **Auth level**: tanpa sesi, sesi user biasa, sesi kedua (lihat `account-provisioning`).
 4. **Feature flag**: cek response/JS untuk flag yang mematikan fitur.
 5. **Request nyata**: susun request minimal yang memicu aliran (bukan seluruh payload).
@@ -180,7 +180,7 @@ Source audit tidak selesai di editor. Buktikan route-nya ada:
 ## §8 Langkah 6 — PoC & bukti
 
 - PoC harus menunjukkan **efek**, bukan hanya 200: data user lain, output command, file terbaca, query error yang membocorkan, eksekusi JS di browser.
-- Tulis artefak: `poc-<target>-<kelas>-<ts>.{txt,json,har}` (write-guard `poc-`, hunt-core §0H).
+- Tulis artefak: `poc-<target>-<kelas>-<ts>.{txt,json,har}` (write-guard `poc-`, skills/bughunt-core/methods/validation.md).
 - Redact cookie/PII sebelum menempel di laporan (`evidence-hygiene`).
 - Gagal PoC → pindahkan ke `DEADENDS.md` dengan alasan spesifik (sanitizer apa, route mana yang mati).
 
@@ -219,7 +219,7 @@ duplikasi**. Prefer `INJECTION-MAP.md` bila overlay §0L aktif.
 
 Status: `HIT` / `LEAD` / `DEAD` / `N-A` / `UNTESTED`. Baris `Sanitizer = TIDAK`
 atau `TAK-YAKIN` yang masih `UNTESTED` = gate §0L belum lolos. Sinkronkan ke
-`PROBES.md` baris `SAST` (hunt-core §0K) / `BTF` (M16) dan `DEADENDS.md`.
+`PROBES.md` baris `SAST` (skills/bughunt-core/methods/source-sast.md) / `BTF` (M16) dan `DEADENDS.md`.
 
 ## §11 Kasus sulit
 

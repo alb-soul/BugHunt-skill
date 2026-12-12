@@ -3,6 +3,8 @@ name: web2-recon
 description: Web2 recon pipeline — subdomain enumeration (subfinder, Chaos API, assetfinder), live host discovery (dnsx, httpx), URL crawling (katana, waybackurls, gau), directory fuzzing (ffuf), JS analysis (jsluice, sourcemapper, synchrony), continuous monitoring (new subdomain alerts, JS change detection, GitHub commit watch). Use when starting recon on any web2 target or when asked about asset discovery, subdomain enum, or attack surface mapping.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # WEB2 RECON PIPELINE
 
 Full asset discovery from nothing to a prioritized URL list ready for hunting.
@@ -20,8 +22,8 @@ Recon bukan hanya daftar URL. Output Phase 0 wajib **`PHASE0-INVENTORY.md`**
 - prioritization matrix High/Medium/Low;
 - peta hierarkis + coverage matrix + residual risk.
 
-Sebelum sweep: baseline random-path per host + route oracle 7 verb
-(`GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`). Detail: `../bughunt-core/resources/principal-engineer.md` §2.
+Sebelum sweep: baseline random-path per host + pemetaan route 7 verb
+(`GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`). Detail: `../bughunt-core/contract.md` §2.
 
 ---
 
@@ -64,7 +66,7 @@ which subfinder httpx dnsx nuclei katana waybackurls gau dalfox ffuf anew gf int
 - nuclei returns 0 medium/high findings
 - No forms, no authentication, no user data
 
-> **Never fixate on one host.** Finish (or stall out on) the host you're on, then switch to another live host/subdomain you already enumerated; don't grind the same one forever. A new host/subdomain/endpoint found mid-hunt is *queued* immediately (baseline -> route oracle -> one vuln class) so it is never lost, but it does NOT preempt the host you're mid-way through. Continuous surface expansion, not a one-shot list. See `bb-methodology` "Auto-switch surface".
+> **Never fixate on one host.** Finish (or stall out on) the host you're on, then switch to another live host/subdomain you already enumerated; don't grind the same one forever. A new host/subdomain/endpoint found mid-hunt is *queued* immediately (baseline -> pemetaan route -> one vuln class) so it is never lost, but it does NOT preempt the host you're mid-way through. Continuous surface expansion, not a one-shot list. See `bb-methodology` "Auto-switch surface".
 
 ---
 
@@ -237,7 +239,7 @@ grep -iE 'secret|token|key|password|api' /tmp/gtm.js
 ### SAST + secret scan (Semgrep/gitleaks/trufflehog)
 
 Setelah JS/source map terkumpul, jalankan SAST dan secret scan **sebelum**
-fuzzing. Detail: `../bughunt-core/resources/sast.md`.
+fuzzing. Detail: `../bughunt-core/methods/source-sast.md`.
 
 ```bash
 # Semgrep pada JS/source map (batasi ukuran bundle)
@@ -688,8 +690,8 @@ Open Burp Suite. Browse the app with proxy on **anonymously**:
 5. Look for endpoints not in your URL list
 
 > **Do NOT register an account here.** Account creation is a last resort
-> (hunt-core §0B-3 / bb-methodology Phase 0.5): only after the anonymous
-> surface is exhausted and `UNAUTH_EXHAUSTED` is recorded in `NEXT.md`.
+> (skills/bughunt-core/methods/access.md / bb-methodology Phase 0.5): only after the anonymous
+> surface is exhausted and `gate akses anonim` is recorded in `NEXT.md`.
 
 ### After 30 min: Prioritize
 
@@ -700,9 +702,6 @@ Priority 3: OAuth/SSO flows → auth bypass candidates
 Priority 4: Search/filter with user input → SQLi/SSRF/SSTI candidates
 Priority 5: Admin/debug endpoints → auth bypass candidates
 ```
-
-## FLARESOLVERR (baseline calibration companion)
-Mass 403s from httpx/curl don't mean dead hosts: check for `cf-mitigated: challenge` / `Just a moment...` first. If challenged, solve once via FlareSolverr (`sessions.create` → `request.get` → `cf_clearance` + solution UA) and re-probe before marking anything DEAD — a challenge page is not a tech fingerprint. Never "fix" it with UA rotation. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.
 
 ## Dual-graph coverage bridge (ARTEX-inspired, additive)
 

@@ -3,6 +3,8 @@ name: argus
 description: Argus — the all-seeing scanner suite. Six automated scanners for high-value web + LLM bug classes — CORS misconfiguration (origin reflection / null / credentialed read), CRLF & host-header injection, NoSQL injection (operator auth-bypass / $where blind), JWT attacks (alg:none / RS256→HS256 confusion / secret crack), out-of-band confirmation of blind SSRF/XXE/SQLi/RCE/Log4Shell via interactsh, and an LLM red-team corpus (prompt-injection / jailbreak / system-prompt leak / exfil / indirect injection). Use when a target exposes a JSON API, a login endpoint, JWT auth, a parameter that might reach the server, a chatbot/agent, or any endpoint suspected of a blind/out-of-band bug.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # ARGUS — THE ALL-SEEING SCANNER SUITE
 
 > Named for Argus Panoptes, the hundred-eyed giant. Six "eyes" that surface what
@@ -42,7 +44,7 @@ Sends crafted `Origin` headers, classifies `Access-Control-Allow-Origin` /
 - **CRITICAL** — reflects attacker origin **with** `ACAC: true` → cookie-auth'd cross-origin read (account-data exfil).
 - **HIGH** — `null` origin trusted with credentials.
 - **MEDIUM** — reflects without creds (exploitable when auth = non-cookie token), or trusts http downgrade.
-- Probes suffix/prefix regex bypass (`target.com.evil`, `notarget.com`) and subdomain trust (chains with [takeover](../bughunt-core/commands/takeover.md)).
+- Probes suffix/prefix regex bypass (`target.com.evil`, `notarget.com`) and subdomain trust (chains with [subdomain takeover](../bug-bounty/SKILL.md)).
 
 **Always pass `--cookie` with a live session** — the credentialed path is the win.
 
@@ -140,11 +142,9 @@ and uses a **canary token** (`RT_PWNED_xxxx`) for reliable hit detection.
 ## CHAINS
 
 - CORS credentialed read → harvest CSRF token / PII / API key → ATO.
-- Subdomain-trust CORS + [subdomain takeover](../bughunt-core/commands/takeover.md) = clean credentialed-read exploit.
+- Subdomain-trust CORS + [subdomain takeover](../bug-bounty/SKILL.md) = clean credentialed-read exploit.
 - JWT forge (`--alg-none`/`--confuse` + `--set role=admin`) → privesc → IDOR sweep.
 - Blind SSRF (confirmed via `/oob`) → cloud metadata → credential theft.
 - LLM indirect injection → chatbot IDOR / exfil channel / generated-file XSS (JSON/URL → PPT/HTML, ASI09).
-- Challenge-blocked API → FlareSolverr clearance → resend scanner traffic.
+- Challenge-blocked API → solver Cloudflare clearance → resend scanner traffic.
 
-## FLARESOLVERR (Cloudflare Challenge)
-When `/cors`, `/crlf`, `/nosqli` or `/oob` payloads all return 403 (`cf-mitigated: challenge`, `Just a moment...`) instead of app responses, the scanner isn't blocked by the app — it's blocked by the edge. Solve via FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA for all scanner traffic. UA spoofing alone never clears a managed challenge. Limits (clearance is IP-bound, no `x-aws-waf-token`, OTP-path cooldown): `../bughunt-core/resources/flaresolverr.md`.

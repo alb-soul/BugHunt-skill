@@ -2,7 +2,7 @@
 
 Salin satu seksi di bawah ini ke `PROBES.md` di direktori target **per unit
 surface** (satu host / app / fitur). **Urutannya penting** (kontrak §25,
-`resources/explore-first.md`):
+`methods/explore-first.md`):
 
 1. **OBSERVE** unit itu: view-source, JS bundle + source map, endpoint/spec,
    sink, GTM/dataLayer, flow & state, integrasi, error/header, playbook produk.
@@ -24,7 +24,7 @@ Aturan keras:
 - Route 401/403 tidak boleh DEAD sebelum sweep path (`mutate_path.py`) dijalankan.
   Tulis `MUT <n>/<N> seed=<seed>` di baris itu; minimum N=40.
 - "Exhausted" hanya sah bila baris applicable tertutup DAN `NOVELTY:` pass
-  dijalankan (hunt-core §0D-2). Tanpa itu status unit = OPEN.
+  dijalankan (skills/bughunt-core/methods/closeout.md). Tanpa itu status unit = OPEN.
 
 ## <unit surface> — <tanggal>
 ACCESS_MODE: <RICH|PARTIAL|UNAUTH> | scope: <in-scope|out-of-scope> | baseline: random-path = <kode/isi ringkas>
@@ -70,7 +70,7 @@ MODEL: app.target.com — SPA React; aktor guest/user/admin (role dari JWT claim
 | <host/path> | <kelas tuntas> | <kelas berjalan> | BYPASSED / FAILED / AUTH-BLOCKED / MUT n/N | <kelas belum> | <alasan + next probe> |
 
 Status hidup: ✅ Fully covered · 🔄 In progress · ⏳ Pending · 🔥 High priority ·
-⚠️ Residual risk. Update minimal tiap 5 siklus (hunt-core §0D/§0I-6).
+⚠️ Residual risk. Update minimal tiap 5 siklus (skills/bughunt-core/methods/closeout.md/§0I-6).
 
 ## Contoh baris terisi (referensi format — fenced, tidak dihitung audit)
 

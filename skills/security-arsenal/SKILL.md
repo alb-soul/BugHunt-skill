@@ -3,14 +3,15 @@ name: security-arsenal
 description: Security payloads, bypass tables, wordlists, gf pattern names, always-rejected bug list, and conditionally-valid-with-chain table. Use when you need specific payloads for XSS/SSRF/SQLi/XXE/NoSQLi/command injection/SSTI/IDOR/path-traversal/HTTP smuggling/WebSocket/MFA bypass, bypass techniques, or to check if a finding is submittable. Also use when asked about what NOT to submit.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # SECURITY ARSENAL
 
-Payloads, bypass tables, wordlists, and submission rules.
+## Indeks section (baca yang relevan saja)
 
----
+[XSS PAYLOADS](#xss-payloads) · [SSRF PAYLOADS](#ssrf-payloads) · [SQL INJECTION PAYLOADS](#sql-injection-payloads) · [XXE PAYLOADS](#xxe-payloads) · [PATH TRAVERSAL PAYLOADS](#path-traversal-payloads) · [IDOR / AUTH BYPASS PAYLOADS](#idor-auth-bypass-payloads) · [AUTHENTICATION BYPASS PAYLOADS](#authentication-bypass-payloads) · [NOSQL INJECTION PAYLOADS (MongoDB)](#nosql-injection-payloads-mongodb) · [COMMAND INJECTION PAYLOADS](#command-injection-payloads) · [SSTI DETECTION PAYLOADS (All Engines)](#ssti-detection-payloads-all-engines) · [PROTOTYPE POLLUTION PAYLOADS](#prototype-pollution-payloads) · [HTTP SMUGGLING PAYLOADS](#http-smuggling-payloads) · [WAF BYPASS REFERENCE](#waf-bypass-reference) · [WEBSOCKET PAYLOADS](#websocket-payloads) · [MFA / 2FA BYPASS PAYLOADS](#mfa-2fa-bypass-payloads) · [SAML ATTACKS](#saml-attacks)
 
-> **Toolkit paths:** contoh command `tools/...` dijalankan dari root toolkit
-> `~/Tools/Agentic-Bug-Hunter`.
+> Muat per section sesuai kelas yang diuji; aturan/gate di `bughunt-core`.
 
 ## XSS PAYLOADS
 
@@ -797,7 +798,7 @@ WAF vendors often return **HTTP 200 OK with a block page** to confuse attackers:
 
 Log IDs extracted by `tools/bypass_403.sh` and `tools/waf_response_analyzer.py --classify`. Include them in reports — triage can verify directly from internal WAF logs.
 
-### Status-Code Baseline Calibration (WAJIB sebelum menyimpulkan status apa pun)
+### Status-Code kalibrasi baseline (WAJIB sebelum menyimpulkan status apa pun)
 
 Status code hanya bermakna **relatif terhadap baseline host tersebut**. Aturan ini lahir dari pengalaman: 284 host sekaligus menghasilkan 502/503 seragam dan tampak seperti "open backend" padahal upstream-nya mati. Tanpa kalibrasi, satu host mati bisa dihitung sebagai belasan temuan palsu.
 
@@ -836,8 +837,8 @@ Status `405 Method Not Allowed` = **route ADA, verb salah**. Ini peta surface, b
 
 Sweep verb minimum: `GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD`. Jalankan otomatis saat `ACCESS_MODE=UNAUTH` — di mode itu surface publik adalah satu-satunya sumber kebenaran. Contoh nyata: `GET /v1/users/{id}` → 405/401 sementara `PATCH /v1/users/{id}` → 401; route `PATCH` hanya terlihat lewat sweep verb, dan justru route itulah yang jadi kandidat IDOR paling bernilai.
 
-> **Mandatory gate (hunt-core §0I-2 / overlay `principal-engineer`):** setiap
-> 401/403/404 mencurigakan wajib melewati **7 kategori** — path/encoding,
+> **Mandatory gate (skills/bughunt-core/methods/restricted-bypass.md / overlay `principal-engineer`):** setiap
+> 401/403/404 mencurigakan wajib melewati **kategori bypass** — path/encoding,
 > method+override, header, parameter tricks, protocol, auth context,
 > tech/WAF-specific — sebelum ditandai "protected". Catat
 > `BYPASSED`/`FAILED`/`NOT TESTED` + bukti di `PROBES.md`. `401→404/405` adalah
@@ -2056,6 +2057,3 @@ curl -sk -D - -o /dev/null "https://target.com/%24%7B%28%23a%3D%40org.apache.com
 ---
 
 > **Chain note:** these often escalate — Spring heapdump -> AWS keys -> see SSRF class / cloud-metadata pivot; Tomcat/Confluence/OFBiz shell -> internal network -> SSRF and IDOR on adjacent services. Pull the secret or land the shell first, then map what it unlocks before writing the report.
-
-## FLARESOLVERR (identify the blocker correctly)
-`403 Just a moment... / cf-mitigated` is a **challenge**, not a WAF block — payload encoding won't help; solve via FlareSolverr (`cf_clearance`) and re-fire the payload. Reserve WAF-encoder tricks for true rule-hits (e.g. CF "Attention Required" on SQLi/XSS patterns with a valid clearance). Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.

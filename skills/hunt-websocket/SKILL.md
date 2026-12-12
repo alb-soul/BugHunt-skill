@@ -3,11 +3,11 @@ name: hunt-websocket
 description: "Hunt WebSocket vulnerabilities — Cross-Site WebSocket Hijacking (CSWSH), missing/weak Origin validation on the WS handshake, no per-message authentication, message tampering, socket.io namespace/room authorization bypass, and handshake-layer Upgrade smuggling. Use when target has WebSocket endpoints (ws:// or wss://), socket.io / SignalR / Phoenix Channels, real-time features, chat, live dashboards, notifications, or trading platforms."
 ---
 
-> **Catatan lokal (opencode):** skill lain yang disebut `hunt-*` di dokumen ini mungkin tidak terpasang. Padanan lokalnya ada di `../bughunt-core/THIRD-PARTY-NOTICE.md` bagian Routing. Aturan operasional (gate UNAUTH_EXHAUSTED, write-guard `poc-`, state file, severity filter) tetap mengikuti `../bughunt-core/contract.md` dan `../bughunt-core/resources/hunt-core.md`, bukan dokumen ini.
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
 
 > **LOCAL GATE (wajib):** frame write/`deleteUser`/state-change hanya ke user
 > test sendiri; jangan kirim ke user lain. Bukti CSWSH cukup read-only
-> (mis. frame profil sendiri). Ikuti `../bughunt-core/resources/hunt-core.md` §0H.
+> (mis. frame profil sendiri). Ikuti `../bughunt-core/contract.md` §0H.
 
 > **Kelas umum/payload:** `web2-vuln-classes`; `security-arsenal`.
 

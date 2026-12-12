@@ -2,7 +2,7 @@
 
 > Template canonical: `templates/PHASE0-INVENTORY.md`.
 > Isi di root target. Update minimal tiap 5 siklus / tiap ada host-endpoint baru.
-> Aturan: `resources/principal-engineer.md` §2 + `hunt-core.md` §0E/§0I.
+> Aturan: `contract.md` §2 + `hunt-core.md` §0E/§0I.
 
 ## Meta
 

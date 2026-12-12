@@ -1,6 +1,6 @@
 ---
 name: account-provisioning
-description: Provisioning akun test lewat MCP email-bridge untuk hunting ter-autentikasi — registrasi, verifikasi email/OTP, multi-akun (attacker/victim/admin), penangkapan sesi, dan pembuktian IDOR/BAC lintas akun dengan diff respons. Wajib dipakai hanya setelah gate UNAUTH_EXHAUSTED lulus; menangani target dengan verifikasi email, magic link, OTP, phone/SSO/invite-only, domain disposable diblokir, serta session injection ke curl/ffuf/nuclei/Burp. Bukan untuk spam registrasi atau membuat akun di luar scope.
+description: Provisioning akun test lewat MCP email-bridge untuk hunting ter-autentikasi — registrasi, verifikasi email/OTP, multi-akun (attacker/victim/admin), penangkapan sesi, dan pembuktian IDOR/BAC lintas akun dengan diff respons. Wajib dipakai hanya setelah gate gate akses anonim lulus; menangani target dengan verifikasi email, magic link, OTP, phone/SSO/invite-only, domain disposable diblokir, serta session injection ke curl/ffuf/nuclei/Burp. Bukan untuk spam registrasi atau membuat akun di luar scope.
 ---
 
 # Account Provisioning — akun test, sesi, dan bukti lintas akun
@@ -14,7 +14,7 @@ ter-autentikasi tidak terputus.
 Registrasi adalah **last resort**, bukan langkah recon. Sebelum memanggil tool
 apa pun:
 
-1. `NEXT.md` memuat `UNAUTH_EXHAUSTED: ya — bukti U1..U8` (hunt-core §0B-3).
+1. `NEXT.md` memuat `gate akses anonim: ya — bukti U1..U8` (skills/bughunt-core/methods/access.md).
 2. `NEXT.md` memuat `AKUN_DIBUTUHKAN_KARENA: <alasan spesifik>` — bukan
    "biar lengkap".
 3. Target ada di scope program (§0A), dan program tidak melarang pembuatan akun.
@@ -39,7 +39,7 @@ email_new_address({label, target, targetDir})  -> hanya kalau belum ada yang coc
 - **Selalu isi `label`** dengan peran: `attacker`, `victim`, `user-a`,
   `user-b`, `admin`, `tester`.
 - **Selalu isi `target`** dengan domain dan **`targetDir`** dengan direktori hunt
-  (berisi `scope.json`, `PROGRAM-RULES.md`, dan marker `UNAUTH_EXHAUSTED`).
+  (berisi `scope.json`, `PROGRAM-RULES.md`, dan marker `gate akses anonim`).
 - `email_new_address` boleh berkali-kali (multi-akun) **hanya jika
   `PROGRAM-RULES.md` menyatakan `MULTI_ACCOUNT_ALLOWED: ya`**; jika tidak, gunakan
   satu akun.
@@ -55,7 +55,7 @@ email_new_address({label, target, targetDir})  -> hanya kalau belum ada yang coc
 | Phone/SMS verification | **blocked** | butuh nomor; catat `needs-manual`, pivot |
 | Invite-only / waitlist | **blocked** | jangan paksa; cari endpoint lain |
 | SSO-only (Google/Okta/Entra) | **blocked** | tidak bisa self-service; pivot |
-| Captcha saat register | `flaresolverr` (lihat `../bughunt-core/resources/flaresolverr.md`) | jangan bypass captcha dengan cara merusak |
+| Captcha saat register | `solver Cloudflare` (lihat `../bughunt-core/resources/flaresolverr.md`) | jangan bypass captcha dengan cara merusak |
 | Domain email disposable diblokir | `email_report_blocked` → `email_new_address` (fallback ke domain lain); bila semua disposable ditolak: provider alias/IMAP | `email-bridge.md` §Setup provider ber-key / IMAP |
 
 Deteksi cepat: buka halaman register/login, lihat field + JS bundle
@@ -70,7 +70,7 @@ registrasi tanpa bukti.
    ```
 2. **Buka/inspeksi flow register** (Burp/curl). Catat field wajib, aturan
    password, dan apakah ada `confirmPassword`, `terms`, `inviteCode`.
-3. **Isi form** dengan penanda write-guard (hunt-core §0H):
+3. **Isi form** dengan penanda write-guard (skills/bughunt-core/methods/validation.md):
    - display name: `POC Security Test <epoch>` (mis. `POC Security Test 1762900000`)
    - email: address dari langkah 1
    - password: generated (simpan di state; jangan pakai password pribadi)
@@ -172,7 +172,7 @@ Jangan mengubah/menghapus data user nyata (read-only untuk data orang lain).
 | Link verifikasi 400/expired | link di-consume dua kali / waktu habis | minta link baru (sekali), buka sekali saja |
 | Register 4xx "email not allowed" | domain diblokir | `email_report_blocked({target, address})` → `email_new_address`; tetap ditolak → provider alias (addy.io/SimpleLogin/Firefox Relay) atau IMAP plus-tagging |
 | Register 429 | rate limit | backoff eksponensial, jangan bikin akun lagi hari itu |
-| Register butuh captcha | proteksi | `flaresolverr`; kalau tetap gagal, catat blocker & pivot |
+| Register butuh captcha | proteksi | `solver Cloudflare`; kalau tetap gagal, catat blocker & pivot |
 | Login butuh phone/2FA | verifikasi tambahan | catat `needs-manual`, jangan brute |
 | Akun terkunci | salah password berulang | berhenti, jangan retry; cek lockout policy |
 | Sesi langsung invalid | cookie tidak lengkap / butuh CSRF header | ambil full header set dari browser, cek CSRF token |

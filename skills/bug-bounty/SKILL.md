@@ -3,109 +3,23 @@ name: bug-bounty
 description: Complete bug bounty workflow — recon, pre-hunt learning, vulnerability hunting (IDOR, SSRF, XSS, auth bypass, SQLi, business logic, GraphQL, OAuth/OIDC, ATO, LLM/AI), A-to-B chaining, bypass tables, language-specific grep, and reporting (Gate Q1–Q8, CVSS 3.1, PoC, submission checklist). Use for ANY bug bounty task — new target, recon, hunting a class, source audit, AI features, validating findings, or writing reports. 中文触发词：漏洞赏金、安全测试、渗透测试、漏洞挖掘、信息收集、XSS、SQL注入、SSRF、安全审计、漏洞报告
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # Bug Bounty Master Workflow
 
-Full pipeline: Recon -> Learn -> Hunt -> Validate -> Report. One skill for everything.
+## Indeks section (baca yang relevan saja)
 
-> **Overlay wajib:** `../bughunt-core/resources/principal-engineer.md` — Phase 0–5, gate
-> 401/403 7-kategori, second-order impact/chaining, coverage matrix + residual
-> risk. File ini adalah referensi; overlay yang mengatur urutan gate.
+[THE ONLY QUESTION THAT MATTERS](#the-only-question-that-matters) · [CRITICAL RULES](#critical-rules) · [AUTH-AWARE HUNTING (only after the anonymous surface is exhausted)](#auth-aware-hunting-only-after-the-anonymous-surface-is-exhausted) · [A->B BUG SIGNAL METHOD (Cluster Hunting)](#a-b-bug-signal-method-cluster-hunting) · [How Elite Hackers Think Differently](#how-elite-hackers-think-differently) · [Pre-Hunt Mental Framework](#pre-hunt-mental-framework) · [The Top 1% Mental Checklist](#the-top-1-mental-checklist) · [Mindset Rules from Top Hunters](#mindset-rules-from-top-hunters) · [Go Binaries](#go-binaries) · [Tools to Install When Needed](#tools-to-install-when-needed) · [Static Analysis (Semgrep Quick Audit)](#static-analysis-semgrep-quick-audit) · [FFUF Advanced Techniques](#ffuf-advanced-techniques) · [AI-Assisted Tools](#ai-assisted-tools) · [AI-ASSISTED HUNT LOOP](#ai-assisted-hunt-loop) · [Standard Recon Pipeline](#standard-recon-pipeline) · [Cloud Asset Enumeration](#cloud-asset-enumeration)
 
-> **Toolkit paths:** contoh command `tools/...`, `hunt.py`, dan `.private/`
-> dijalankan dari root toolkit `~/Tools/Agentic-Bug-Hunter`.
+> Muat per section sesuai kelas yang diuji; aturan/gate di `bughunt-core`.
 
-## THE ONLY QUESTION THAT MATTERS
+## Sebelum mulai
 
-> **"Can an attacker do this RIGHT NOW against a real user who has taken NO unusual actions -- and does it cause real harm (stolen money, leaked PII, account takeover, code execution)?"**
->
-> If the answer is NO -- **STOP. Do not write. Do not explore further. Move on.**
-
-### Theoretical Bug = Wasted Time. Kill These Immediately:
-
-| Pattern | Kill Reason |
-|---|---|
-| "Could theoretically allow..." | Not exploitable = not a bug |
-| "An attacker with X, Y, Z conditions could..." | Too many preconditions |
-| "Wrong implementation but no practical impact" | Wrong but harmless = not a bug |
-| Dead code with a bug in it | Not reachable = not a bug |
-| Source maps without secrets | No impact |
-| SSRF with DNS-only callback | Need data exfil or internal access |
-| Open redirect alone | Need ATO or OAuth chain |
-| "Could be used in a chain if..." | Build the chain first, THEN report |
-
-**You must demonstrate actual harm. "Could" is not a bug. Prove it works or drop it.**
-
----
-
-## CRITICAL RULES
-
-1. **READ FULL SCOPE FIRST** -- verify every asset/domain is owned by the target org
-2. **NO THEORETICAL BUGS** -- "Can an attacker steal funds, leak PII, takeover account, or execute code RIGHT NOW?" If no, STOP.
-3. **KILL WEAK FINDINGS FAST** -- run the Gate Q1–Q8 BEFORE writing any report
-4. **Validate before writing** -- check CHANGELOG, design docs, deployment scripts FIRST
-5. **One bug class at a time** -- go deep, don't spray
-6. **Verify data isn't already public** -- check web UI in incognito before reporting API "leaks"
-7. **5-MINUTE RULE** -- if a target shows nothing after 5 min probing (all 401/403/404), MOVE ON
-8. **IMPACT-FIRST HUNTING** -- ask "what's the worst thing if auth was broken?" If nothing valuable, skip target
-9. **CREDENTIAL LEAKS need exploitation proof** -- finding keys isn't enough, must PROVE what they access
-10. **STOP SHALLOW RECON SPIRALS** -- don't randomly probe 403s without a baseline; but every 401/403 on a known/sensitive route must pass the M12 7-category bypass gate (`hunt-core` §0I-2) before it is marked protected. Don't grep for analytics keys, don't check staging domains that lead nowhere.
-11. **BUSINESS IMPACT over vuln class** -- severity depends on CONTEXT, not just vuln type
-12. **UNDERSTAND THE TARGET DEEPLY** -- before hunting, learn the app like a real user
-13. **DON'T OVER-RELY ON AUTOMATION** -- automated scans hit WAFs, trigger rate limits, find the same bugs everyone else finds
-14. **HUNT LESS-SATURATED VULN CLASSES** -- XSS/SSRF/XXE have the most competition. Expand into: cache poisoning, Android/mobile vulns, business logic, race conditions, OAuth/OIDC chains, CI/CD pipeline attacks
-15. **ONE-HOUR RULE** -- stuck on one target for an hour with no progress? SWITCH CONTEXT
-16. **TWO-EYE APPROACH** -- combine systematic testing (checklist) with anomaly detection (watch for unexpected behavior)
-17. **T-SHAPED KNOWLEDGE** -- go DEEP in one area and BROAD across everything else
-18. **LEAD BOARD — never lose a lead** -- after recon run `python3 tools/lead_board.py ingest <target>` + `show` + `next`. Route each signal to its skill ("GraphQL → `graphql-audit`"). `touch` when starting/killing/reporting. Focus on one lead; the board remembers the rest. Surface stale high-priority leads unprompted.
-19. **AUTO-SWITCH SURFACE (queue, don't camp)** -- don't fixate on one host. Finish (or stall out on) the host you're on, then switch to another live host/subdomain you already enumerated. A new host/subdomain/endpoint found mid-hunt is *queued* immediately (log + baseline + tag one vuln class) so it is never lost, but it does NOT preempt the host you're mid-way through. Never let one host consume the session.
-
-> **For the full hunting methodology** — 5-phase non-linear workflow, developer psychology framework, session discipline, tool routing by phase, and Wide/Deep route selection — see **`skills/bb-methodology/SKILL.md`**.
->
-> **Tool catalogue:** `tools/README.md` (~50 tools). Orchestrator: `python3 tools/hunt.py --target T` (auto lead ingest; add `--graphql` / `--cve-hunt` as needed).
-
----
-
-## AUTH-AWARE HUNTING (only after the anonymous surface is exhausted)
-
-Anonymous work comes first: it is where unauthenticated leaks, misconfigs,
-restricted-endpoint bypasses, source/secret exposure, and PII over-fetching
-live — and registering early hides them while burning rate-limit and account
-budget. This phase is **active hunting**: run the full class set (client-side,
-server-side, 12-axis input validation, ReDoS, business logic) against every
-anonymous-reachable sink. Injection is not an authenticated-only bug class.
-
-**Account gate:** do not register until the U1–U8 unauth-exhaustion checklist
-passes (hunt-core §0B-3 / bb-methodology Phase 0.5) and `UNAUTH_EXHAUSTED: yes`
-is recorded in `NEXT.md`. Only then load auth **once** at that point and let
-every downstream tool (httpx, katana, ffuf, nuclei, dalfox, the SQLi / SSTI
-/ upload PoC verifiers) send those headers automatically.
-
-```bash
-# Pick ONE of these and run hunt.py normally:
-python3 tools/hunt.py --target T --cookie 'session=eyJabc...'
-python3 tools/hunt.py --target T --bearer 'eyJhbGciOi...'
-python3 tools/hunt.py --target T --auth-file .private/T.json
-
-# Or via env (persists for the shell):
-export BBHUNT_COOKIE='session=eyJabc...'
-python3 tools/hunt.py --target T
-```
-
-**For IDOR / BOLA hunts**, load two sessions and diff behavior:
-
-```bash
-python3 tools/hunt.py --target T --auth-file .private/T-user-a.json
-python3 tools/hunt.py --target T --auth-file .private/T-user-b.json
-# Audit log entries carry different session_id hashes → diff which
-# endpoints behaved differently per identity.
-```
-
-**Safety**: cookies/tokens never appear in logs, hunt-memory, or `repr()`.
-Only a 12-char `session_id` hash is recorded. `.private/` is gitignored.
-MFA-skip and SAML signature-stripping probes deliberately stay anonymous —
-that's the attack they're checking for.
-
-Full guide: `~/Tools/Agentic-Bug-Hunter/docs/auth-sessions.md`. Template: `~/Tools/Agentic-Bug-Hunter/docs/auth.example.json`.
+Validasi klaim, level klaim, dan gate Q1–Q8: `../bughunt-core/methods/validation.md`.
+Batas keras + gate mesin + urutan kerja: kernel `../bughunt-core/contract.md`.
+Akses/akun (anonim dulu): `../bughunt-core/methods/access.md`.
+Pola pikir, anti-pattern, rotasi: skill `bb-methodology`.
+Knowledge unik ada di bawah: chain A→B→C, kelas, tools, payload.
 
 ---
 
@@ -156,68 +70,6 @@ B: Chatbot renders HTML in response (dangerouslySetInnerHTML)
 C: Stored XSS via bot response visible to other users
 Result: P2 finding with real impact
 ```
-
----
-
-# TOP 1% HACKER MINDSET
-
-## How Elite Hackers Think Differently
-
-**Average hunter**: Runs tools, checks checklist, gives up after 30 min.
-**Top 1%**: Builds a mental model of the app's internals. Asks "why does this work the way it does?" Not "what does this endpoint do?" but "what business decision led a developer to build it this way, and what shortcut might they have taken?"
-
-## Pre-Hunt Mental Framework
-
-### Step 1: Crown Jewel Thinking
-Before touching anything, ask: "If I were the attacker and I could do ONE thing to this app, what causes the most damage?"
-- Financial app -> drain funds, transfer to attacker account
-- Healthcare -> PII leak, HIPAA violation
-- SaaS -> tenant data crossing, admin takeover
-- Auth provider -> full SSO chain compromise
-
-### Step 2: Developer Empathy
-Think like the developer who built the feature:
-- What was the simplest implementation?
-- What shortcut would a tired dev take at 2am?
-- Where is auth checked -- controller? middleware? DB layer?
-- What happens when you call endpoint B without going through endpoint A first?
-
-### Step 3: Trust Boundary Mapping
-```
-Client -> CDN -> Load Balancer -> App Server -> Database
-         ^               ^              ^
-    Where does app STOP trusting input?
-    Where does it ASSUME input is already validated?
-```
-
-### Step 4: Feature Interaction Thinking
-- Does this new feature reuse old auth, or does it have its own?
-- Does the mobile API share auth logic with the web app?
-- Was this feature built by the same team or a third-party?
-
-## The Top 1% Mental Checklist
-- [ ] I know the app's core business model
-- [ ] I've used the app as a real user for 15+ minutes
-- [ ] I know the tech stack (language, framework, auth system, caching)
-- [ ] I've read at least 3 disclosed reports for this program
-- [ ] I have 2 test accounts ready (attacker + victim)
-- [ ] I've defined my primary target: ONE crown jewel I'm hunting for today
-
-## Mindset Rules from Top Hunters
-
-**"Hunt the feature, not the endpoint"** -- Find all endpoints that serve a feature, then test the INTERACTION between them.
-
-**"Authorization inconsistency is your friend"** -- If the app checks auth in 9 places but not the 10th, that's your bug.
-
-**"New == unreviewed"** -- Features launched in the last 30 days have lowest security maturity.
-
-**"Think second-order"** -- Second-order SSRF: URL saved in DB, fetched by cron job. Second-order XSS: stored clean, rendered unsafely in admin panel.
-
-**"Follow the money"** -- Any feature touching payments, billing, credits, refunds is where developers make the most security shortcuts.
-
-**"The API the mobile app uses"** -- Mobile apps often call older/different API versions. Same company, different attack surface, lower maturity.
-
-**"Diffs find bugs"** -- Compare old API docs vs new. Compare mobile API vs web API. Compare what a free user can request vs what a paid user gets in response.
 
 ---
 
@@ -1376,11 +1228,11 @@ curl -s -X PUT "https://TARGET-APP.firebaseio.com/test.json" -d '"pwned"'
 ### Firebase / Identity Toolkit leaked `AIza` key (jangan langsung Low)
 
 ```bash
-# Akun sendiri saja, prefix poc-security-<ts>. Jangan email karyawan.
+# Akun sendiri saja, prefix marker write-<ts>. Jangan email karyawan.
 curl -sk -X POST \
   "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIza..." \
   -H "Content-Type: application/json" \
-  -d '{"email":"poc-security-<ts>@YOURDOMAIN","password":"Test12345!","returnSecureToken":true}'
+  -d '{"email":"marker write-<ts>@YOURDOMAIN","password":"Test12345!","returnSecureToken":true}'
 ```
 
 `CONFIGURATION_NOT_FOUND` = Maps/analytics (Low). `idToken` + app yang percaya
@@ -1656,7 +1508,4 @@ When payout is being downgraded, use these counters:
 > **Tidak perlu instalasi ulang.** Skill ini sudah aktif di
 > `skills/bug-bounty/`; muat lewat tool `skill` atau biarkan
 > auto-load DeepAI Code. Untuk stack lengkap, lihat `../bughunt-core/contract.md`,
-> `../bughunt-core/resources/bughunting-map.md`, dan `../bughunt-core/resources/hunt-core.md`.
-
-## FLARESOLVERR (Cloudflare Challenge bypass for testing)
-A 403 with `cf-mitigated: challenge` / `Just a moment...` is an edge fingerprint check, not a WAF verdict — don't file it as "blocked" and don't burn time rotating User-Agents (Chrome/Firefox spoofing never clears a managed challenge). Solve with FlareSolverr (Docker `:8191`): `sessions.create` → `request.get` → reuse `cf_clearance` + solution UA. Know the limits: clearance is IP-bound, AWS-WAF bot tokens aren't issued, sensitive paths (OTP) may IP-ban after repeats (cooldown, max 1 retry). Full protocol: `../bughunt-core/resources/flaresolverr.md`.
+> `../bughunt-core/resources/bughunting-map.md`, dan `../bughunt-core/contract.md`.

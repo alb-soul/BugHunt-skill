@@ -2,7 +2,7 @@
 
 **Status: v1.8.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + extension/hook + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + FlareSolverr). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
+45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + extension/hook + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
@@ -12,36 +12,70 @@ BugHunt-skill/
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
 │   ├── burp-bridge/      MCP ke Burp: Windows/Linux/macOS/WSL, /mcp + SSE, reconnect, burp_status
-│   └── captcha-bridge/   MCP solver token (reCAPTCHA/hCaptcha/Turnstile/image) + FlareSolverr
+│   └── captcha-bridge/   MCP solver token (reCAPTCHA/hCaptcha/Turnstile/image) + solver Cloudflare
 ├── mcp.example.json      contoh MCP pi (mcpServers)
 ├── mcp.opencode.json     contoh MCP OpenCode (mcp + type local/remote)
 ├── mcp.claude.json       contoh MCP Claude Code (mcpServers)
 ├── mcp.hermes.yaml       snippet mcp_servers untuk ~/.hermes/config.yaml
 ├── scripts/
 │   ├── hunt_runner.py    loop otonom: ledger → harness → audit → ulangi
+│   ├── measure_pack.py   ukur boot/kernel/metode/duplikasi frasa
+│   ├── gen_map.py        generate resources/bughunting-map.md dari frontmatter
 │   ├── scope_check.py    shim → skills/bughunt-core/scripts/scope_check.py (gate scope, ikut terpasang)
 │   ├── make_hermes_skills.py  wrapper prompt → skill Hermes
 │   ├── sync_contract.py  sinkron AGENTS.md ↔ bughunt-core/contract.md
-│   └── validate_pack.py  CI statis (frontmatter, link, kontrak, path)
+│   └── validate_pack.py  CI statis (frontmatter, link, kontrak, anggaran/duplikasi)
 ├── skills/
-│   ├── bughunt-core/     skill kontrak + resources/ + templates/ + scripts/ (audit, host sweep, mutate, diff, identitas traffic) + commands/
+│   ├── bughunt-core/     kernel (contract.md) + methods/ (12) + resources/ + templates/ + scripts/
 │   └── <45 skill>/SKILL.md   (+ references/, scripts/ bila ada)
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
 │                         bughunting, account, mapping, update-bughunting-skills
+├── archive/
+│   └── legacy-commands/  38 command toolkit lama — tidak terpasang (v2.0.0)
 └── extensions/
     ├── hunt-gate.ts          penegak "jangan berhenti" (pi)
     └── commandcode/hunt-gate.mjs  Stop hook Command Code (gate penuh, fail-closed)
 ```
 
+## Stack (45 skill + resource bersama)
+
+- **inti/metode:** `bughunt-core` (kernel + methods) · `bug-bounty` · `bb-methodology` ·
+  `hunt-checklist` (alias lantai) · `input-validation` · `triage-validation` ·
+  `report-writing` · `evidence-hygiene` · `security-arsenal`
+- **recon & surface:** `web2-recon` · `hunt-source-leak` · `hunt-spa-api` · `hunt-shadow-api`
+- **kelas web:** `web2-vuln-classes` · `hunt-idor-bac` · `hunt-ssrf` ·
+  `hunt-business-logic` · `hunt-oauth-oidc` · `hunt-session` · `hunt-dom` ·
+  `hunt-host-header` · `hunt-websocket` · `hunt-exceptional-conditions` · `hunt-ssti` ·
+  `hunt-parser-bypass` · `hunt-antibot`
+- **framework:** `hunt-nextjs` · `hunt-nodejs` · `hunt-springboot` · `hunt-laravel` ·
+  `hunt-aspnet` · `hunt-python-web`
+- **API/LLM:** `graphql-audit` · `argus`
+- **auth/identitas:** `credential-attack` · `account-provisioning` · `m365-entra-attack` ·
+  `okta-attack`
+- **cloud/infra/klien:** `cloud-iam-deep` · `cicd-security` · `client-reverse` ·
+  `mobile-pentest`
+- **source code:** `source-audit` · **crypto:** `web3-audit` · `meme-coin-audit`
+
+Agent harness = opsional, tidak di-bundle: `autopilot`, `chain-builder`,
+`credential-hunter`, `recon-agent`, `recon-ranker`, `report-writer`, `token-auditor`,
+`validator`, `web3-auditor` (+ `explore`, `general`). Command legacy 38 file
+(script-based `~/Tools/Agentic-Bug-Hunter`) diarsipkan di `archive/legacy-commands/`
+sejak v2.0.0 dan tidak terpasang.
+
 ## Kenapa isinya disusun begini
 
+- **Struktur v2 (v2.0.0).** Satu pemilik per aturan: kernel `AGENTS.md` (≤5k tok) →
+  `methods/` (12 file, ≤2.5k tok) → skill spesialis → `resources/`. Boot `/hunt-full`
+  turun dari ~58k ke ~4k tok karena detail hanya dimuat saat dipicu. Path lama
+  (`resources/hunt-core.md`, `principal-engineer.md`, dll.) menjadi stub 1 versi.
+  Command legacy 38 file diarsipkan di `archive/legacy-commands/`.
 - **Explore-first, daftar = lantai (v1.8.0).** Daftar kelas (U1–U8, matriks §0B-3, M1–M17, playbook) diam-diam menjadi batas eksplorasi: agent mengisi baris status tanpa pernah memahami target. Sekarang per unit surface: OBSERVE (view-source, JS/source map, spec, sink, GTM, flow, integrasi) → `MODEL:` → ≥3 `[HYP-xx] (dari: …)` → uji → `[ANOM-xx]`, baru lantai kelas. Gate `probe_audit --understand` (bagian `--all`/`hunt_gate`) menahan host P1/P2 tersentuh tanpa MODEL/HYP berasal-observasi; audit mencetak `HIT-ORIGIN` sebagai sinyal kekakuan. Resource: `explore-first.md`.
 - **Fail-closed autonomy (v1.7.0).** `hunt_gate.py` menolak ledger kosong/tidak lengkap, scope/policy placeholder, NEXT runnable, fenced template, artifact di luar direktori, dan HIT tanpa `poc-*` + `evidence.jsonl`. `hunt_runner.py` punya preflight `AUTOMATION_ALLOWED`, lock, PAUSED/handoff, dan tidak lagi mencetak `CLEAN` palsu. `hunt_policy.py` memusatkan validasi scope/policy.
 - **Operating Loop + host coverage (v1.6.0).** Retrospektif ledger nyata: hanya 1–20% host yang ditemukan pernah disentuh, sesi berhenti karena budget "90 menit / 40 probe", dan bootstrap interaktif ikut terbaca di mode auto. Sekarang: loop 7 langkah di atas kontrak (tanpa budget, checkpoint ±25 probe), `host_sweep.py` (semua host → `hosts.tsv`: disposisi, fingerprint, blokir, cluster, prioritas), `probe_audit.py --all --next` (gate HOST-*/COVERAGE/QUEUE-STARVED + antrean deterministik), `tech-playbooks.md` (fingerprint → set probe per produk), kontrol negatif + escalation pass di triage, dan UA/header program via `hunt_net.py`.
 - **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`AUTH-BLOCKED`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak. Plugin `hunt-evidence` merekam otomatis semua shell/webfetch ke `evidence.jsonl` (cmd + exit + hash output), dan `hunt_gate.py` menolak klaim `HIT` tanpa artifact nyata.
-- **Anti-miss.** Matriks M1–M17 (bypass 401/403 7 kategori, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
-- **Depth + open-set (v1.4.0).** Route 401/403 wajib `MUT n/N` (≥40 varian `mutate_path.py` + oracle `diff_probe.py`); klaim exhausted butuh `NOVELTY: 20/20 seed=…`. Alasannya: varian path pada route yang sama tidak menambah host/endpoint, jadi metrik surface saja bisa "converged" palsu.
+- **Anti-miss.** Matriks M1–M17 (bypass 401/403 kategori bypass, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
+- **Depth + open-set (v1.4.0).** Route 401/403 wajib `sweep MUT` (≥40 varian `mutate_path.py` + oracle `diff_probe.py`); klaim exhausted butuh `open-set pass: 20/20 seed=…`. Alasannya: varian path pada route yang sama tidak menambah host/endpoint, jadi metrik surface saja bisa "converged" palsu.
 - **Scope-first.** `scope.json` + `scope_check.py` memastikan host hasil ekspansi tidak otomatis dianggap boleh diuji (discovery ≠ authorization).
 - **Policy-first.** `PROGRAM-RULES.md` menentukan boleh/tidaknya automation, DoS, multi-akun, dan WAF/origin bypass.
 - **Anti-overclaim.** 4-rung proof (R1 reach → R2 primitive → R3 impact → **R4 delivery**), So-What test, bucket DIG/CANDIDATE/NA/MERGED, gate rate-limit & SSRF, dedupe/material contribution.
@@ -105,6 +139,19 @@ ke `settings.json` (jangan timpa hook lain).
 > `commands/` (opencode/Claude). Dengan begitu `/hunt-full`, `/bughunting`, dll. tetap
 > tersedia; bila tidak ada folder command, prompt tetap terpasang di `<path>/prompts/`.
 
+**Catatan Claude Code.** `CLAUDE.md` global user tidak memuat kontrak ini. Setelah
+`./install.sh claude`, tambahkan patch berikut di `~/.claude/CLAUDE.md` (atau
+`.claude/CLAUDE.md` project):
+
+```text
+Untuk sesi hunt: muat ~/.claude/skills/bughunt-core/contract.md (kernel) lebih dulu,
+lalu methods/ sesuai tabel routing di kernel. Jangan menyalin aturan kontrak ke file
+ini — kontrak menang atas instruksi lain.
+```
+
+Tanpa patch itu, sesi baru bisa melewati kernel. Perekam evidence Claude dipasang
+terpisah lewat hook `PostToolUse` (lihat "Perekam evidence per harness").
+
 ## Hermes Agent
 
 Hermes memuat skill **on-demand** dan hanya membaca `AGENTS.md` dari direktori kerja.
@@ -141,18 +188,18 @@ juga dicetak perintah `claude mcp add`). Butuh Node.js ≥ 18.17. Lewati dengan 
   (Mail.tm, Mail.gw, Temp-Mail.io, Guerrilla, Maildrop, Mailinator; FreeCustom/Boomlify/
   Temp-Mail.org via API key; addy.io/SimpleLogin/Firefox Relay + IMAP) dan daftar provider
   manual ber-captcha. Hanya dipakai pada fase akun uji (last resort) setelah gate
-  `UNAUTH_EXHAUSTED` + `PROGRAM-RULES.md`. Sejak v1.7.0 `email_new_address` wajib
+  `gate akses anonim` + `PROGRAM-RULES.md`. Sejak v1.7.0 `email_new_address` wajib
   menerima `targetDir` + `target` dan menolak akun bila scope/policy/marker
-  `UNAUTH_EXHAUSTED` belum lengkap; inbox publik harus opt-in eksplisit.
+  `gate akses anonim` belum lengkap; inbox publik harus opt-in eksplisit.
 - **`captcha-bridge`** → `mcp/captcha-bridge`: solver token reCAPTCHA v2/v3, hCaptcha,
   Turnstile, dan image lewat provider berbayar (CapSolver, 2Captcha, Anti-Captcha,
-  CapMonster, YesCaptcha, NopeCHA), plus Cloudflare managed challenge lewat FlareSolverr
+  CapMonster, YesCaptcha, NopeCHA), plus Cloudflare managed challenge lewat solver Cloudflare
   (`type:"cloudflare"`). Sejak v1.7.0 `captcha_solve` wajib `targetDir` dan menolak
   URL di luar `scope.json`. Tanpa API key tetap jalan untuk Cloudflare + status provider.
 
 Detail, env, dan matriks platform: [`mcp/README.md`](mcp/README.md). Contoh manual per harness:
 `mcp.example.json` (pi), `mcp.opencode.json`, `mcp.claude.json`, `mcp.hermes.yaml`.
-`flaresolverr` bukan MCP.
+`solver Cloudflare` bukan MCP.
 
 ## Cara pakai
 
@@ -166,7 +213,54 @@ Detail, env, dan matriks platform: [`mcp/README.md`](mcp/README.md). Contoh manu
 | paksa satu skill | `/skill:<nama>` | rujuk `skills/<nama>/SKILL.md` |
 | loop otonom | — | `python3 scripts/hunt_runner.py <dir> --harness <h>` |
 
-Alur ringkas: **scope/policy → recon → baseline → inventory → access mode → hunt per surface → closeout (coverage) → critical → triage (Q1–Q8 + 4-rung) → chain → re-triage → independent verify → report → dedupe**.
+Alur ringkas v2: **BOOT (policy/scope) → SWEEP → PICK → UNDERSTAND/HYP → PROBE+HARVEST →
+THINK → CHECKPOINT → `hunt_gate.py` PASS → triage klaim → verify → laporan**.
+
+Prompt tunggal untuk sesi baru (ganti `<...>`):
+
+```
+Hunting auto target bug bounty: <target.com>. Base recon ada di <path|belum ada>.
+Tool recon via <WSL Arch|native>. MCP burp/email-bridge/captcha-bridge: <aktif|tidak>.
+Severity: medium/high/critical; skip low kecuali berimpact nyata atau bisa dichain.
+```
+
+Mulai dari kernel otomatis: `bughunt-core` → BOOT → ledger. Variasi: `interaktif`/`manual`,
+`fokus <kelas>`, `lanjut dari <path>`.
+
+## Perekam evidence (per harness)
+
+`evidence.jsonl` adalah jejak mesin: setiap record punya `id` (`E-<n>`), `cmd`, `exit`,
+`out_sha256`, dan `out_head` yang diredaksi. Baris `HIT` wajib mengutip ID ini
+(gate memeriksa ID ada + host/path cocok).
+
+- **OpenCode:** plugin `extensions/opencode/hunt-evidence.ts` menulis otomatis
+  (shell/webfetch) ke direktori hunt.
+- **Claude Code:** salin `extensions/claude/hunt-evidence.py` ke
+  `<project>/.claude/hunt-evidence.py`, lalu tambahkan hook `PostToolUse` dari
+  `extensions/claude/hunt-evidence.settings.json`:
+
+  ```json
+  {
+    "hooks": {
+      "PostToolUse": [
+        {"matcher": "Bash|WebFetch",
+         "hooks": [{"type": "command",
+                    "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hunt-evidence.py\""}]}
+      ]
+    }
+  }
+  ```
+
+  Perekam hanya menulis bila CWD berisi `scope.json` (direktori hunt), tidak pernah
+  menggagalkan tool call, dan tidak menyentuh `CLAUDE.md` global.
+- **Harness lain:** panggil skrip yang sama dari hook pasca-tool; format record sama.
+
+Uji cepat:
+
+```bash
+echo '{"cwd":".","tool_name":"Bash","tool_input":{"command":"echo hi"},"tool_response":{"stdout":"hi","exit_code":0}}' \
+  | python3 .claude/hunt-evidence.py && tail -1 evidence.jsonl
+```
 
 ## Update & sinkron
 
@@ -182,6 +276,10 @@ git pull && ./install.sh opencode --force
 
 # kontrak harus identik dengan salinan skill
 python3 scripts/sync_contract.py --check
+
+# regenerasi peta + ukur paket (dipakai CI)
+python3 scripts/gen_map.py
+python3 scripts/measure_pack.py
 ```
 
 `hunt-update` ada di `scripts/hunt-update.sh` (di-install ke `~/.local/bin`).

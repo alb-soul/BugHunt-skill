@@ -3,6 +3,8 @@ name: credential-attack
 description: Password spray methodology for bug bounty — when to do it vs web-vuln hunting, the wordlist-gen + breach-check + osint-employees + spray pipeline, mode selection (http-form / oauth / o365 / okta), rate-limit + lockout tactics, BBP legal guardrails, success detection, and the spray → authenticated /hunt chain pattern. Use when assessing whether credential attack is worth running on a target, picking the right mode, or recovering from common pitfalls.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # CREDENTIAL ATTACK PIPELINE
 
 Real-world initial-access vector. Verizon DBIR consistently ranks Stolen Credentials in the top 3 incident types. Most BB hunters skip this because they only try `rockyou.txt` and get rate-limited.
@@ -397,5 +399,3 @@ For the underlying tools' own docs:
 - `triage-validation` — run 7-Question Gate on any spray-discovered creds before reporting
 - `report-writing` — ATO-via-spray report templates (H1/Bugcrowd format)
 
-## FLARESOLVERR (challenge-gated login)
-If the login endpoint answers every spray attempt with 403 challenge pages instead of auth responses, stop spraying and solve via FlareSolverr first (`cf_clearance` + solution UA) — otherwise you're testing Cloudflare, not credentials, and burning the IP's reputation (OTP/login paths IP-ban fast). Spray through clearance with full §1B rate discipline. Protocol + limits: `../bughunt-core/resources/flaresolverr.md`.

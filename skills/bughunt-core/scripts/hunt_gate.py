@@ -61,6 +61,7 @@ REQUIRED_FILES = (
     "scope.json",
     "PROGRAM-RULES.md",
     "PROBES.md",
+    "PRIMITIVES.md",
     "INJECTION-MAP.md",
     "NEXT.md",
     "DEADENDS.md",
@@ -70,6 +71,13 @@ REQUIRED_FILES = (
     "RADAR.md",
     "RECON-NOTES.md",
 )
+
+EV_ID_RE = re.compile(r"\bE-(\d+)\b", re.I)
+HOST_RE = re.compile(r"\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b", re.I)
+PATH_RE = re.compile(r"(/[A-Za-z0-9._~?=-]{4,})")
+SEVERITY_WORD_RE = re.compile(r"\b(confirmed|critical|high|valid)\b", re.I)
+FRONT_STATUS_RE = re.compile(r"^status:\s*([A-Za-z_-]+)", re.M)
+TRIAGED_OK = {"TRIAGED", "VERIFIED", "REPORTED"}
 
 
 def run_audit(target: str, min_mut: int) -> tuple[int, dict]:
@@ -191,24 +199,103 @@ def find_hit_rows(target: str) -> list[dict]:
     ]
 
 
-def scan_hit_artifacts(target: str) -> tuple[int, list[dict]]:
-    """Setiap HIT wajib punya artifact `poc-` non-kosong di dalam target."""
+def scan_hit_artifacts(target: str, ev_ids: dict | None = None) -> tuple[int, list[dict]]:
+    """Setiap HIT wajib artifact `poc-` + ID evidence yang ada dan cocok host/path."""
     hits = 0
     problems: list[dict] = []
+    ev_ids = ev_ids or {}
     for i, line, row in _iter_probe_rows(target):
         if not re.search(r"\bHIT\b", row, re.I):
             continue
         hits += 1
+        reasons = []
         refs = [r for r in ARTIFACT_RE.findall(row) if "://" not in r and not r.startswith("http")]
         if not any(valid_poc_artifact(target, ref) for ref in refs):
-            problems.append(
-                {
-                    "line": i,
-                    "text": line[:200],
-                    "reason": "HIT tanpa artifact poc- non-kosong di dalam direktori hunt",
-                }
-            )
+            reasons.append("HIT tanpa artifact poc- non-kosong di dalam direktori hunt")
+        ids = [f"E-{n}" for n in EV_ID_RE.findall(row)]
+        if not ids:
+            reasons.append("HIT tanpa ID evidence (tulis E-<n> dari evidence.jsonl)")
+        else:
+            matched = False
+            for rid in ids:
+                rec = ev_ids.get(rid.upper())
+                if not rec:
+                    continue
+                hay = ((rec.get("cmd") or "") + "\n" + (rec.get("out_head") or "")).lower()
+                hosts = [h.lower() for h in HOST_RE.findall(row)]
+                paths = [p.lower() for p in PATH_RE.findall(row)]
+                host_ok = (not hosts) or any(h in hay for h in hosts)
+                path_ok = (not paths) or any(p in hay for p in paths)
+                if host_ok and path_ok:
+                    matched = True
+                    break
+            if not matched:
+                reasons.append("ID evidence tidak ada / host-path record tidak cocok dengan baris")
+        if reasons:
+            problems.append({"line": i, "text": line[:200], "reason": "; ".join(reasons)})
     return hits, problems
+
+
+def evidence_ids(target: str) -> dict[str, dict]:
+    """Peta E-<n> → record evidence.jsonl (record tanpa id diabaikan)."""
+    path = os.path.join(target, "evidence.jsonl")
+    out: dict[str, dict] = {}
+    if not os.path.isfile(path):
+        return out
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(rec, dict):
+                    continue
+                rid = str(rec.get("id") or "").strip().upper()
+                if rid:
+                    out[rid] = rec
+    except OSError:
+        pass
+    return out
+
+
+def scan_severity_words(target: str) -> list[dict]:
+    """Kata confirmed/critical/high/valid dilarang sebelum status TRIAGED."""
+    paths = []
+    fd = os.path.join(target, "findings")
+    if os.path.isdir(fd):
+        for name in sorted(os.listdir(fd)):
+            if name.endswith(".md"):
+                paths.append(os.path.join(fd, name))
+    for name in ("FINDINGS.md", "SUMMARY.md", "LAPORAN.md"):
+        p = os.path.join(target, name)
+        if os.path.isfile(p):
+            paths.append(p)
+    problems = []
+    for p in paths:
+        try:
+            text = open(p, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        m = FRONT_STATUS_RE.search(text)
+        status = m.group(1).upper() if m else ""
+        if status in TRIAGED_OK:
+            continue
+        body = strip_fences(re.sub(r"^---.*?\n---", "", text, flags=re.S))
+        for i, line in enumerate(body.splitlines(), 1):
+            if SEVERITY_WORD_RE.search(line):
+                problems.append(
+                    {
+                        "file": os.path.relpath(p, target),
+                        "line": i,
+                        "text": line.strip()[:200],
+                        "reason": f"kata severity sebelum TRIAGED (status={status or 'tanpa-status'})",
+                    }
+                )
+    return problems
 
 
 def evidence_stats(target: str) -> dict:
@@ -282,6 +369,8 @@ def main() -> int:
         "coverage": len(data.get("coverage_items") or []),
         "host": len(data.get("host_items") or []),
         "understand": int(data.get("understand_count") or 0),
+        "primitive": int(data.get("primitive_count") or 0),
+        "escalate": int(data.get("escalate_count") or 0),
         "next": len(data.get("next_items") or []),
         "next_runnable": int(data.get("next_runnable") or 0),
         "starved": bool(data.get("starved")),
@@ -293,6 +382,8 @@ def main() -> int:
         + counts["coverage"]
         + counts["host"]
         + counts["understand"]
+        + counts["primitive"]
+        + counts["escalate"]
         + counts["next_runnable"]
         + (1 if counts["starved"] else 0)
     )
@@ -310,6 +401,7 @@ def main() -> int:
         failures.append(
             f"work tersisa: OPEN={counts['open']} DEPTH={counts['depth']} "
             f"COVERAGE={counts['coverage']} HOST={counts['host']} UNDERSTAND={counts['understand']} "
+            f"PRIMITIVE={counts['primitive']} ESCALATE={counts['escalate']} "
             f"NEXT={counts['next_runnable']} STARVED={counts['starved']}"
         )
 
@@ -329,17 +421,24 @@ def main() -> int:
                         f"atau `POLICY: <kutipan>` atau `ACCEPTED: {rel}:{ln}` di RESIDUALS.md"
                     )
 
-    hit_total, hit_problems = (0, []) if args.skip_evidence else scan_hit_artifacts(target)
+    hit_total, hit_problems = (0, []) if args.skip_evidence else scan_hit_artifacts(target, evidence_ids(target))
     ev = evidence_stats(target)
     if hit_problems:
         failures.append(
-            f"{len(hit_problems)} baris HIT tanpa artifact poc- yang valid "
-            f"(contoh: PROBES.md:{hit_problems[0]['line']})"
+            f"{len(hit_problems)} baris HIT bermasalah "
+            f"(contoh: PROBES.md:{hit_problems[0]['line']} — {hit_problems[0]['reason']})"
         )
     if not args.skip_evidence and hit_total and ev["records"] < hit_total:
         failures.append(
             f"EVIDENCE: {hit_total} baris HIT tetapi hanya {ev['records']} record "
             "evidence.jsonl valid; full-auto wajib punya bukti mesin"
+        )
+    sev_problems = scan_severity_words(target)
+    if sev_problems:
+        first = sev_problems[0]
+        failures.append(
+            f"{len(sev_problems)} klaim severity sebelum TRIAGED "
+            f"(contoh: {first['file']}:{first['line']} — {first['reason']})"
         )
 
     gate = "FAIL" if failures else "PASS"
@@ -363,6 +462,7 @@ def main() -> int:
             "last_ts": ev["last_ts"],
             "hit_rows": hit_total,
             "hit_without_artifact": hit_problems[:20],
+            "severity_words_before_triaged": sev_problems[:20],
         },
         "token": token,
         "next_items": [f"{i.get('file')}:{i.get('line')} {i.get('text','')[:160]}" for i in (data.get("next_items") or [])[:20]],
@@ -382,6 +482,7 @@ def main() -> int:
         print(
             f"OPEN={counts['open']} DEPTH={counts['depth']} COVERAGE={counts['coverage']} "
             f"HOST={counts['host']} NEXT={counts['next_runnable']} STARVED={counts['starved']} "
+            f"PRIMITIVE={counts['primitive']} ESCALATE={counts['escalate']} "
             f"RESIDUAL={counts['blocked']} EVIDENCE={ev['records']} HIT={hit_total}"
         )
         for f in failures:

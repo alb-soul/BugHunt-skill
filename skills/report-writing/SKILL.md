@@ -3,6 +3,8 @@ name: report-writing
 description: Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — report templates, human tone guidelines, impact-first writing, CVSS 3.1 scoring, title formula, impact statement formula, severity decision guide, downgrade counters, pre-submit checklist. Use after validating a finding and before submitting. Never use "could potentially" — prove it or don't report.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # REPORT WRITING
 
 Impact-first. Human tone. No theoretical language. Triagers are people.
@@ -31,7 +33,7 @@ Dua artefak berbeda, jangan dicampur:
 
 - **Living report (internal, per target):** `PHASE0-INVENTORY.md` + `PROBES.md`
   — coverage matrix (✅/🔄/⏳/🔥/⚠️), residual risk, chain notes, surface baru.
-  Diatur oleh overlay `../bughunt-core/resources/principal-engineer.md` Phase 5.
+  Diatur oleh overlay `../bughunt-core/contract.md` Phase 5.
 - **Submitted report:** template platform (H1/Bugcrowd/Intigriti/Immunefi) saja.
   Jangan tempel coverage matrix internal kecuali benar-benar membantu triager
   memahami scope. Fokus: impact terbukti + langkah reproduksi.
@@ -724,9 +726,6 @@ Authorization: Bearer ACCOUNT_A_TOKEN
 **Expected:** 403 Forbidden
 **Actual:** 200 OK with victim's private data
 ```
-
-## FLARESOLVERR (reproducibility note)
-If the PoC only works with a `cf_clearance` cookie (target behind Cloudflare challenge), say so explicitly under Setup — e.g. "obtain clearance by loading /login once in a real browser (or FlareSolverr `request.get`)" — so the triager can reproduce instead of marking N/A. Solver protocol: `../bughunt-core/resources/flaresolverr.md`.
 
 ## ARTEX proof-strength attachment (additive)
 

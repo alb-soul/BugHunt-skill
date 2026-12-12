@@ -52,6 +52,24 @@ function head(s: string): string {
   return s.length > HEAD_BYTES ? s.slice(0, HEAD_BYTES) + "\n...[truncated]" : s
 }
 
+function nextId(dir: string): string {
+  const p = path.join(dir, "evidence.jsonl")
+  try {
+    if (!fs.existsSync(p)) return "E-1"
+    let max = 0
+    let count = 0
+    for (const line of fs.readFileSync(p, "utf8").split("\n")) {
+      if (!line.trim()) continue
+      count += 1
+      const m = line.match(/"id"\s*:\s*"E-(\d+)"/)
+      if (m) max = Math.max(max, parseInt(m[1], 10))
+    }
+    return `E-${Math.max(max, count) + 1}`
+  } catch {
+    return "E-?"
+  }
+}
+
 function append(dir: string, rec: Record<string, unknown>): void {
   try {
     fs.appendFileSync(path.join(dir, "evidence.jsonl"), JSON.stringify(rec) + "\n")
@@ -97,6 +115,7 @@ export default Plugin.define({
         )
         const meta = result.metadata || {}
         const rec = {
+          id: nextId(hunt),
           ts: new Date().toISOString(),
           session: e.sessionID,
           kind: e.tool,

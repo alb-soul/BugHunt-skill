@@ -1,100 +1,57 @@
 ---
 name: bughunt-core
-description: "Kontrak + resource bersama BugHunt-skill: gate UNAUTH-first, baseline calibration, route oracle, anti-berhenti, write-guard, BTF/flow abuse, SAST, evidence, template state. Muat PERTAMA sebelum skill hunt lain atau entry command (/hunt-full, /hunt-init)."
+description: "Kernel + metode BugHunt-skill: kontrak (AGENTS.md/contract.md), Operating Loop, tabel gate mesin, dan 12 file metode (explore-first, surface, access, restricted-bypass, flow-abuse, input-and-dos, source-sast, radar, floor-matrix, closeout, validation, routing). Muat PERTAMA sebelum skill hunt lain atau entry /hunt-full, /hunt-init, /hunt-verify."
 ---
 
-# BugHunt Core — kontrak & resource bersama
+# BugHunt Core — kernel + metode
 
-Skill ini adalah **otak bersama** paket BugHunt. Muat ini dulu; skill spesialis
-(`hunt-ssti`, `hunt-session`, …) mengasumsikan aturan di sini sudah aktif.
+Skill ini adalah **pintu masuk** paket BugHunt. Muat ini dulu; skill spesialis
+mengasumsikan kernel sudah aktif. **Aturan normatif tidak disalin di sini** — pemiliknya
+`contract.md` (kernel) dan `methods/*.md`.
 
-> **Path**: semua rujukan di bawah relatif terhadap direktori skill ini.
-> Di Hermes, gunakan `${HERMES_SKILL_DIR}` bila perlu path absolut.
+> **Path**: rujukan relatif terhadap direktori skill ini. Di Hermes, gunakan
+> `${HERMES_SKILL_DIR}` bila perlu path absolut.
 
 ## 1. Baca berurutan
 
 | Urutan | File | Isi |
 |---|---|---|
-| 1 | `contract.md` | kontrak global (mode auto, gate, write-guard, bahasa) |
-| 2 | `resources/hunt-core.md` | aturan normative §0A–§0M |
-| 3 | `resources/principal-engineer.md` | overlay Phase 0–5, 401/403, coverage/residual |
-| 4 | `resources/flow-abuse-and-source-first.md` | BTF-12, INJECTION-MAP, negative space |
-| 5 | `resources/sast.md` | Semgrep/gitleaks/trufflehog, source→sink |
-| 6 | `resources/mdpsec-field-lessons.md` | 4-rung proof, So-What, bucket, dedupe |
-| 7 | `resources/field-tips-2026-11.md` | tips lapangan terbaru |
-| 8 | `resources/artex-method.md` | planner→worker, dual graph, evidence manifest (non-normative) |
-| tiap unit surface | `resources/explore-first.md` | OBSERVE → MODEL → HYP → TEST; daftar kelas = lantai, bukan batas; ANOM log |
-| saat host ber-`tech` | `resources/tech-playbooks.md` | set probe minimal per produk (ADFS, Citrix, Jenkins, CMS, ...) |
+| 1 | `contract.md` | kernel: aktivasi/mode, Operating Loop, batas keras, standar bukti, tabel gate, file state, indeks routing |
+| 2 | `methods/<sesuai routing>` | satu pemilik per topik; jangan muat semua sekaligus |
+| 3 | `methods/explore-first.md` | siklus OBSERVE → MODEL → HYP → TEST per unit surface |
+| 4 | `resources/tech-playbooks.md` | set probe minimal saat host punya `tech` |
+| 5 | `resources/environment.md` | tool/MCP/wordlist/shell per mesin |
+| 6 | `resources/mdpsec-field-lessons.md` · `resources/field-tips-*.md` · `resources/hunt-news.md` | pengetahuan lapangan (non-normatif) |
 
-Skrip inti (v1.6): `scripts/host_sweep.py` (semua host → `hosts.tsv`),
-`scripts/probe_audit.py --all --next 15` (gate + antrean kerja deterministik),
-`scripts/hunt_net.py` (UA/header/rps dari `PROGRAM-RULES.md`), `mutate_path.py`,
-`diff_probe.py`, `scope_check.py`, `hunt_init.py`.
+## 2. Peta file
 
-## 2. Gate minimum (ringkas — detail di hunt-core)
+- **Kernel:** `contract.md` (salinan `AGENTS.md`; jangan edit manual).
+- **Metode:** `methods/` — `explore-first` · `surface` · `access` · `restricted-bypass` ·
+  `flow-abuse` · `input-and-dos` · `source-sast` · `radar` · `floor-matrix` · `closeout` ·
+  `validation` · `routing`.
+- **Referensi (L3):** `resources/` — `environment.md`, `tech-playbooks.md`,
+  `field-tips-2026-11.md`, `field-tips-2026-12.md`, `hunt-news.md`, `artex-method.md`,
+  `flaresolverr.md`, `email-bridge.md`, `scripting-conventions.md`,
+  `indeks-howtohunt.md`, `bughunting-map.md`.
+- **Skrip:** `scripts/host_sweep.py` · `probe_audit.py` · `hunt_gate.py` ·
+  `hunt_verify.py` · `hunt_policy.py` · `scope_check.py` · `hunt_init.py` ·
+  `hunt_net.py` · `mutate_path.py` · `diff_probe.py`.
+- **Template state:** `templates/` (termasuk `PRIMITIVES.md`, `finding.md`).
 
-1. **UNAUTH-first**: habiskan surface anonim (U1–U8) sebelum registrasi. Registrasi
-   hanya setelah `UNAUTH_EXHAUSTED: ya` + `AKUN_DIBUTUHKAN_KARENA` di `NEXT.md`.
-2. **Scope check**: setiap host/endpoint baru wajib lolos `scope.json` sebelum
-   baseline/probe. Discovery ≠ authorization.
-3. **Baseline calibration**: probe path random per host sebelum menyimpulkan
-   status code. `502/503` seragam = DEAD; `500` ≠ bypass.
-4. **Route oracle**: `GET/POST/PUT/PATCH/DELETE/OPTIONS/HEAD`; `405 + Allow`
-   = route ada. Jangan kirim verb destruktif ke route yang belum dipahami.
-5. **401/403 gate**: 7 kategori bypass sebelum menandai `FAILED`.
-6. **Write-guard**: write hanya di akun test sendiri + marker `poc-security-*`;
-   data user lain read-only; cleanup setelah PoC.
-7. **Finding tanpa PoC = bukan finding**. `could potentially` dilarang.
-8. **Host sweep**: semua host → `scripts/host_sweep.py --merge` → `hosts.tsv`;
-   host LIVE unik wajib disentuh; host ber-`tech` → `resources/tech-playbooks.md`.
-9. **Berhenti hanya** bila `python3 scripts/hunt_gate.py .` → `GATE: PASS`
-   (+ token), blocker keras, user meminta, atau konteks hampir penuh (handoff).
-   Gate yang di-pipe (`| tail/head`) tidak sah. Tidak ada budget probe/waktu;
-   checkpoint tiap ±25 probe lalu lanjut (Operating Loop di `contract.md`).
+## 3. Entry
 
-## 3. File state (di direktori target)
-
-`NEXT.md` · `PROBES.md` · `RADAR.md` · `DEADENDS.md` · `HUNT_LOG.md` ·
-`surface.txt` · `PHASE0-INVENTORY.md` · `INJECTION-MAP.md` · `scope.json` ·
-`PROGRAM-RULES.md`.
-
-Template: `templates/`. Scaffold: entry `/hunt-init` atau
-`python3 skills/bughunt-core/scripts/hunt_init.py <dir>`.
-
-## 4. Routing cepat
-
-| Situasi | Skill |
-|---|---|
-| Mulai/ganti target, bingung | `bb-methodology` |
-| Matriks probe per surface | `hunt-checklist` |
-| Input/ID/body/header | `input-validation` |
-| Kelas web umum | `web2-vuln-classes` |
-| IDOR/BOLA/BFLA, objek/tenant/role | `hunt-idor-bac` |
-| URL/header yang di-fetch server | `hunt-ssrf` |
-| Checkout/wallet/kupon/refund/race/state | `hunt-business-logic` |
-| OAuth/OIDC/SSO/social login/token | `hunt-oauth-oidc` |
-| Payload/bypass | `security-arsenal` |
-| Recon/JS/subdomain | `web2-recon`, `hunt-source-leak`, `hunt-spa-api`, `hunt-shadow-api` |
-| Session/DOM/WebSocket/host-header/error | `hunt-session`, `hunt-dom`, `hunt-websocket`, `hunt-host-header`, `hunt-exceptional-conditions` |
-| Framework | `hunt-nextjs`, `hunt-nodejs`, `hunt-springboot`, `hunt-laravel`, `hunt-aspnet` |
-| API/LLM | `graphql-audit`, `argus` |
-| Auth/identitas | `credential-attack`, `account-provisioning`, `m365-entra-attack`, `okta-attack` |
-| Cloud/CI/mobile/client | `cloud-iam-deep`, `cicd-security`, `mobile-pentest`, `client-reverse` |
-| Source code | `source-audit` |
-| Crypto | `web3-audit`, `meme-coin-audit` |
-| Validasi sebelum lapor | `triage-validation` → `report-writing` |
-
-## 5. Perintah entry
-
-- `/hunt-full <target>` — pipeline penuh mode auto.
-- `/hunt-init <dir>` — scaffold ledger + `.hermes.md`/`AGENTS.md` + scope.
-- `/hunt-resume <dir>` — lanjut dari `NEXT.md`.
-- `/hunt-verify <path>` — verifikasi independen read-only.
+- `/hunt-full <target>` — pipeline penuh mode auto (mulai BOOT).
+- `/hunt-init <dir>` — scaffold ledger + pointer kernel.
+- `/hunt-resume <dir>` — lanjut dari state; aksi pertama `hunt_gate.py`.
+- `/hunt-verify <dir>` — verifikasi independen (konteks baru, read-only).
 - `/hunt-gate` — audit ledger via `scripts/probe_audit.py`.
 
-## 6. Catatan portabilitas
+## 4. Portabilitas
 
-- Semua skill lain merujuk balik ke folder ini (`../bughunt-core/...`), jadi
-  install per-skill di Hermes tetap aman **selama `bughunt-core` ikut terpasang**.
-- `contract.md` adalah salinan `AGENTS.md` di root repo; CI memeriksa keduanya
-  identik. Edit `AGENTS.md`, lalu jalankan `python3 scripts/sync_contract.py`.
+- Skill lain merujuk balik ke folder ini (`../bughunt-core/...`); `bughunt-core` wajib
+  ikut terpasang.
+- `contract.md` = `AGENTS.md` + header; CI memeriksa keduanya identik. Edit `AGENTS.md`,
+  lalu `python3 scripts/sync_contract.py`.
+- Stub 1 versi: `resources/hunt-core.md`, `resources/principal-engineer.md`,
+  `resources/explore-first.md`, `resources/flow-abuse-and-source-first.md`,
+  `resources/sast.md` — hanya peta "bagian lama → pemilik baru".

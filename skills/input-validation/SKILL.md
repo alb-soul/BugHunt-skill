@@ -3,6 +3,8 @@ name: input-validation
 description: Systematic improper input validation hunter — test every input axis (type confusion/coercion, numeric boundary & overflow, ID format confusion, mass assignment, null/empty/missing/duplicate, array & nested-object injection, NoSQL operator injection on ID fields, encoding & Unicode normalization, Content-Type parser differentials, bounded ReDoS & deep-nesting DoS) instead of only swapping one value for another. Use when testing any parameter, JSON body field, header, path segment, or ID on an endpoint — especially IDOR, mass assignment, price/balance/quantity fields, and any "improper input validation" or "unexpected value" bug class.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # INPUT VALIDATION HUNTER
 
 Doktrin: **"ganti 1 jadi 2" bukan tes.** Nilai yang valid→invalid hanya
@@ -257,5 +259,3 @@ done
 - Kalau butuh klasifikasi/urutan temuan → `triage-validation`.
 - Kalau temuan butuh chain (mis. mass-assign + downstream payout) → `bug-bounty` §Conditionally Valid With Chain + `triage-validation`.
 
-## FlareSolverr (kalibrasi vs challenge)
-Baseline §0F-G tidak sah bila responsnya halaman challenge (403 `Just a moment...`): itu bukan perilaku aplikasi. Selesaikan dulu via FlareSolverr (`cf_clearance`), baru jalankan 12 sumbu. Gonta-ganti UA tidak menembus managed challenge. Prosedur + batasan: `../bughunt-core/resources/flaresolverr.md`.

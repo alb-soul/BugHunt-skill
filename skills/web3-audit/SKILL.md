@@ -3,6 +3,8 @@ name: web3-audit
 description: Smart contract security audit — 10 DeFi bug classes (accounting desync, access control, incomplete path, off-by-one, oracle, ERC4626, reentrancy, flash loan, signature replay, proxy), pre-dive kill signals (TVL < $500K etc), Foundry PoC template, grep patterns for each class, and real Immunefi paid examples. Use for any Solidity/Rust contract audit or when deciding whether a DeFi target is worth hunting.
 ---
 
+> Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
+
 # WEB3 SMART CONTRACT AUDIT
 
 10 bug classes. Pre-dive kill signals. Foundry PoC template. Real paid examples.
@@ -549,5 +551,3 @@ forge test --gas-report
 forge coverage --report summary
 ```
 
-## FLARESOLVERR NOTE
-Rarely needed (RPC endpoints are seldom challenge-gated), but if a dApp backend or explorer returns CF challenge pages, solve via FlareSolverr rather than treating it as down. Protocol: `../bughunt-core/resources/flaresolverr.md`.

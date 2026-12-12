@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES = os.path.normpath(os.path.join(HERE, "..", "templates"))
 FILES = [
     "PROBES.md",
+    "PRIMITIVES.md",
     "INJECTION-MAP.md",
     "NEXT.md",
     "DEADENDS.md",
@@ -33,8 +34,9 @@ FILES = [
 POINTER = """<!-- BugHunt-skill: hunt context -->
 # Hunt context — {target}
 
-Kontrak hunt ada di skill `bughunt-core` (file: `skills/bughunt-core/contract.md`,
-`resources/hunt-core.md`). Muat `bughunt-core` sebelum probe pertama.
+Kontrak hunt ada di kernel `skills/bughunt-core/contract.md` + metode
+`skills/bughunt-core/methods/` (tabel routing ada di kernel). Muat `bughunt-core`
+sebelum probe pertama.
 
 - **Mode**: AUTO — Operating Loop di `contract.md`. Berhenti hanya bila
   `hunt_gate.py .` mengeluarkan `GATE: PASS`, blocker keras, user meminta, atau
@@ -51,7 +53,7 @@ Kontrak hunt ada di skill `bughunt-core` (file: `skills/bughunt-core/contract.md
 - **Gate + antrean**: `python3 <skills>/bughunt-core/scripts/hunt_gate.py .` dan
   `probe_audit.py . --all --next 15 --min-mut 40`.
 - **Depth**: route 401/403 wajib `MUT n/N` (≥40 varian, `mutate_path.py` + `diff_probe.py`) sebelum DEAD.
-- **Open-set**: sebelum exhausted wajib `NOVELTY: 20/20 seed=<hex>` (20 hipotesis di luar skill, §0D-2).
+- **Open-set**: sebelum exhausted wajib `NOVELTY: 20/20 seed=<hex>` (20 hipotesis di luar skill, `methods/closeout.md`).
 
 Jangan menutup sesi dengan ringkasan selama masih ada baris `OPEN`, item `DEPTH`
 (MUT/NOVELTY), atau probe feasible di `NEXT.md`. `AUTH-BLOCKED` adalah residual —
@@ -106,6 +108,11 @@ def main() -> int:
                 continue
         shutil.copyfile(src, dst)
         created.append(name)
+
+    findings_dir = os.path.join(target_dir, "findings")
+    if not os.path.isdir(findings_dir):
+        os.makedirs(findings_dir, exist_ok=True)
+        created.append("findings/")
 
     scope_path = os.path.join(target_dir, "scope.json")
     if not os.path.exists(scope_path):

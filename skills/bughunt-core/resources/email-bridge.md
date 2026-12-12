@@ -1,7 +1,7 @@
 # Email Bridge — Akun Test (LAST RESORT)
 
-> **Prasyarat normatif (hunt-core §0B-3).** Jangan pakai bridge ini saat setup/recon.
-> Pembuatan akun hanya boleh setelah `NEXT.md` memuat `UNAUTH_EXHAUSTED: ya — bukti U1..U8`
+> **Prasyarat normatif (skills/bughunt-core/methods/access.md).** Jangan pakai bridge ini saat setup/recon.
+> Pembuatan akun hanya boleh setelah `NEXT.md` memuat `gate akses anonim: ya — bukti U1..U8`
 > dan `AKUN_DIBUTUHKAN_KARENA: <alasan>`. Menguji flow signup/login sebagai attack surface
 > anonim tetap boleh tanpa membuat akun.
 
@@ -49,7 +49,7 @@ config, dan env: `mcp/README.md` di root repo.
 - `email_new_address` secara teknis bisa dipanggil berkali-kali, **tetapi** hanya
   gunakan multi-akun jika `PROGRAM-RULES.md` menyatakan `MULTI_ACCOUNT_ALLOWED: ya`.
   Banyak program membatasi jumlah akun. Bridge menolak tanpa `targetDir`, scope
-  yang mencakup `target`, policy lengkap, dan marker `UNAUTH_EXHAUSTED` di ledger.
+  yang mencakup `target`, policy lengkap, dan marker `gate akses anonim` di ledger.
 - **Selalu isi `label`** peran akun: `attacker` / `victim` / `user-a` / `user-b` / `admin`,
   `target` (dipakai juga untuk daftar domain yang diblokir per target), dan
   `targetDir` (direktori hunt).

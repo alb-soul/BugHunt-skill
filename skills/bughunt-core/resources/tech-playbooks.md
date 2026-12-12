@@ -77,13 +77,13 @@
 ## API & data
 
 ### `swagger` → `hunt-shadow-api` (diff versi) + `hunt-spa-api`
-- Ambil SEMUA spec (`/swagger.json`, `/v2|v3/api-docs`, `/openapi.json`, `/swagger-resources`), ekstrak endpoint → `surface.txt`, route-oracle verb (§0F-G2), uji tanpa auth.
+- Ambil SEMUA spec (`/swagger.json`, `/v2|v3/api-docs`, `/openapi.json`, `/swagger-resources`), ekstrak endpoint → `surface.txt`, pemetaan route verb (§0F-G2), uji tanpa auth.
 
 ### `graphql` → `graphql-audit`
 - Introspection, field suggestion, batching/alias IDOR, mutation tanpa auth.
 
 ### `object-storage` — S3/MinIO/GCS/Azure blob
-- Listing anonim (`?list-type=2`), bucket dari JS/CSP/CNAME, write test HANYA objek `poc-security-*` bila policy mengizinkan, takeover CNAME bucket hilang.
+- Listing anonim (`?list-type=2`), bucket dari JS/CSP/CNAME, write test HANYA objek `marker write-*` bila policy mengizinkan, takeover CNAME bucket hilang.
 
 ### `firebase`
 - `/.json` RTDB, Firestore REST, Storage `/v0/b/<bucket>/o`, Remote Config, `signUp` terbuka di Identity Toolkit (API key dari APK/JS).

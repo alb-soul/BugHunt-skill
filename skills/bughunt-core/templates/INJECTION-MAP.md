@@ -1,8 +1,8 @@
 # INJECTION-MAP — <target>
 
 Alias `SOURCE-MAP.md` (`source-audit` §10). **Satu file.** Overlay:
-`resources/flow-abuse-and-source-first.md` §3. Baris `Sanitizer = TIDAK` /
-`TAK-YAKIN` yang `UNTESTED` = gate hunt-core §0L belum lolos.
+`methods/flow-abuse.md` §3. Baris `Sanitizer = TIDAK` /
+`TAK-YAKIN` yang `UNTESTED` = gate skills/bughunt-core/methods/flow-abuse.md belum lolos.
 
 | # | Entrypoint | Param | Sink | Sanitizer | Reachability | Runtime endpoint | Status | Bukti |
 |---|---|---|---|---|---|---|---|---|

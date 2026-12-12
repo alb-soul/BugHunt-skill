@@ -15,8 +15,8 @@ description: "Business logic & workflow abuse — price/quantity/coupon manipula
   efek. Cari transisi yang bisa dipanggil tanpa guard.
 - **Uji batas, bukan hanya nilai normal.** Negatif, nol, pecahan, duplikat,
   urutan terbalik, paralel.
-- **BTF inline:** setiap endpoint ber-state dapat mutasi BTF-6/7/12 + negative
-  space dalam batch yang sama (hunt-core §0L, checklist M16).
+- **BTF inline:** setiap endpoint ber-state dapat mutasi mutasi BTF minimum + negative
+  space dalam batch yang sama (skills/bughunt-core/methods/flow-abuse.md, checklist M16).
 
 ## 1. Peta state machine
 
