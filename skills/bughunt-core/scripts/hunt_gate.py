@@ -21,6 +21,12 @@ Aturan residual (AUTH-BLOCKED):
     - entri `ACCEPTED: <FILE>:<LINE>` di RESIDUALS.md + baris
       `ACCEPTED-BY-USER: <tanggal>`.
 
+Aturan full-auto:
+  - ledger wajib lengkap + scope.json/policy valid (fail-closed),
+  - NEXT runnable ikut menahan gate,
+  - contoh di fenced block diabaikan,
+  - HIT wajib artifact `poc-*` non-kosong di dalam target + evidence.jsonl.
+
 Exit: 0 = PASS (+ token), 1 = FAIL, 2 = error.
 """
 from __future__ import annotations
@@ -35,9 +41,14 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import hunt_policy  # noqa: E402
+from probe_audit import strip_fences  # noqa: E402
+
 AUDIT = os.path.join(HERE, "probe_audit.py")
 LEDGER_FILES = (
     "scope.json",
+    "PROGRAM-RULES.md",
     "PROBES.md",
     "NEXT.md",
     "DEADENDS.md",
@@ -45,6 +56,19 @@ LEDGER_FILES = (
     "hosts.tsv",
     "surface.txt",
     "RESIDUALS.md",
+)
+REQUIRED_FILES = (
+    "scope.json",
+    "PROGRAM-RULES.md",
+    "PROBES.md",
+    "INJECTION-MAP.md",
+    "NEXT.md",
+    "DEADENDS.md",
+    "HUNT_LOG.md",
+    "surface.txt",
+    "PHASE0-INVENTORY.md",
+    "RADAR.md",
+    "RECON-NOTES.md",
 )
 
 
@@ -73,7 +97,8 @@ def _nearby_has_evidence(target: str, rel: str, line_no: int, markers: tuple[str
     if not os.path.isfile(path) or not line_no:
         return False
     try:
-        lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()
     except OSError:
         return False
     lo = max(1, line_no - 5)
@@ -86,10 +111,16 @@ def _residual_accepted(target: str, rel: str, line_no: int) -> bool:
     path = os.path.join(target, "RESIDUALS.md")
     if not os.path.isfile(path):
         return False
-    body = open(path, encoding="utf-8", errors="replace").read()
-    if "ACCEPTED-BY-USER:" not in body:
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        body = fh.read()
+    accepted_by = re.search(r"ACCEPTED-BY-USER:\s*(\d{4}-\d{2}-\d{2})", body)
+    if not accepted_by:
         return False
-    return f"{rel}:{line_no}" in body
+    try:
+        dt.datetime.strptime(accepted_by.group(1), "%Y-%m-%d")
+    except ValueError:
+        return False
+    return re.search(rf"ACCEPTED:\s*{re.escape(rel)}:{line_no}\b", body) is not None
 
 
 ARTIFACT_RE = re.compile(
@@ -97,18 +128,45 @@ ARTIFACT_RE = re.compile(
 )
 
 
-def scan_hit_artifacts(target: str) -> tuple[int, list[dict]]:
-    """Setiap baris berstatus HIT wajib menyebut artifact yang benar-benar ada."""
+def safe_artifact_path(target: str, ref: str) -> str | None:
+    """Resolve artifact di dalam target; tolak absolute path dan traversal."""
+    clean = (ref or "").strip().replace("\\", "/")
+    if not clean or clean.startswith(("/", "~")) or re.match(r"^[A-Za-z]:", clean):
+        return None
+    if ".." in clean.split("/"):
+        return None
+    base = os.path.realpath(target)
+    path = os.path.realpath(os.path.join(base, *clean.split("/")))
+    try:
+        if os.path.commonpath([base, path]) != base:
+            return None
+    except ValueError:
+        return None
+    return path
+
+
+def valid_poc_artifact(target: str, ref: str) -> bool:
+    path = safe_artifact_path(target, ref)
+    if not path or not os.path.isfile(path):
+        return False
+    try:
+        if os.path.getsize(path) <= 0:
+            return False
+    except OSError:
+        return False
+    return os.path.basename(path).startswith("poc-")
+
+
+def _iter_probe_rows(target: str):
     path = os.path.join(target, "PROBES.md")
     if not os.path.isfile(path):
-        return 0, []
-    hits = 0
-    problems: list[dict] = []
+        return
     try:
-        lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            body = strip_fences(fh.read())
     except OSError:
-        return 0, []
-    for i, line in enumerate(lines, 1):
+        return
+    for i, line in enumerate(body.splitlines(), 1):
         stripped = line.strip()
         is_table = stripped.startswith("|")
         is_probe_bullet = bool(re.match(r"^-\s*\[", stripped))
@@ -116,23 +174,40 @@ def scan_hit_artifacts(target: str) -> tuple[int, list[dict]]:
             continue
         if is_table:
             cells = [c.strip() for c in stripped.strip("|").split("|")]
-            if not any(re.search(r"\bHIT\b", c) for c in cells):
-                continue
             if all(set(c) <= set("-: ") for c in cells):
                 continue
             row = " ".join(cells)
         else:
-            if not re.search(r"\bHIT\b", stripped):
-                continue
             row = stripped
-        # HIT (info) tidak wajib PoC; tetap dihitung terpisah.
-        if re.search(r"\bHIT\b\s*\(info\)", row, re.I):
+        yield i, line, row
+
+
+def find_hit_rows(target: str) -> list[dict]:
+    """Baris HIT nyata (fenced examples diabaikan) untuk runner/stop-on-hit."""
+    return [
+        {"line": i, "text": line[:200]}
+        for i, line, row in _iter_probe_rows(target)
+        if re.search(r"\bHIT\b", row, re.I)
+    ]
+
+
+def scan_hit_artifacts(target: str) -> tuple[int, list[dict]]:
+    """Setiap HIT wajib punya artifact `poc-` non-kosong di dalam target."""
+    hits = 0
+    problems: list[dict] = []
+    for i, line, row in _iter_probe_rows(target):
+        if not re.search(r"\bHIT\b", row, re.I):
             continue
         hits += 1
-        refs = [r for r in ARTIFACT_RE.findall(row) if "://" not in r]
-        refs = [r for r in refs if not r.startswith("http")]
-        if not any(os.path.isfile(os.path.join(target, os.path.expanduser(r))) for r in refs):
-            problems.append({"line": i, "text": line[:200], "reason": "HIT tanpa artifact yang ada"})
+        refs = [r for r in ARTIFACT_RE.findall(row) if "://" not in r and not r.startswith("http")]
+        if not any(valid_poc_artifact(target, ref) for ref in refs):
+            problems.append(
+                {
+                    "line": i,
+                    "text": line[:200],
+                    "reason": "HIT tanpa artifact poc- non-kosong di dalam direktori hunt",
+                }
+            )
     return hits, problems
 
 
@@ -147,11 +222,14 @@ def evidence_stats(target: str) -> dict:
             for line in fh:
                 if not line.strip():
                     continue
-                records += 1
                 try:
-                    last_ts = json.loads(line).get("ts") or last_ts
+                    rec = json.loads(line)
                 except json.JSONDecodeError:
-                    pass
+                    continue
+                if not isinstance(rec, dict):
+                    continue
+                records += 1
+                last_ts = rec.get("ts") or last_ts
     except OSError:
         pass
     return {"records": records, "last_ts": last_ts}
@@ -163,7 +241,8 @@ def ledger_digest(target: str, audit: dict, token_time: str) -> str:
         path = os.path.join(target, name)
         if os.path.isfile(path):
             h.update(name.encode())
-            h.update(open(path, "rb").read())
+            with open(path, "rb") as fh:
+                h.update(fh.read())
     h.update(json.dumps(audit, sort_keys=True, ensure_ascii=False).encode())
     h.update(token_time.encode())
     return h.hexdigest()[:16]
@@ -176,13 +255,20 @@ def main() -> int:
     p.add_argument("--allow-residual", action="store_true", help="izinkan AUTH-BLOCKED bila buktinya lengkap")
     p.add_argument("--json", action="store_true", help="output JSON saja")
     p.add_argument("--no-write", action="store_true", help="jangan tulis AUDIT.json")
-    p.add_argument("--skip-evidence", action="store_true", help="lewati cek artifact HIT (legacy)")
+    p.add_argument(
+        "--skip-evidence",
+        action="store_true",
+        help="legacy: lewati cek artifact HIT dan evidence.jsonl (tidak untuk full-auto)",
+    )
     args = p.parse_args()
 
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
         print(f"direktori tidak ditemukan: {target}", file=sys.stderr)
         return 2
+
+    missing = [name for name in REQUIRED_FILES if not os.path.isfile(os.path.join(target, name))]
+    preflight = hunt_policy.validate_target(target, require_automation=False)
 
     try:
         audit_exit, data = run_audit(target, args.min_mut)
@@ -196,14 +282,34 @@ def main() -> int:
         "coverage": len(data.get("coverage_items") or []),
         "host": len(data.get("host_items") or []),
         "next": len(data.get("next_items") or []),
+        "next_runnable": int(data.get("next_runnable") or 0),
         "starved": bool(data.get("starved")),
         "blocked": len(data.get("blocked_items") or []),
     }
-    work = counts["open"] + counts["depth"] + counts["coverage"] + counts["host"] + (1 if counts["starved"] else 0)
+    work = (
+        counts["open"]
+        + counts["depth"]
+        + counts["coverage"]
+        + counts["host"]
+        + counts["next_runnable"]
+        + (1 if counts["starved"] else 0)
+    )
 
     failures: list[str] = []
+    if missing:
+        failures.append("INCOMPLETE-LEDGER: file wajib tidak ada: " + ", ".join(missing))
+    if not preflight["ok"]:
+        failures.extend("PREFLIGHT: " + reason for reason in preflight["reasons"])
+    if audit_exit == 3 or data.get("verdict") == "no-ledger":
+        failures.append("INCOMPLETE-LEDGER: probe_audit tidak menemukan ledger hunt")
+    elif audit_exit not in (0, 1):
+        failures.append(f"AUDIT-ERROR: probe_audit exit {audit_exit}")
     if work:
-        failures.append(f"work tersisa: OPEN={counts['open']} DEPTH={counts['depth']} COVERAGE={counts['coverage']} HOST={counts['host']} STARVED={counts['starved']}")
+        failures.append(
+            f"work tersisa: OPEN={counts['open']} DEPTH={counts['depth']} "
+            f"COVERAGE={counts['coverage']} HOST={counts['host']} "
+            f"NEXT={counts['next_runnable']} STARVED={counts['starved']}"
+        )
 
     blocked_items = data.get("blocked_items") or []
     if blocked_items:
@@ -224,7 +330,15 @@ def main() -> int:
     hit_total, hit_problems = (0, []) if args.skip_evidence else scan_hit_artifacts(target)
     ev = evidence_stats(target)
     if hit_problems:
-        failures.append(f"{len(hit_problems)} baris HIT tanpa artifact yang ada (contoh: PROBES.md:{hit_problems[0]['line']})")
+        failures.append(
+            f"{len(hit_problems)} baris HIT tanpa artifact poc- yang valid "
+            f"(contoh: PROBES.md:{hit_problems[0]['line']})"
+        )
+    if not args.skip_evidence and hit_total and ev["records"] < hit_total:
+        failures.append(
+            f"EVIDENCE: {hit_total} baris HIT tetapi hanya {ev['records']} record "
+            "evidence.jsonl valid; full-auto wajib punya bukti mesin"
+        )
 
     gate = "FAIL" if failures else "PASS"
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -236,6 +350,8 @@ def main() -> int:
         "target": target,
         "audit_exit": audit_exit,
         "audit_verdict": data.get("verdict"),
+        "missing_files": missing,
+        "preflight": {"ok": preflight["ok"], "reasons": preflight["reasons"]},
         "counts": counts,
         "allow_residual": bool(args.allow_residual),
         "failures": failures,
@@ -263,8 +379,8 @@ def main() -> int:
         print(f"GATE: {gate}" + (f" token={token}" if token else ""))
         print(
             f"OPEN={counts['open']} DEPTH={counts['depth']} COVERAGE={counts['coverage']} "
-            f"HOST={counts['host']} STARVED={counts['starved']} RESIDUAL={counts['blocked']} "
-            f"EVIDENCE={ev['records']} HIT={hit_total}"
+            f"HOST={counts['host']} NEXT={counts['next_runnable']} STARVED={counts['starved']} "
+            f"RESIDUAL={counts['blocked']} EVIDENCE={ev['records']} HIT={hit_total}"
         )
         for f in failures:
             print(f"  FAIL: {f}")

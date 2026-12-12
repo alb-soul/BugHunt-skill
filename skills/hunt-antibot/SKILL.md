@@ -54,7 +54,7 @@ settings konsisten. Bandingkan dengan `curl` biasa sebagai kontrol negatif.
 patchright install chromium     # sudah dilakukan; ulangi bila cache hilang
 camoufox fetch                  # unduh build Firefox anti-detect
 ```
-VPS ini headless (tanpa X). Untuk mode headed perlu Xvfb. Pakai untuk vendor yang
+Pada host headless (tanpa X), mode headed perlu Xvfb. Pakai untuk vendor yang
 menjalankan sensor JS (`_abck`, `x-kpsdk-*`, `datadome`). Setelah halaman
 termuat, ambil cookie hasil eksekusi lalu **replay via `curl-cffi`/
 `curl_chrome*`** dengan cookie + UA yang sama — jauh lebih cepat daripada
@@ -69,9 +69,10 @@ menjalankan browser tiap request.
 **L5 — CAPTCHA solver (paling akhir).** Periksa dulu apakah CAPTCHA-nya
 benar-benar memblokir endpoint yang jadi target, atau hanya di halaman signup
 yang bisa dilewati.
-- MCP `captcha-bridge` — `captcha_solve({type:"recaptcha_v2|recaptcha_v3|hcaptcha|turnstile|image", url, sitekey})`;
+- MCP `captcha-bridge` — `captcha_solve({type:"recaptcha_v2|recaptcha_v3|hcaptcha|turnstile|image", url, sitekey, targetDir})`;
   provider berbayar via API key (CapSolver/2Captcha/Anti-Captcha/CapMonster/YesCaptcha/NopeCHA).
-  Cek `captcha_ready` dulu. Cloudflare: `captcha_solve({type:"cloudflare", url})`.
+  Cek `captcha_ready` dulu. `targetDir` wajib dan `url` harus in-scope. Cloudflare:
+  `captcha_solve({type:"cloudflare", url, targetDir})`.
 - hCaptcha lokal (gratis): `hc` / `hcaptcha_challenger.AgentV` (model diunduh saat run pertama).
 - Token/cookie hasil solver harus direplay dari IP + UA yang sama; token biasanya single-use.
 

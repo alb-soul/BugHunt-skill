@@ -44,22 +44,52 @@ import sys
 from urllib.parse import unquote, urlparse
 
 
-def split_value(value: str) -> tuple[str, str]:
-    """Kembalikan (host, path+query) dari host, URL, atau URL tanpa skema."""
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def split_endpoint(value: str) -> tuple[str, str, int | None, str]:
+    """Kembalikan (scheme, host, port, path+query).
+
+    Scheme/port kosong bila input hanya host. Port default hanya diisi untuk
+    URL yang punya scheme, supaya pola `https://host/path` tidak lagi cocok
+    dengan `http://host:8443/path`.
+    """
     v = value.strip()
+    scheme = ""
+    port: int | None = None
     if "://" in v:
         u = urlparse(v)
+        scheme = (u.scheme or "").lower()
         host = (u.hostname or "").lower().rstrip(".")
+        try:
+            port = u.port or DEFAULT_PORTS.get(scheme)
+        except ValueError:
+            port = None
         path = normalize_path((u.path or "/") + (("?" + u.query) if u.query else ""))
-        return host, path
+        return scheme, host, port, path
     if v.startswith("//"):
         u = urlparse("http:" + v)
         host = (u.hostname or "").lower().rstrip(".")
+        try:
+            port = u.port
+        except ValueError:
+            port = None
         path = normalize_path((u.path or "/") + (("?" + u.query) if u.query else ""))
-        return host, path
+        return scheme, host, port, path
     head, sep, tail = v.partition("/")
-    host = head.split(":", 1)[0].strip().lower().rstrip(".")
+    host = head.strip().lower().rstrip(".")
+    if ":" in head and not head.startswith("["):
+        maybe_host, maybe_port = head.rsplit(":", 1)
+        if maybe_port.isdigit():
+            host = maybe_host.strip().lower().rstrip(".")
+            port = int(maybe_port)
     path = normalize_path(("/" + tail) if sep else "/")
+    return scheme, host, port, path
+
+
+def split_value(value: str) -> tuple[str, str]:
+    """Kembalikan (host, path+query) dari host, URL, atau URL tanpa skema."""
+    _, host, _, path = split_endpoint(value)
     return host, path
 
 
@@ -135,14 +165,29 @@ def host_matches(host: str, pattern: str) -> bool:
 
 
 def match_host(value: str, pattern: str) -> bool:
-    """value boleh host atau URL; pattern boleh host atau URL ber-path."""
-    host, vpath = split_value(value)
+    """value boleh host atau URL; pattern boleh host atau URL ber-path.
+
+    Pola URL kini mencocokkan scheme dan port efektif. Input host tanpa scheme
+    tetap bisa dipakai untuk cek host, tetapi port eksplisit yang berbeda akan
+    ditolak.
+    """
+    vscheme, host, vport, vpath = split_endpoint(value)
     p = norm_pattern(pattern)
     if "://" not in p:
         return host_matches(host, p)
     pu = urlparse(p)
+    pscheme = (pu.scheme or "").lower()
     phost = (pu.hostname or "").lower().rstrip(".")
     if not host_matches(host, phost):
+        return False
+    try:
+        pport = pu.port or DEFAULT_PORTS.get(pscheme)
+    except ValueError:
+        return False
+    if vscheme:
+        if vscheme != pscheme or vport != pport:
+            return False
+    elif vport is not None and vport != pport:
         return False
     ppath = pu.path or "/"
     if pu.query:
@@ -169,6 +214,77 @@ def evaluate(data: dict, value: str) -> tuple[str, str]:
         if match_host(value, p):
             return "in-scope", p
     return "not-listed", ""
+
+
+def _probe_path(path_pattern: str) -> str:
+    """Ubah pola path menjadi satu path konkret yang masih in-scope."""
+    raw = path_pattern or "/"
+    if not any(ch in raw for ch in "*?["):
+        return raw if raw.startswith("/") else "/" + raw
+    path = raw.split("?", 1)[0] or "/"
+    prefix = re.split(r"[*?\[]", path, maxsplit=1)[0]
+    if not prefix.startswith("/"):
+        prefix = "/" + prefix
+    return prefix or "/"
+
+
+def _format_url(scheme: str, host: str, port: int | None, path: str) -> str:
+    default = DEFAULT_PORTS.get(scheme)
+    netloc = host if port in (None, default) else f"{host}:{port}"
+    return f"{scheme}://{netloc}{path}"
+
+
+def allowed_endpoints(data: dict, host_value: str) -> list[dict]:
+    """Endpoint awal yang diizinkan untuk sebuah host.
+
+    Dipakai host_sweep supaya scope berbasis path tidak lagi diperlakukan
+    sebagai host-level allow. Setiap kandidat diverifikasi ulang lewat
+    `evaluate()` sehingga deny rule tetap menang.
+    """
+    _, host, host_port, _ = split_endpoint(host_value)
+    if not host:
+        return []
+    out: list[dict] = []
+    seen: set[tuple[str, int | None, str]] = set()
+
+    def add(scheme: str, port: int | None, path: str) -> None:
+        url = _format_url(scheme, host, port, path)
+        if evaluate(data, url)[0] != "in-scope":
+            return
+        key = (scheme, port, path)
+        if key in seen:
+            return
+        seen.add(key)
+        out.append({"scheme": scheme, "host": host, "port": port, "path": path, "url": url})
+
+    for pattern in data.get("in_scope") or []:
+        p = norm_pattern(str(pattern))
+        if "://" not in p:
+            if not host_matches(host, p):
+                continue
+            if host_port:
+                add("https", host_port, "/")
+                add("http", host_port, "/")
+            else:
+                add("https", 443, "/")
+                add("http", 80, "/")
+            continue
+        pu = urlparse(p)
+        pscheme = (pu.scheme or "").lower()
+        phost = (pu.hostname or "").lower().rstrip(".")
+        if not host_matches(host, phost):
+            continue
+        try:
+            pport = pu.port or DEFAULT_PORTS.get(pscheme)
+        except ValueError:
+            continue
+        if host_port is not None and host_port != pport:
+            continue
+        ppath = pu.path or "/"
+        if pu.query:
+            ppath += "?" + pu.query
+        add(pscheme, pport, _probe_path(ppath))
+    return out
 
 
 def main() -> int:

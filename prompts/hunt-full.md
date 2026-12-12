@@ -21,7 +21,7 @@ Baca & ikuti: prompt `bughunting` (file `prompts/bughunting.md` di paket), `../s
 $ARGUMENTS
 
 ## Langkah pertama yang wajib (urut, tanpa jeda tanya)
-1. Scope re-read dari halaman policy → `scope.json` + `PROGRAM-RULES.md` (`USER_AGENT`/`REQUIRED_HEADERS`/`MAX_REQ_PER_SEC`). Ledger belum ada → `hunt_init.py`.
+1. Scope re-read dari halaman policy → `scope.json` + `PROGRAM-RULES.md` (`USER_AGENT`/`REQUIRED_HEADERS`/`MAX_REQ_PER_SEC`). Ledger belum ada → `hunt_init.py`. Target CLI tidak otomatis in-scope. Wajib lulus `python3 ../skills/bughunt-core/scripts/hunt_policy.py <dir> --require-automation` sebelum traffic otomatis.
 2. `python3 ../skills/bughunt-core/scripts/host_sweep.py <dir> --from <tiap file host/subdomain di base recon> --merge` → `hosts.tsv`.
 3. `python3 ../skills/bughunt-core/scripts/probe_audit.py <dir> --all --next 15` → isi `NEXT.md` → mulai dari item #1.
 4. Host ber-`tech` → `../skills/bughunt-core/resources/tech-playbooks.md` dulu.
@@ -50,7 +50,7 @@ $ARGUMENTS
 2. **Recon ringan delta** (§0E-2): endpoint/subdomain/JS/port baru — bukan mengulang base.
 3. **Eksekusi fase** clientside + serverside berurutan, routing skill di §0G, pivot otomatis §0C.
 4. **Validasi** tiap finding (PoC request+response, Burp Repeater), ID `F1..Fn`, severity §0H.
-5. **Closeout + loop** sampai Surface Completion Gate (§0D) lolos. Jalankan audit cakupan (M17): `python ../skills/bughunt-core/scripts/probe_audit.py . --all --min-mut 40` — OPEN, DEPTH, COVERAGE-GAP, HOST-*, dan QUEUE-STARVED harus 0 (atau exclusion sah); `AUTH-BLOCKED` dilaporkan sebagai residual, bukan closed. Tulis `RECON-NOTES.md` (untested Tier-1 shapes + classes with pending remainder) supaya `/hunt-resume` bisa lanjut.
+5. **Closeout + loop** sampai Surface Completion Gate (§0D) lolos. Jalankan `python ../skills/bughunt-core/scripts/hunt_gate.py .` sampai `GATE: PASS` dan `probe_audit.py . --all --min-mut 40` untuk antrean — OPEN, DEPTH, COVERAGE-GAP, HOST-*, NEXT runnable, dan QUEUE-STARVED harus 0 (atau exclusion sah); `AUTH-BLOCKED` dilaporkan sebagai residual, bukan closed. Tulis `RECON-NOTES.md` (untested Tier-1 shapes + classes with pending remainder) supaya `/hunt-resume` bisa lanjut.
 6. **Laporan agregat**: tabel temuan (fase, severity, endpoint), status per fase (Done/Skip/Blocked/Needs-auth), prioritas perbaikan.
 
 ## Constraints
@@ -60,7 +60,7 @@ $ARGUMENTS
 
 ## Gate penutup (tambahan DeepAI Code — wajib)
 Sebelum menutup sesi atau menulis ringkasan akhir:
-1. Jalankan `python ../skills/bughunt-core/scripts/probe_audit.py <dir-target> --all --next 15 --min-mut 40` (atau `/hunt-gate`).
-2. Kalau keluar dengan `OPEN`/`NOT TESTED`/`UNTESTED`, item `DEPTH` (MUT/NOVELTY), `HOST-*`, `COVERAGE-GAP`, `QUEUE-STARVED`, atau ada item runnable di `NEXT.md` → **jangan tutup**, kerjakan `NEXT-QUEUE` dulu. "Budget habis" bukan alasan menutup (budget dihapus di v1.6). Extension `hunt-gate` akan memaksa continuation bila kamu mencoba berhenti dengan ledger terbuka (maks 3x, anti-loop).
-3. Kalau ledger bersih, tetap tulis checkbox Surface Completion Gate §0D beserta buktinya (termasuk `MUT 40/40` dan `NOVELTY: 20/20 seed=…`) sebelum klaim selesai.
+1. Jalankan `python ../skills/bughunt-core/scripts/hunt_gate.py <dir-target>` (wajib `GATE: PASS` + token), lalu `probe_audit.py <dir-target> --all --next 15 --min-mut 40` untuk antrean.
+2. Kalau gate FAIL karena `OPEN`/`NOT TESTED`/`UNTESTED`, item `DEPTH` (MUT/NOVELTY), `HOST-*`, `COVERAGE-GAP`, `QUEUE-STARVED`, `NEXT` runnable, artifact/evidence HIT, atau preflight scope/policy → **jangan tutup**, kerjakan `NEXT-QUEUE` dulu. "Budget habis" bukan alasan menutup. Extension/hook `hunt-gate` akan memaksa continuation bila memungkinkan (anti-loop).
+3. Kalau `hunt_gate.py` PASS, tetap tulis checkbox Surface Completion Gate §0D beserta buktinya (termasuk `MUT 40/40` dan `NOVELTY: 20/20 seed=…`) sebelum klaim selesai. `GATE-PASS` runner bukan pengganti triage/independent verification.
 4. Sesi yang diinterupsi: pastikan `NEXT.md` berisi 5 probe berikutnya supaya `/hunt-resume` bisa melanjutkan.

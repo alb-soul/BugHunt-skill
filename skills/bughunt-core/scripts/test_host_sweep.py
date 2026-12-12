@@ -52,17 +52,27 @@ class HostSweepTests(unittest.TestCase):
         got = host_sweep.extract_hosts("api.acme.com notes.md dev.acme.com:8443 x.acme.com:443 report.html")
         self.assertEqual(got, ["api.acme.com", "dev.acme.com:8443", "x.acme.com"])
 
-    def test_surface_formats(self):
+    def test_surface_formats_include_url_hosts(self):
         d = tempfile.mkdtemp()
         with open(os.path.join(d, "surface.txt"), "w", encoding="utf-8") as fh:
             fh.write("# komentar\nhost\tapi.acme.com\tbase\t2026\tnew\n")
             fh.write("old.acme.com | in-scope | base | 403\n")
             fh.write("url\thttps://skip.acme.com/x\tjs\t2026\tnew\n")
-        self.assertEqual(host_sweep.surface_hosts(d), ["api.acme.com", "old.acme.com"])
+        self.assertEqual(
+            host_sweep.surface_hosts(d),
+            ["api.acme.com", "old.acme.com", "skip.acme.com"],
+        )
 
     def test_sweep_one_live_fingerprint_and_ua(self):
         limiter = hunt_net.RateLimiter(50)
-        row = host_sweep.sweep_one(f"127.0.0.1:{self.port}", "researcher-gbf", {}, 3, limiter)
+        row = host_sweep.sweep_one(
+            f"127.0.0.1:{self.port}",
+            "researcher-gbf",
+            {},
+            3,
+            limiter,
+            allow_private=True,
+        )
         self.assertEqual(row["disposition"], "LIVE")
         self.assertEqual(row["scheme"], "http")
         self.assertEqual(row["status"], "403")
@@ -73,6 +83,16 @@ class HostSweepTests(unittest.TestCase):
     def test_no_dns(self):
         row = host_sweep.sweep_one("does-not-exist.invalid", "ua", {}, 2, hunt_net.RateLimiter(50))
         self.assertEqual(row["disposition"], "NO-DNS")
+
+    def test_private_ip_blocked_by_default(self):
+        row = host_sweep.sweep_one(
+            f"127.0.0.1:{self.port}",
+            "ua",
+            {},
+            2,
+            hunt_net.RateLimiter(50),
+        )
+        self.assertEqual(row["disposition"], "BLOCKED-PRIVATE")
 
     def test_clusters_keep_one_representative(self):
         rows = [

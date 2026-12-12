@@ -36,15 +36,20 @@ POINTER = """<!-- BugHunt-skill: hunt context -->
 Kontrak hunt ada di skill `bughunt-core` (file: `skills/bughunt-core/contract.md`,
 `resources/hunt-core.md`). Muat `bughunt-core` sebelum probe pertama.
 
-- **Mode**: AUTO — Operating Loop di `contract.md`. Berhenti hanya bila `probe_audit.py . --all`
-  exit 0, blocker keras, user meminta, atau konteks hampir penuh (tulis handoff). Tidak ada budget.
+- **Mode**: AUTO — Operating Loop di `contract.md`. Berhenti hanya bila
+  `hunt_gate.py .` mengeluarkan `GATE: PASS`, blocker keras, user meminta, atau
+  konteks hampir penuh (tulis handoff). `probe_audit.py` saja BUKAN gate selesai.
 - **Bahasa**: Indonesia.
-- **Scope**: `scope.json` di direktori ini — dibaca ulang dari halaman policy tiap sesi; wajib dicek sebelum host/endpoint baru.
-- **Policy**: `PROGRAM-RULES.md` — DoS/multi-account/automation/WAF + `USER_AGENT`/`REQUIRED_HEADERS`/`MAX_REQ_PER_SEC`.
+- **Scope**: `scope.json` di direktori ini — wajib diisi dari halaman policy; target
+  pada scaffold TIDAK otomatis menjadi in-scope. Cek sebelum host/endpoint baru.
+- **Policy**: `PROGRAM-RULES.md` — isi semua keputusan ya/tidak. Silence = tidak
+  diizinkan. Full-auto hanya jalan bila `AUTOMATION_ALLOWED: ya`.
 - **Host**: `python3 <skills>/bughunt-core/scripts/host_sweep.py . --from <file host> --merge` → `hosts.tsv`;
   host ber-`tech` → `resources/tech-playbooks.md` dulu.
 - **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `RADAR.md`, `DEADENDS.md`, `hosts.tsv`.
-- **Gate + antrean**: `python3 <skills>/bughunt-core/scripts/probe_audit.py . --all --next 15 --min-mut 40`.
+- **Preflight**: `python3 <skills>/bughunt-core/scripts/hunt_policy.py . --require-automation`.
+- **Gate + antrean**: `python3 <skills>/bughunt-core/scripts/hunt_gate.py .` dan
+  `probe_audit.py . --all --next 15 --min-mut 40`.
 - **Depth**: route 401/403 wajib `MUT n/N` (≥40 varian, `mutate_path.py` + `diff_probe.py`) sebelum DEAD.
 - **Open-set**: sebelum exhausted wajib `NOVELTY: 20/20 seed=<hex>` (20 hipotesis di luar skill, §0D-2).
 
@@ -104,10 +109,19 @@ def main() -> int:
 
     scope_path = os.path.join(target_dir, "scope.json")
     if not os.path.exists(scope_path):
-        scope = json.load(open(os.path.join(TEMPLATES, "scope.json"), encoding="utf-8"))
+        with open(os.path.join(TEMPLATES, "scope.json"), encoding="utf-8") as fh:
+            scope = json.load(fh)
         scope["program"] = target
-        scope["in_scope"] = [target] if target not in ("<target>", "") else []
+        # Discovery != authorization: target CLI hanya nama program, bukan izin.
+        scope["policy_url"] = ""
+        scope["authorization_note"] = ""
+        scope["in_scope"] = []
         scope["out_of_scope"] = []
+        scope["notes"] = [
+            "Isi in_scope/out_of_scope dari halaman policy resmi.",
+            "Target pada hunt_init tidak otomatis menjadi in-scope.",
+            "Discovery != authorization: host baru wajib dicek ulang.",
+        ]
         write_if_absent(scope_path, json.dumps(scope, indent=2, ensure_ascii=False) + "\n")
         created.append("scope.json")
 
@@ -136,9 +150,10 @@ def main() -> int:
     print(f"skipped: {', '.join(skipped) if skipped else '-'}")
     print("\nLangkah berikut:")
     print("  1. Isi scope.json + PROGRAM-RULES.md dari halaman policy (jangan menebak policy).")
-    print(f"  2. Sweep host: python3 {os.path.join(HERE, 'host_sweep.py')} {target_dir} --from <file-host> --merge")
-    print(f"  3. Antrean: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --all --next 15 --min-mut 40")
-    print("  4. Mulai probe pertama dari NEXT-QUEUE (salin ke NEXT.md).")
+    print(f"  2. Preflight: python3 {os.path.join(HERE, 'hunt_policy.py')} {target_dir} --require-automation")
+    print(f"  3. Sweep host: python3 {os.path.join(HERE, 'host_sweep.py')} {target_dir} --from <file-host> --merge")
+    print(f"  4. Antrean: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --all --next 15 --min-mut 40")
+    print(f"  5. Gate selesai: python3 {os.path.join(HERE, 'hunt_gate.py')} {target_dir}")
     return 0
 
 

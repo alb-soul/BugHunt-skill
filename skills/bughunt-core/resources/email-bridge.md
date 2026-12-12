@@ -20,7 +20,7 @@ config, dan env: `mcp/README.md` di root repo.
 |---|---|
 | `email_ready` | Provider mana yang siap / cooldown / butuh key |
 | `email_providers` | Tabel lengkap provider: urutan fallback, jenis, inbox publik?, error terakhir |
-| `email_new_address` | Buat alamat burner dengan fallback otomatis. Opsi: `label`, `target`, `provider` (paksa), `fallback`, `exclude` (provider id / domain), `preferPrivate` |
+| `email_new_address` | Buat alamat burner dengan fallback otomatis. Wajib: `targetDir`, `target`. Opsi: `label`, `provider` (paksa), `fallback`, `exclude` (provider id / domain), `preferPrivate` (default `true`) |
 | `email_list` | Akun test yang pernah dibuat (address, provider, label, target) — reuse & bedakan peran |
 | `email_inbox` / `email_read` | Lihat isi inbox sekarang / baca satu pesan |
 | `email_wait` | Tunggu email verifikasi yang cocok (filter subject/from/contains, default 120s). Ikut memeriksa pesan yang **sudah** masuk; `onlyNew:true` untuk mengabaikannya |
@@ -47,10 +47,12 @@ config, dan env: `mcp/README.md` di root repo.
 
 ### Multi-akun (untuk IDOR / Broken Access Control)
 - `email_new_address` secara teknis bisa dipanggil berkali-kali, **tetapi** hanya
-  gunakan multi-akun jika `PROGRAM-RULES.md` menyatakan akun test/multi-akun
-  diizinkan atau tidak melarang. Banyak program membatasi jumlah akun.
+  gunakan multi-akun jika `PROGRAM-RULES.md` menyatakan `MULTI_ACCOUNT_ALLOWED: ya`.
+  Banyak program membatasi jumlah akun. Bridge menolak tanpa `targetDir`, scope
+  yang mencakup `target`, policy lengkap, dan marker `UNAUTH_EXHAUSTED` di ledger.
 - **Selalu isi `label`** peran akun: `attacker` / `victim` / `user-a` / `user-b` / `admin`,
-  dan `target` (dipakai juga untuk daftar domain yang diblokir per target).
+  `target` (dipakai juga untuk daftar domain yang diblokir per target), dan
+  `targetDir` (direktori hunt).
 - `email_wait(address)` menargetkan **satu** address → tidak tercampur antar-akun.
 - **State persisten** (`state.json`): address + kredensial inbox + kesehatan provider +
   domain yang diblokir. Server restart pun `email_list` tetap ada & `email_wait` address lama
@@ -59,10 +61,10 @@ config, dan env: `mcp/README.md` di root repo.
 ## Alur penggunaan (agent)
 1. `email_ready` → minimal satu provider di `readyInOrder`.
 2. **Cek gate §0B-3 di `NEXT.md`.** Belum lulus → STOP, kembali ke unauth hunt.
-3. Butuh akun test → cek `email_list` dulu (reuse?); kalau perlu baru → `email_new_address({label, target})`.
+3. Butuh akun test → cek `email_list` dulu (reuse?); kalau perlu baru → `email_new_address({label, target, targetDir})`.
 4. Register di target dengan address itu.
    - Target menolak email ("email not allowed", "disposable", "invalid domain") →
-     `email_report_blocked({target, address})` lalu `email_new_address` lagi (domain lain otomatis).
+     `email_report_blocked({target, address})` lalu `email_new_address({label, target, targetDir})` lagi (domain lain otomatis).
 5. `email_wait` (filter seminimal mungkin: `contains:"verif"` atau `subject:"verify"`).
 6. `email_extract` → ambil link/OTP → selesaikan verifikasi → lanjut.
 7. Untuk IDOR/BAC: ulangi 3–6 dengan `label` berbeda (attacker/victim), lalu uji lintas-akun.

@@ -1,13 +1,13 @@
 # BugHunt-skill
 
-**Status: v1.6.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v1.7.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + satu extension + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + FlareSolverr). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
+45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + extension/hook + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + FlareSolverr). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               1.6.0
+├── VERSION               1.7.0
 ├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
@@ -29,11 +29,14 @@ BugHunt-skill/
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
 │                         bughunting, account, mapping, update-bughunting-skills
-└── extensions/hunt-gate.ts   penegak "jangan berhenti" (pi)
+└── extensions/
+    ├── hunt-gate.ts          penegak "jangan berhenti" (pi)
+    └── commandcode/hunt-gate.mjs  Stop hook Command Code (gate penuh, fail-closed)
 ```
 
 ## Kenapa isinya disusun begini
 
+- **Fail-closed autonomy (v1.7.0).** `hunt_gate.py` menolak ledger kosong/tidak lengkap, scope/policy placeholder, NEXT runnable, fenced template, artifact di luar direktori, dan HIT tanpa `poc-*` + `evidence.jsonl`. `hunt_runner.py` punya preflight `AUTOMATION_ALLOWED`, lock, PAUSED/handoff, dan tidak lagi mencetak `CLEAN` palsu. `hunt_policy.py` memusatkan validasi scope/policy.
 - **Operating Loop + host coverage (v1.6.0).** Retrospektif ledger nyata: hanya 1–20% host yang ditemukan pernah disentuh, sesi berhenti karena budget "90 menit / 40 probe", dan bootstrap interaktif ikut terbaca di mode auto. Sekarang: loop 7 langkah di atas kontrak (tanpa budget, checkpoint ±25 probe), `host_sweep.py` (semua host → `hosts.tsv`: disposisi, fingerprint, blokir, cluster, prioritas), `probe_audit.py --all --next` (gate HOST-*/COVERAGE/QUEUE-STARVED + antrean deterministik), `tech-playbooks.md` (fingerprint → set probe per produk), kontrol negatif + escalation pass di triage, dan UA/header program via `hunt_net.py`.
 - **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`AUTH-BLOCKED`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak. Plugin `hunt-evidence` merekam otomatis semua shell/webfetch ke `evidence.jsonl` (cmd + exit + hash output), dan `hunt_gate.py` menolak klaim `HIT` tanpa artifact nyata.
 - **Anti-miss.** Matriks M1–M17 (bypass 401/403 7 kategori, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
@@ -55,6 +58,7 @@ cd BugHunt-skill
 ./install.sh opencode    # ~/.config/opencode (commands/ plural)
 ./install.sh claude      # ~/.claude (skills/ + commands/)
 ./install.sh hermes      # ~/.hermes (skills + generated prompt wrappers)
+./install.sh commandcode # ~/.commandcode (skills + commands + Stop hook)
 ./install.sh /custom/agent/dir
 
 # opsi
@@ -64,8 +68,10 @@ cd BugHunt-skill
 ./install.sh opencode --no-instructions
 ```
 
-`--force` membuat backup ke `~/.cache/bughunt/backup-<ts>.tar.gz` dan hanya menghapus
-skill/prompt milik paket — bukan seluruh isi direktori.
+`--force` membuat backup semua direktori yang disentuh (skills, prompts/commands,
+hooks, plugins, MCP) ke `~/.cache/bughunt/backup-<ts>-<label>.tar.gz`; bila backup
+gagal, instalasi berhenti sebelum menghapus apa pun. Hanya file milik paket yang
+ditimpa — bukan seluruh isi direktori.
 
 ### Catatan WSL/Windows
 
@@ -75,9 +81,12 @@ di Windows tetapi shell Anda WSL, arahkan eksplisit:
 ```bash
 XDG_CONFIG_HOME=/mnt/c/Users/<user>/.config ./install.sh opencode
 HERMES_HOME=/mnt/c/Users/<user>/.hermes ./install.sh hermes
+COMMANDCODE_DIR=/mnt/c/Users/<user>/.commandcode ./install.sh commandcode
 ```
 
 Atau gunakan path target langsung: `./install.sh /mnt/c/Users/<user>/.config/opencode`.
+Untuk Command Code, installer menulis `hooks/hooks.generated.json`; gabungkan isinya
+ke `settings.json` (jangan timpa hook lain).
 
 ### Pemetaan per harness
 
@@ -87,6 +96,7 @@ Atau gunakan path target langsung: `./install.sh /mnt/c/Users/<user>/.config/ope
 | OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/AGENTS.md` | — |
 | Claude Code | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/CLAUDE.md` | — |
 | Hermes Agent | `~/.hermes/skills/` | di-generate sebagai skill wrapper | `<target>/.hermes.md` (via `/hunt-init`) | — |
+| Command Code | `~/.commandcode/skills/` | `~/.commandcode/commands/` | `~/.commandcode/AGENTS.md` | `~/.commandcode/hooks/hunt-gate.mjs` |
 | Harness lain | `<skills-dir>/<nama>/SKILL.md` | sesuai mekanisme prompt-nya | sesuai kontrak instruksinya | — |
 
 > `install.sh <path>` juga menyalin `prompts/*.md` ke folder slash command **hanya bila
@@ -130,11 +140,14 @@ juga dicetak perintah `claude mcp add`). Butuh Node.js ≥ 18.17. Lewati dengan 
   (Mail.tm, Mail.gw, Temp-Mail.io, Guerrilla, Maildrop, Mailinator; FreeCustom/Boomlify/
   Temp-Mail.org via API key; addy.io/SimpleLogin/Firefox Relay + IMAP) dan daftar provider
   manual ber-captcha. Hanya dipakai pada fase akun uji (last resort) setelah gate
-  `UNAUTH_EXHAUSTED` + `PROGRAM-RULES.md`.
+  `UNAUTH_EXHAUSTED` + `PROGRAM-RULES.md`. Sejak v1.7.0 `email_new_address` wajib
+  menerima `targetDir` + `target` dan menolak akun bila scope/policy/marker
+  `UNAUTH_EXHAUSTED` belum lengkap; inbox publik harus opt-in eksplisit.
 - **`captcha-bridge`** → `mcp/captcha-bridge`: solver token reCAPTCHA v2/v3, hCaptcha,
   Turnstile, dan image lewat provider berbayar (CapSolver, 2Captcha, Anti-Captcha,
   CapMonster, YesCaptcha, NopeCHA), plus Cloudflare managed challenge lewat FlareSolverr
-  (`type:"cloudflare"`). Tanpa API key tetap jalan untuk Cloudflare + status provider.
+  (`type:"cloudflare"`). Sejak v1.7.0 `captcha_solve` wajib `targetDir` dan menolak
+  URL di luar `scope.json`. Tanpa API key tetap jalan untuk Cloudflare + status provider.
 
 Detail, env, dan matriks platform: [`mcp/README.md`](mcp/README.md). Contoh manual per harness:
 `mcp.example.json` (pi), `mcp.opencode.json`, `mcp.claude.json`, `mcp.hermes.yaml`.

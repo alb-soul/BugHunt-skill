@@ -31,15 +31,18 @@ Detail tool & batasan: `../bughunt-core/resources/email-bridge.md`.
 ```
 email_ready()                                  -> harus ok:true
 email_list()                                   -> cek akun existing untuk target ini
-email_new_address({label, target})             -> hanya kalau belum ada yang cocok
+email_new_address({label, target, targetDir})  -> hanya kalau belum ada yang cocok
 ```
 
 - **Reuse dulu**: kalau `email_list` sudah punya akun untuk target + peran yang
   sama, pakai itu. Jangan bikin akun baru setiap sesi.
 - **Selalu isi `label`** dengan peran: `attacker`, `victim`, `user-a`,
   `user-b`, `admin`, `tester`.
-- **Selalu isi `target`** dengan domain, supaya tidak tertukar antar-program.
-- `email_new_address` boleh berkali-kali (multi-akun) **hanya jika `PROGRAM-RULES.md` mengizinkan**; jika tidak, gunakan satu akun.
+- **Selalu isi `target`** dengan domain dan **`targetDir`** dengan direktori hunt
+  (berisi `scope.json`, `PROGRAM-RULES.md`, dan marker `UNAUTH_EXHAUSTED`).
+- `email_new_address` boleh berkali-kali (multi-akun) **hanya jika
+  `PROGRAM-RULES.md` menyatakan `MULTI_ACCOUNT_ALLOWED: ya`**; jika tidak, gunakan
+  satu akun.
 
 ## §2 Pilih jalur registrasi (deteksi dulu, jangan asal isi form)
 
@@ -63,7 +66,7 @@ registrasi tanpa bukti.
 
 1. **Ambil address**
    ```
-   email_new_address({label: "attacker", target: "<domain>"})
+   email_new_address({label: "attacker", target: "<domain>", targetDir: "<dir-target>"})
    ```
 2. **Buka/inspeksi flow register** (Burp/curl). Catat field wajib, aturan
    password, dan apakah ada `confirmPassword`, `terms`, `inviteCode`.

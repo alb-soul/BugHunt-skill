@@ -36,6 +36,24 @@ class ScopeUnitTests(unittest.TestCase):
         self.assertFalse(scope_check.match_host("https://api.acme.com/v0/admin", "https://api.acme.com/v1/*"))
         self.assertTrue(scope_check.match_host("https://api.acme.com/anything", "https://*.acme.com"))
 
+    def test_url_pattern_checks_scheme_and_port(self):
+        pattern = "https://api.acme.com/v1/*"
+        self.assertTrue(scope_check.match_host("https://api.acme.com/v1/users", pattern))
+        self.assertTrue(scope_check.match_host("https://api.acme.com:443/v1/users", pattern))
+        self.assertFalse(scope_check.match_host("http://api.acme.com/v1/users", pattern))
+        self.assertFalse(scope_check.match_host("https://api.acme.com:8443/v1/users", pattern))
+        self.assertFalse(scope_check.match_host("http://api.acme.com:8443/v1/users", pattern))
+
+    def test_allowed_endpoints_respects_path_scope(self):
+        data = {
+            "in_scope": ["https://api.acme.com/v1/*"],
+            "out_of_scope": ["https://api.acme.com/v1/private*"],
+        }
+        endpoints = scope_check.allowed_endpoints(data, "api.acme.com")
+        self.assertEqual(len(endpoints), 1)
+        self.assertEqual(endpoints[0]["path"], "/v1/")
+        self.assertEqual(endpoints[0]["url"], "https://api.acme.com/v1/")
+
 
 class ScopeCliTests(unittest.TestCase):
     def _run(self, scope: dict, url: str):

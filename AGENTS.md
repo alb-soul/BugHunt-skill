@@ -1,9 +1,10 @@
-<!-- BugHunt-skill v1.6.0 — kontrak portabel.
+<!-- BugHunt-skill v1.7.0 — kontrak portabel.
      Path di dokumen ini relatif terhadap direktori skill (<skills-dir>/<nama>/SKILL.md)
      dan bundle bersama (<skills-dir>/bughunt-core/...). Logika tidak bergantung
      pada path absolut mesin; contoh path memakai placeholder.
-     Shell: Linux native (Ubuntu VPS). Tool recon ada di PATH dan dijalankan
-     langsung dari shell agent. MCP: `email-bridge` aktif; `burp` tidak terdaftar. -->
+     Shell: ikuti harness host (Linux/macOS/Windows/WSL). Tool recon dijalankan
+     dari PATH; bila hanya tersedia di WSL, panggil lewat `wsl -d <distro> -- <tool>`.
+     MCP: `email-bridge`, `burp`, dan `captcha-bridge` opsional sesuai konfigurasi. -->
 # Kontrak Bug Hunting Otonom (GLOBAL — berlaku di semua project/sesi)
 
 > **Aktivasi (batas keberlakuan).** Kontrak ini aktif saat (a) sesi berada di
@@ -30,7 +31,9 @@ dari prompt lain (mis. Step 0 `bughunting`) TIDAK berlaku saat auto.
 0. **BOOT (sekali per target):** baca ulang halaman policy → bandingkan dengan
    `scope.json` (aset baru, app mobile, CIDR, klausul "all called URLs") ·
    isi `PROGRAM-RULES.md` termasuk `USER_AGENT`/`REQUIRED_HEADERS`/`MAX_REQ_PER_SEC` ·
-   `hunt_init.py` bila ledger belum ada.
+   `hunt_init.py` bila ledger belum ada. Target pada `hunt_init.py` TIDAK otomatis
+   in-scope. Sebelum traffic otomatis wajib lulus
+   `python3 skills/bughunt-core/scripts/hunt_policy.py . --require-automation`.
 1. **SWEEP:** `host_sweep.py . --from <setiap file host/subdomain base recon> --merge`
    → `hosts.tsv` (disposisi + fingerprint + cluster + prioritas tiap host). Wajib
    sebelum hunt host pertama dan setiap kali ada ≥10 host baru.
@@ -69,10 +72,15 @@ dari prompt lain (mis. Step 0 `bughunting`) TIDAK berlaku saat auto.
   signup/login/reset yang dicoba + hasil) atau `POLICY:` kutipan aturan.
   Residual yang diterima user dicatat di `RESIDUALS.md` (`ACCEPTED-BY-USER:` +
   `ACCEPTED: PROBES.md:<line>`).
-- `HIT` wajib menyebut artifact yang benar-benar ada (`poc-*`, `.txt`, `.png`,
-  `.har`, …); gate memeriksa keberadaannya. Plugin `hunt-evidence` merekam
-  setiap shell/webfetch ke `evidence.jsonl` (cmd, exit, hash output) — jangan
-  edit manual. `--skip-evidence` hanya untuk legacy/review, bukan klaim baru.
+- `HIT` wajib menyebut artifact `poc-*` non-kosong **di dalam direktori hunt**
+  (absolute path, `..`, dan file di luar target ditolak) plus record
+  `evidence.jsonl`. `HIT (info)` tidak lagi membebaskan artifact. Plugin
+  `hunt-evidence` merekam shell/webfetch ke `evidence.jsonl` (cmd, exit, hash
+  output) — jangan edit manual. `--skip-evidence` hanya untuk legacy/review,
+  bukan klaim baru/full-auto.
+- Runner `hunt_runner.py` berhenti sebagai **PAUSED** saat batas safety
+  (`--max-iter`, `--max-minutes`), stale, atau harness gagal; ia menulis
+  `RUNNER-STATUS.md` + handoff di `NEXT.md`. PAUSED bukan `GATE-PASS`.
 - Sebelum lapor/submit: `hunt_verify.py . --strict` → `VERIFY.md`; baris
   `WEAK`/`FAIL` = `needs-evidence`, bukan finding.
 - **Anti-cherry-pick:** setelah teguran/user bertanya, habiskan SEMUA item
@@ -120,6 +128,7 @@ Non-negotiables yang berlaku di setiap hunt:
 
 **DeepAI Code (tambahan lokal):** `skills/bughunt-core/resources/mdpsec-field-lessons.md` — 4-rung proof (R1 reach → R2 primitive → R3 impact → R4 delivery), So-What test, bucket DIG/CANDIDATE/NA/MERGED, owned-test-account trap, gate rate-limit & SSRF, closeout coverage audit (M17), dedupe/material-contribution. `skills/bughunt-core/resources/field-tips-2026-11.md` — tips lapangan X 2026-11 (SSTI recon→RCE, parser/normalization bypass, OTP lockout normalization, prototype pollution polyglot, PDF metadata RCE, GTM recon) + peta fase. `hunt-antibot` (bypass bot-management non-Cloudflare: DataDome, Akamai, Kasada, PerimeterX, Imperva, AWS WAF, CAPTCHA, TLS/JA3). Shortcut lokal: `/hunt-init` (scaffold ledger), `/hunt-resume` (lanjut dari state), `/hunt-gate` (audit baris OPEN — juga ditegakkan otomatis oleh extension `hunt-gate` sebelum sesi ditutup), dan `skills/bughunt-core/scripts/probe_audit.py` (pemeriksa deterministik),
 `skills/bughunt-core/scripts/hunt_gate.py` (gate berhenti + `AUDIT.json` + token; anti-pipe),
+`skills/bughunt-core/scripts/hunt_policy.py` (preflight scope/policy; target tidak auto-authorized),
 `skills/bughunt-core/scripts/hunt_verify.py` (paket verifikasi artifact/evidence → `VERIFY.md`),
 `skills/bughunt-core/scripts/mutate_path.py` (generator varian path),
 `skills/bughunt-core/scripts/diff_probe.py` (oracle diferensial control vs varian),
@@ -257,29 +266,30 @@ langsung dari shell agent: `subfinder -d target.com -silent`.
 
 ## MCP
 
-- `burp` — **tidak terdaftar di VPS headless ini** (burp-bridge hanya berguna
-  bila Burp jalan dan port MCP-nya terjangkau). Jangan panggil `burp_status`;
-  validasi request pakai `curl`/script. File bridge tetap ada di
-  `<agent-dir>/mcp/burp-bridge/` bila nanti mau diaktifkan.
-- `email-bridge` — akun test **last resort** (`email_new_address` → `email_wait` →
+- `burp` — opsional. Bila Burp + ekstensi MCP Server aktif, pakai `burp_status`
+  untuk diagnosa; bila tidak terjangkau, validasi request pakai `curl`/script.
+  Bridge ada di `<agent-dir>/mcp/burp-bridge/` dan reconnect otomatis.
+- `email-bridge` — akun test **last resort**
+  (`email_new_address({label,target,targetDir})` → `email_wait` →
   `email_extract`), fallback otomatis antar-provider email; domain ditolak target →
   `email_report_blocked`. **Hanya setelah gate `UNAUTH_EXHAUSTED` (§0B-3) lulus**,
-  jangan dipakai di fase setup/recon.
+  jangan dipakai di fase setup/recon. Bridge menolak tanpa `targetDir`, scope,
+  policy lengkap, dan `MULTI_ACCOUNT_ALLOWED: ya`.
 - `captcha-bridge` — solver token (`captcha_solve`): reCAPTCHA v2/v3, hCaptcha,
   Turnstile, image. Provider berbayar via API key (CapSolver, 2Captcha,
   Anti-Captcha, CapMonster, YesCaptcha, NopeCHA); Cloudflare pakai
   `type:"cloudflare"` (FlareSolverr → cookies+UA). **Selalu cek `captcha_ready`**
-  dulu; tanpa key hanya Cloudflare yang siap. Pakai hanya sesuai scope program.
-- `jsmon` — **dihapus (remote berbayar)**. Pengganti lokal gratis:
-  `jsluice` (endpoint + secret), `sourcemapper` (recover source dari `.map`),
-  `synchrony` (deobfuscate), `js-beautify`, ditambah `semgrep`/`gitleaks`/
-  `trufflehog` dan skill `source-audit`/`hunt-source-leak`.
-- `flaresolverr` — solver Cloudflare challenge (Docker container `flaresolverr`,
-  `http://127.0.0.1:8191`, bukan MCP) — **aktif di VPS ini**. Pakai saat probe
-  mentok 403 `cf-mitigated` / `Just a moment...`. Gonta-ganti UA tidak menembus
-  managed challenge.
+  dulu; tanpa key hanya Cloudflare yang siap. `captcha_solve` wajib `targetDir`
+  dan URL non-image harus in-scope.
+- `jsmon` — opsional. Alternatif lokal: `jsluice` (endpoint + secret),
+  `sourcemapper` (recover source dari `.map`), `synchrony` (deobfuscate),
+  `js-beautify`, ditambah `semgrep`/`gitleaks`/`trufflehog` dan skill
+  `source-audit`/`hunt-source-leak`.
+- `flaresolverr` — solver Cloudflare challenge (bukan MCP; default
+  `http://127.0.0.1:8191`). Pakai saat probe mentok 403 `cf-mitigated` /
+  `Just a moment...`. Gonta-ganti UA tidak menembus managed challenge.
   Detail + batasan (clearance IP-bound, tanpa `x-aws-waf-token`, cooldown OTP):
-  `skills/bughunt-core/resources/flaresolverr.md` (tertanam juga di semua skill).
+  `skills/bughunt-core/resources/flaresolverr.md`.
 
 ## Aturan
 

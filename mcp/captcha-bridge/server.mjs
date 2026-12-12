@@ -15,6 +15,7 @@ import { loadConfig } from "./lib/config.mjs";
 import { PROVIDERS, TYPES, providerIds } from "./lib/providers.mjs";
 import { pickProvider, solve, getResult, getBalance } from "./lib/client.mjs";
 import { solveCloudflare, flareStatus } from "./lib/flaresolverr.mjs";
+import { checkScopeGate } from "./lib/scope-gate.mjs";
 
 const VERSION = "1.0.0";
 const cfg = loadConfig();
@@ -44,7 +45,8 @@ const TOOLS = [
       additionalProperties: false,
       properties: {
         type: { type: "string", enum: TYPES },
-        url: { type: "string", description: "URL halaman yang memuat CAPTCHA (wajib kecuali image)" },
+        targetDir: { type: "string", description: "Direktori hunt berisi scope.json (wajib)" },
+        url: { type: "string", description: "URL halaman yang memuat CAPTCHA (wajib kecuali image; harus in-scope)" },
         sitekey: { type: "string", description: "sitekey/render key (wajib kecuali image/cloudflare)" },
         action: { type: "string", description: "recaptcha_v3 pageAction / turnstile action" },
         minScore: { type: "number", description: "recaptcha_v3 min score (default 0.7)" },
@@ -117,6 +119,12 @@ const DISPATCH = {
   captcha_providers: async () => providerStatus(),
   captcha_solve: async (args) => {
     if (!TYPES.includes(args.type)) throw new Error(`tipe tidak dikenal: ${args.type}`);
+    const gate = checkScopeGate({
+      targetDir: args.targetDir,
+      url: args.url,
+      requireUrl: args.type !== "image",
+    });
+    if (!gate.ok) return { ok: false, gate: "SCOPE", error: gate.error };
     if (args.type === "cloudflare") {
       return solveCloudflare({
         url: args.url,

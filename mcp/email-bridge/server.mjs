@@ -7,6 +7,7 @@ import { z } from "zod";
 import { loadConfig } from "./lib/config.mjs";
 import { Registry } from "./lib/registry.mjs";
 import { extractCodes } from "./lib/util.mjs";
+import { checkAccountGate } from "./lib/account-gate.mjs";
 
 const cfg = loadConfig();
 const reg = new Registry(cfg);
@@ -53,13 +54,18 @@ server.tool(
     "Domain yang pernah dilaporkan diblokir target (email_report_blocked) otomatis dihindari.",
   {
     label: z.string().optional().describe("Peran akun: attacker, victim, admin, user-a, ..."),
-    target: z.string().optional().describe("Domain target tempat akun didaftarkan (dipakai juga untuk daftar domain yang diblokir)"),
+    target: z.string().optional().describe("Domain target tempat akun didaftarkan (wajib, harus ada di scope.json)"),
+    targetDir: z.string().optional().describe("Direktori hunt berisi scope.json, PROGRAM-RULES.md, dan bukti UNAUTH_EXHAUSTED (wajib)"),
     provider: z.string().optional().describe("Paksa provider tertentu dulu (id dari email_providers), mis. 'mailgw' atau 'yopmail'"),
     fallback: z.boolean().optional().describe("Saat provider dipaksa: tetap fallback ke provider lain bila gagal (default true)"),
     exclude: z.array(z.string()).optional().describe("Provider id atau domain yang dihindari, mis. ['mailtm','uberip.com']"),
-    preferPrivate: z.boolean().optional().describe("Lewati inbox publik (Guerrilla/Maildrop/Mailinator) — disarankan untuk akun yang menyimpan data"),
+    preferPrivate: z.boolean().optional().describe("Lewati inbox publik (default true; false hanya bila policy/user mengizinkan)"),
   },
-  safe((a) => reg.newAddress(a)),
+  safe((a) => {
+    const gate = checkAccountGate(a);
+    if (!gate.ok) return { ok: false, gate: "UNAUTH_EXHAUSTED", error: gate.error };
+    return reg.newAddress({ ...a, preferPrivate: a.preferPrivate !== false });
+  }),
 );
 
 server.tool(

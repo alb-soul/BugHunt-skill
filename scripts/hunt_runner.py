@@ -13,15 +13,16 @@ Pemakaian:
   python3 scripts/hunt_runner.py <target-dir> --harness hermes --dry-run
 
 Prasyarat:
-  - target-dir sudah di-scaffold (`hunt_init.py`) dan berisi scope.json.
+  - target-dir sudah di-scaffold (`hunt_init.py`) dan berisi ledger lengkap.
+  - `scope.json` + `PROGRAM-RULES.md` valid; `AUTOMATION_ALLOWED: ya`.
   - CLI harness tersedia di PATH (hermes/opencode/claude) atau --cmd.
   - Batas pengaman runner (bukan budget hunt): default 30 iterasi / 360 menit.
-    Antrean diambil dari `probe_audit.py --all --next` (OPEN, HOST-SWEEP,
+    Mencapai batas = PAUSED + handoff, BUKAN selesai.
+    Antrean diambil dari `probe_audit.py --all --next` (OPEN, NEXT, HOST-SWEEP,
     HOST-UNTOUCHED, DEPTH, COVERAGE, QUEUE-STARVED) — sama dengan agent.
 
-Catatan: runner TIDAK menggantikan penilaian manusia. Ia hanya memastikan
-ledger tidak ditinggalkan dengan baris OPEN tanpa alasan, dan bahwa route
-401/403 tidak ditutup DEAD sebelum sweep MUT dijalankan.
+Catatan: runner TIDAK menggantikan penilaian manusia. `GATE-PASS` berarti
+ledger/coverage bersih; temuan tetap wajib triage dan verifikasi independen.
 """
 
 from __future__ import annotations
@@ -37,8 +38,13 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "skills", "bughunt-core", "scripts"))
+sys.path.insert(0, SCRIPTS)
+import hunt_policy  # noqa: E402
+from hunt_gate import REQUIRED_FILES, find_hit_rows  # noqa: E402
+
 AUDIT = os.path.join(SCRIPTS, "probe_audit.py")
 GATE = os.path.join(SCRIPTS, "hunt_gate.py")
+LOCK_NAME = ".hunt_runner.lock"
 
 HARNESS = {
     "hermes": ["hermes", "chat", "--toolsets", "skills", "-q", "{prompt}"],
@@ -56,6 +62,67 @@ def render_argv(template: str | list[str], prompt: str) -> list[str]:
     """
     parts = shlex.split(template) if isinstance(template, str) else list(template)
     return [part.replace("{prompt}", prompt) for part in parts]
+
+
+def preflight(target: str) -> list[str]:
+    """Syarat minimum sebelum runner boleh mengirim satu probe pun."""
+    reasons = [
+        f"file wajib tidak ada: {name}"
+        for name in REQUIRED_FILES
+        if not os.path.isfile(os.path.join(target, name))
+    ]
+    policy = hunt_policy.validate_target(target, require_automation=True)
+    reasons.extend(policy["reasons"])
+    return reasons
+
+
+def _pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return True
+    return True
+
+
+def acquire_lock(target: str) -> tuple[str | None, str]:
+    """Cegah dua runner menulis ledger yang sama; lock basi dibersihkan."""
+    path = os.path.join(target, LOCK_NAME)
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                pid = int(fh.read().strip() or "0")
+        except (OSError, ValueError):
+            pid = 0
+        if pid and _pid_alive(pid):
+            return None, f"runner lain masih aktif (pid {pid}, lock {path})"
+        try:
+            os.unlink(path)
+        except OSError as exc:
+            return None, f"lock basi tidak bisa dihapus: {exc}"
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return None, f"lock sudah ada: {path}"
+    try:
+        os.write(fd, str(os.getpid()).encode("ascii"))
+    finally:
+        os.close(fd)
+    return path, ""
+
+
+def release_lock(path: str | None) -> None:
+    if not path:
+        return
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
 
 
 def audit(target: str, min_mut: int) -> dict:
@@ -77,6 +144,7 @@ def audit(target: str, min_mut: int) -> dict:
 
 KIND_MAP = {
     "PROBE-OPEN": "probe",
+    "PROBE-NEXT": "next",
     "DEPTH": "depth",
     "HOST-SWEEP": "sweep",
     "HOST-UNSWEPT": "sweep",
@@ -103,6 +171,14 @@ def next_work(a: dict) -> dict | None:
     if depth:
         item = dict(depth[0])
         item["kind"] = "depth"
+        return item
+    next_items = [
+        x for x in (a.get("next_items") or [])
+        if not x.get("conditional")
+    ]
+    if next_items:
+        item = dict(next_items[0])
+        item["kind"] = "next"
         return item
     return None
 
@@ -131,6 +207,7 @@ def progress_key(a: dict) -> str:
     rows += [(x.get("file"), x.get("reason"), x.get("text")) for x in (a.get("depth_items") or [])]
     rows += [(x.get("kind"), x.get("text")) for x in (a.get("host_items") or [])]
     rows += [("coverage", x.get("text")) for x in (a.get("coverage_items") or [])]
+    rows += [("next", x.get("text")) for x in (a.get("next_items") or [])]
     rows.append(("starved", a.get("starved")))
     return json.dumps(sorted(rows, key=str), ensure_ascii=False)
 
@@ -140,6 +217,39 @@ def log(target: str, msg: str) -> None:
     ts = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(f"- {ts} | runner | {msg}\n")
+
+
+def handoff(target: str, reason: str, item: dict | None = None) -> None:
+    """Tulis status PAUSED yang bisa dibaca sesi/runner berikutnya."""
+    ts = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    detail = ""
+    if item:
+        detail = f"{item.get('file')}:{item.get('line')} {item.get('text', '')}"
+        detail = detail.replace("\n", " ")[:500]
+    log(target, f"PAUSED: {reason}" + (f" | last={detail}" if detail else ""))
+    try:
+        with open(os.path.join(target, "NEXT.md"), "a", encoding="utf-8") as fh:
+            fh.write(f"\n\n## Runner handoff — {ts}\n")
+            fh.write(f"- PAUSED: {reason}\n")
+            if detail:
+                fh.write(f"- Terakhir: {detail}\n")
+            fh.write("- Lanjutkan: jalankan `hunt_runner.py` lagi setelah blocker ditangani.\n")
+    except OSError:
+        pass
+    status = {
+        "status": "PAUSED",
+        "time": ts,
+        "reason": reason,
+        "last_item": detail or None,
+    }
+    out = os.path.join(target, "RUNNER-STATUS.md")
+    tmp = out + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(status, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, out)
+    except OSError:
+        pass
 
 
 def build_prompt(target: str, item: dict) -> str:
@@ -152,7 +262,8 @@ def build_prompt(target: str, item: dict) -> str:
         "akun test sendiri + marker poc-, jangan DoS jaringan.\n"
         "DILARANG menulis ringkasan/berhenti sebelum `hunt_gate.py .` PASS; "
         "jangan pernah pipe gate (`| tail/head`) karena exit code hilang. "
-        "Setiap baris HIT wajib mengutip artifact yang benar-benar ada.\n\n"
+        "Setiap baris HIT wajib mengutip artifact `poc-` non-kosong di dalam "
+        "direktori hunt dan record evidence.jsonl.\n\n"
     )
     if item.get("kind") == "sweep":
         return common + (
@@ -176,6 +287,13 @@ def build_prompt(target: str, item: dict) -> str:
             f"- {text}\n\n"
             "Pindahkan item bersyarat ke 'Butuh user', isi 'Probe berikutnya' dari "
             "`probe_audit.py . --all --next 15`, lalu kerjakan item pertama."
+        )
+    if item.get("kind") == "next":
+        return common + (
+            "KERJAKAN ITEM DARI NEXT.md:\n"
+            f"- lokasi: {where}\n- probe: {text}\n\n"
+            "Setelah selesai: update PROBES.md/INJECTION-MAP.md dengan status "
+            "HIT/DEAD/N-A/AUTH-BLOCKED + bukti, lalu hapus/tandai item NEXT.md."
         )
     if item.get("kind") == "coverage":
         return common + (
@@ -214,8 +332,8 @@ def main() -> int:
     p.add_argument("target")
     p.add_argument("--harness", choices=sorted(HARNESS), default="hermes")
     p.add_argument("--cmd", help="template command; gunakan {prompt} sebagai satu argumen")
-    p.add_argument("--max-iter", type=int, default=30)
-    p.add_argument("--max-minutes", type=int, default=360)
+    p.add_argument("--max-iter", type=int, default=30, help="batas safety; tercapai = PAUSED, bukan selesai")
+    p.add_argument("--max-minutes", type=int, default=360, help="batas safety; tercapai = PAUSED, bukan selesai")
     p.add_argument("--iter-timeout", type=int, default=1800)
     p.add_argument("--min-mut", type=int, default=40)
     p.add_argument("--allow-residual", action="store_true", help="izinkan AUTH-BLOCKED yang buktinya lengkap")
@@ -227,76 +345,121 @@ def main() -> int:
     if not os.path.isdir(target):
         print(f"target tidak ditemukan: {target}", file=sys.stderr)
         return 2
-    if not os.path.isfile(os.path.join(target, "scope.json")):
-        print("peringatan: scope.json belum ada; runner tetap jalan tetapi scope gate manual.", file=sys.stderr)
+
+    reasons = preflight(target)
+    if reasons:
+        print("PREFLIGHT-GAGAL: runner tidak mengirim probe.", file=sys.stderr)
+        for reason in reasons:
+            print(f"  - {reason}", file=sys.stderr)
+        return 2
+
+    lock_path, lock_error = acquire_lock(target)
+    if not lock_path:
+        print(f"LOCK-GAGAL: {lock_error}", file=sys.stderr)
+        return 2
 
     started = time.monotonic()
     prev = None
     stale = 0
+    harness_failures = 0
 
-    for i in range(1, args.max_iter + 1):
-        if (time.monotonic() - started) / 60 > args.max_minutes:
-            print(f"STOP: budget waktu {args.max_minutes} menit habis")
-            log(target, f"runner stop: budget {args.max_minutes}m")
-            return 1
+    try:
+        for i in range(1, args.max_iter + 1):
+            if (time.monotonic() - started) / 60 > args.max_minutes:
+                reason = f"batas waktu safety {args.max_minutes} menit tercapai"
+                print(f"PAUSE: {reason}")
+                handoff(target, reason)
+                return 1
 
-        a = audit(target, args.min_mut)
-        item = next_work(a)
-        if not item:
-            g = gate_check(target, args.min_mut, args.allow_residual)
-            if g.get("gate") == "PASS":
-                print(f"CLEAN: gate PASS token={g.get('token')} (AUTH-BLOCKED={a.get('blocked_count', 0)})")
-                log(target, f"runner gate PASS token={g.get('token')}")
+            a = audit(target, args.min_mut)
+            if a.get("verdict") in ("audit-timeout", "audit-error", "no-ledger"):
+                reason = f"audit tidak valid: {a.get('verdict')}"
+                print(f"PAUSE: {reason}")
+                handoff(target, reason)
+                return 2
+
+            item = next_work(a)
+            if not item:
+                g = gate_check(target, args.min_mut, args.allow_residual)
+                if g.get("gate") == "PASS":
+                    print(
+                        f"GATE-PASS: token={g.get('token')} "
+                        f"(AUTH-BLOCKED={a.get('blocked_count', 0)}; temuan tetap perlu triage/verify)"
+                    )
+                    log(target, f"runner gate PASS token={g.get('token')}")
+                    return 0
+                item = {
+                    "kind": "gate",
+                    "file": "AUDIT.json",
+                    "line": 0,
+                    "text": "; ".join(g.get("failures") or ["gate gagal"]),
+                }
+
+            key = progress_key(a)
+            if prev == key:
+                stale += 1
+            else:
+                stale = 0
+            prev = key
+            if stale >= 2:
+                reason = "tidak ada progres ledger 2 iterasi"
+                print(f"PAUSE: {reason}")
+                handoff(target, reason, item)
+                return 1
+
+            prompt = build_prompt(target, item)
+            if args.cmd:
+                cmd = render_argv(args.cmd, prompt)
+            else:
+                cmd = render_argv(HARNESS[args.harness], prompt)
+
+            print(f"[{i}/{args.max_iter}] {item.get('kind').upper()} -> {item.get('file')}:{item.get('line')}")
+            log(target, f"iter {i}: {item.get('file')}:{item.get('line')} kind={item.get('kind')}")
+            if args.dry_run:
+                print("  DRY:", " ".join(shlex.quote(c) for c in cmd))
                 return 0
-            item = {
-                "kind": "gate",
-                "file": "AUDIT.json",
-                "line": 0,
-                "text": "; ".join(g.get("failures") or ["gate gagal"]),
-            }
 
-        key = progress_key(a)
-        if prev == key:
-            stale += 1
-        else:
-            stale = 0
-        prev = key
-        if stale >= 2:
-            print("STOP: tidak ada progres 2 iterasi; tulis blocker di NEXT.md")
-            log(target, "runner stop: no progress")
-            return 1
+            try:
+                res = subprocess.run(cmd, cwd=target, timeout=args.iter_timeout)
+            except FileNotFoundError:
+                reason = f"harness tidak ditemukan: {cmd[0]}"
+                print(reason, file=sys.stderr)
+                handoff(target, reason, item)
+                return 2
+            except subprocess.TimeoutExpired:
+                harness_failures += 1
+                log(target, f"iter {i}: timeout ({harness_failures})")
+                if harness_failures >= 2:
+                    reason = "harness timeout dua kali"
+                    print(f"PAUSE: {reason}")
+                    handoff(target, reason, item)
+                    return 1
+                continue
 
-        prompt = build_prompt(target, item)
-        if args.cmd:
-            cmd = render_argv(args.cmd, prompt)
-        else:
-            cmd = render_argv(HARNESS[args.harness], prompt)
+            if res.returncode != 0:
+                harness_failures += 1
+                log(target, f"iter {i}: harness exit {res.returncode} ({harness_failures})")
+                if harness_failures >= 2:
+                    reason = f"harness gagal dua kali (exit terakhir {res.returncode})"
+                    print(f"PAUSE: {reason}")
+                    handoff(target, reason, item)
+                    return 1
+                continue
+            harness_failures = 0
 
-        print(f"[{i}/{args.max_iter}] {item.get('kind').upper()} -> {item.get('file')}:{item.get('line')}")
-        log(target, f"iter {i}: {item.get('file')}:{item.get('line')} kind={item.get('kind')}")
-        if args.dry_run:
-            print("  DRY:", " ".join(shlex.quote(c) for c in cmd))
-            return 0
+            if args.stop_on_hit:
+                hits = find_hit_rows(target)
+                if hits:
+                    print(f"STOP: {len(hits)} HIT ditemukan (--stop-on-hit); perlu triage/verify")
+                    log(target, f"runner stop-on-hit: {len(hits)} baris")
+                    return 0
 
-        try:
-            subprocess.run(cmd, cwd=target, timeout=args.iter_timeout)
-        except FileNotFoundError:
-            print(f"harness tidak ditemukan: {cmd[0]}; pakai --cmd", file=sys.stderr)
-            return 2
-        except subprocess.TimeoutExpired:
-            log(target, f"iter {i}: timeout")
-            continue
-
-        if args.stop_on_hit:
-            probes = os.path.join(target, "PROBES.md")
-            if os.path.isfile(probes):
-                with open(probes, encoding="utf-8") as fh:
-                    if "HIT (" in fh.read():
-                        print("STOP: HIT ditemukan (--stop-on-hit)")
-                        return 0
-
-    print(f"STOP: max iterasi {args.max_iter} tercapai; ledger mungkin masih OPEN")
-    return 1
+        reason = f"batas iterasi safety {args.max_iter} tercapai"
+        print(f"PAUSE: {reason}")
+        handoff(target, reason)
+        return 1
+    finally:
+        release_lock(lock_path)
 
 
 if __name__ == "__main__":

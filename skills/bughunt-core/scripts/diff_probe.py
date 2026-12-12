@@ -41,6 +41,8 @@ try:
 except Exception:  # noqa: BLE001
     mutate_path = None
 import hunt_net  # noqa: E402
+import hunt_policy  # noqa: E402
+import scope_check  # noqa: E402
 
 # Diisi di main() dari hunt_net.resolve_identity (CLI > env > PROGRAM-RULES.md).
 USER_AGENT = hunt_net.DEFAULT_UA
@@ -57,7 +59,9 @@ PII_PATTERNS = {
 MAX_BODY = 262144
 
 
-def fetch(url: str, method: str, headers: dict, timeout: float, insecure: bool) -> dict:
+def fetch(url: str, method: str, headers: dict, timeout: float, insecure: bool, limiter=None) -> dict:
+    if limiter is not None:
+        limiter.wait()
     u = urlsplit(url)
     if not u.scheme or not u.hostname:
         raise ValueError(f"URL tidak lengkap: {url}")
@@ -140,12 +144,18 @@ def main() -> int:
     p.add_argument("--delay", type=float, default=0.3)
     p.add_argument("--timeout", type=float, default=10.0)
     p.add_argument("--method", default="GET")
+    p.add_argument(
+        "--allow-write",
+        action="store_true",
+        help="izinkan method non-GET/HEAD/OPTIONS (butuh --target-dir dengan policy valid)",
+    )
     p.add_argument("--header", action="append", default=[], metavar="K: V")
     p.add_argument("--insecure", action="store_true", help="jangan verifikasi TLS (hati-hati)")
     p.add_argument("--include-same", action="store_true")
     p.add_argument("--json", action="store_true", dest="as_json")
     p.add_argument("--ua", help="User-Agent (default: env BUGHUNT_UA / PROGRAM-RULES.md USER_AGENT)")
-    p.add_argument("--target-dir", default=".", help="direktori hunt berisi PROGRAM-RULES.md (default: CWD)")
+    p.add_argument("--rps", type=float, default=None, help="default: PROGRAM-RULES MAX_REQ_PER_SEC / 5")
+    p.add_argument("--target-dir", default=".", help="direktori hunt berisi scope.json + PROGRAM-RULES.md")
     args = p.parse_args()
 
     global USER_AGENT
@@ -157,37 +167,81 @@ def main() -> int:
         k, v = h.split(":", 1)
         headers[k.strip()] = v.strip()
 
+    method = args.method.upper()
+    safe_methods = {"GET", "HEAD", "OPTIONS"}
+    if method not in safe_methods:
+        if not args.allow_write:
+            print(
+                f"method {method} ditolak: pakai --allow-write hanya bila policy mengizinkan",
+                file=sys.stderr,
+            )
+            return 2
+        preflight = hunt_policy.validate_target(args.target_dir, require_automation=True)
+        if not preflight["ok"]:
+            print("method non-safe butuh preflight policy valid:", file=sys.stderr)
+            for reason in preflight["reasons"]:
+                print(f"  - {reason}", file=sys.stderr)
+            return 2
+
+    scope = scope_check.load_scope(args.target_dir)
+    if scope is None:
+        print(f"NO-SCOPE: {args.target_dir}/scope.json wajib ada", file=sys.stderr)
+        return 2
+
+    def in_scope(url: str) -> bool:
+        return scope_check.evaluate(scope, url)[0] == "in-scope"
+
+    if not in_scope(args.control_url):
+        print(f"OUT-OF-SCOPE: control URL {args.control_url}", file=sys.stderr)
+        return 2
+
+    limiter = hunt_net.RateLimiter(hunt_net.resolve_rps(args.target_dir, args.rps))
+
     if args.from_mutate:
         if mutate_path is None:
             print("mutate_path.py tidak ditemukan di direktori yang sama", file=sys.stderr)
             return 2
-        variants = mutate_path.generate(args.control_url, args.max)
+        raw_variants = mutate_path.generate(args.control_url, args.max)
     elif args.variants:
-        variants = load_variants(args.variants)[: args.max]
+        raw_variants = load_variants(args.variants)[: args.max]
     else:
         print("pakai --from-mutate atau --variants FILE", file=sys.stderr)
         return 2
 
+    variants = []
+    skipped_oos = 0
+    for variant in raw_variants:
+        if variant.get("label") == "control":
+            continue
+        if in_scope(variant["url"]):
+            variants.append(variant)
+        else:
+            skipped_oos += 1
+    if not variants:
+        print("tidak ada varian in-scope untuk diuji", file=sys.stderr)
+        return 2
+
     try:
-        control = fetch(args.control_url, args.method, headers, args.timeout, args.insecure)
+        control = fetch(args.control_url, method, headers, args.timeout, args.insecure, limiter)
     except Exception as exc:  # noqa: BLE001
         print(f"control gagal: {exc}", file=sys.stderr)
         return 2
 
     u = urlsplit(args.control_url)
-    base_url = f"{u.scheme}://{u.netloc}/__bh_baseline_{uuid.uuid4().hex[:8]}__"
+    base_path = (u.path or "/").rstrip("/") + f"/__bh_baseline_{uuid.uuid4().hex[:8]}__"
+    base_url = f"{u.scheme}://{u.netloc}{base_path}"
+    if not in_scope(base_url):
+        base_url = f"{u.scheme}://{u.netloc}{u.path or '/'}"
     try:
-        baseline = fetch(base_url, args.method, headers, args.timeout, args.insecure)
+        baseline = fetch(base_url, method, headers, args.timeout, args.insecure, limiter)
     except Exception:  # noqa: BLE001
         baseline = {"status": 0, "hash": "", "pii": {}}
 
     results = []
     flagged = 0
     for i, v in enumerate(variants):
-        if v.get("label") == "control":
-            continue
         try:
-            r = fetch(v["url"], args.method, headers, args.timeout, args.insecure)
+            r = fetch(v["url"], method, headers, args.timeout, args.insecure, limiter)
         except Exception as exc:  # noqa: BLE001
             r = {"status": 0, "content_type": "", "length": 0, "hash": "", "pii": {}, "error": str(exc)}
         cls = classify(control, baseline, r) if r["status"] else "ERROR"
@@ -207,11 +261,21 @@ def main() -> int:
             time.sleep(args.delay)
 
     if args.as_json:
-        print(json.dumps({"control": control, "baseline": baseline, "results": results}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "control": control,
+                    "baseline": baseline,
+                    "skipped_out_of_scope": skipped_oos,
+                    "results": results,
+                },
+                ensure_ascii=False,
+            )
+        )
     else:
         print(f"CONTROL {control['status']} len={control['length']} ctype={control['content_type'] or '-'}")
         print(f"BASELINE {baseline.get('status')} (soft-404 detector)")
-        print(f"VARIAN: {len(results)} | FLAGGED: {flagged}")
+        print(f"VARIAN: {len(results)} | FLAGGED: {flagged} | SKIP-OOS: {skipped_oos}")
         for row in results:
             if row["class"] == "SAME" and not args.include_same:
                 continue

@@ -18,9 +18,10 @@
 source lengkap, build memungkinkan, dan Semgrep tidak cukup (mis. Java
 deserialization/SSTI dataflow kompleks).
 
-Status di VPS ini (2026-12): `semgrep` 1.189.0 (pipx, `~/.local/bin`),
-`gitleaks` 8.30.1 + `trufflehog` 3.100.1 (`~/go/bin` dan `~/.local/bin`) — sudah
-terpasang, tanpa API key.
+Contoh instalasi (sesuaikan mesin/harness): `semgrep` via pipx
+(`~/.local/bin`), `gitleaks` + `trufflehog` via Go (`~/go/bin`) atau
+`~/.local/bin`. Semuanya tanpa API key. Cek `command -v` sebelum scan; bila
+belum ada, catat gap dan jangan menganggap scan sudah berjalan.
 
 ## 2. Target scan (pilih yang tersedia)
 

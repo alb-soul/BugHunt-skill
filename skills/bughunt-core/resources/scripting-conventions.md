@@ -26,8 +26,8 @@ Berlaku untuk SEMUA script/probe yang ditulis agent selama hunt. Terbukti dari
 | `find ... -exec` berantai | exit code tertelan, output hilang | python `os.walk` |
 | Redirect ke filename aneh (`> '200,'`, `> "$var,"`) | file sampah 0-byte berserakan | cek dulu path tujuan; quote target |
 | Backtick nesting / `$()` dalam string kompleks | quoting pecah | python f-string |
-| `wsl -d Arch` / `wsl.exe` di mesin ini | WSL tidak ada → command not found | jalankan tool langsung (shell sudah Linux native) |
-| Path Windows (`C:\...`) atau `/mnt/c` | tidak ada di VPS ini | pakai path native (`$HOME/...`, `/tmp/opencode/...`) |
+| `wsl -d Arch` / `wsl.exe` saat tool hanya ada di WSL | tool tidak ditemukan di shell Windows | jalankan `wsl -d <distro> -- <tool> [args]`; jangan install ulang |
+| Mencampur path Windows dan Linux | path tidak ditemukan / quoting rusak | pakai path native shell aktif; dari WSL, `C:\...` = `/mnt/c/...` (atau `wslpath`) |
 
 **Retry-on-error:** kalau sebuah command memberi output kosong/tidak wajar
 (padahal file/objek diyakini ada), ULANGI lewat jalur alternatif (python /
@@ -36,7 +36,9 @@ sekali gagal.
 
 ## §3 Path & quoting baku
 
-- Shell agent = **Linux native**: `$HOME/...`, `/tmp/opencode/...`. Jalankan tool recon langsung (`subfinder`, `nuclei`, `katana`…).
+- Shell agent = **shell harness aktif** (Linux/macOS/Windows/WSL): gunakan
+  `$HOME/...` atau path native. Jalankan tool recon langsung bila ada di PATH;
+  bila hanya tersedia di WSL, panggil `wsl -d <distro> -- <tool>`.
 - **Selalu quote** variabel: `"$var"`, `"$file"`. Nama file yang mengandung
   spasi/koma/quote/newline → serahkan ke python `os.remove(path)`, jangan
   `rm` manual.

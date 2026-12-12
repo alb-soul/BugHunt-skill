@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""hunt_policy.py — preflight scope & policy untuk hunt otonom.
+
+`scope.json` yang ada belum tentu valid: template bisa saja masih berisi
+placeholder atau target yang baru ditebak. Modul ini dipakai gate dan runner
+supaya full-auto gagal tertutup (fail-closed) sebelum mengirim traffic.
+
+Exit CLI: 0 = siap, 2 = belum siap.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+from urllib.parse import urlparse
+
+DECISION_KEYS = (
+    "AUTOMATION_ALLOWED",
+    "MULTI_ACCOUNT_ALLOWED",
+    "DOS_ALLOWED",
+    "WAF_BYPASS_ALLOWED",
+    "CREDENTIAL_ATTACK_ALLOWED",
+)
+_DECISION_RE = re.compile(
+    r"^\s*[-*]\s*`?(AUTOMATION_ALLOWED|MULTI_ACCOUNT_ALLOWED|DOS_ALLOWED|"
+    r"WAF_BYPASS_ALLOWED|CREDENTIAL_ATTACK_ALLOWED)`?\s*:\s*`?([^`\n]+?)`?\s*$",
+    re.I,
+)
+
+
+def _placeholder(value: object) -> bool:
+    text = str(value or "").strip().strip("`'\"").strip()
+    if not text:
+        return True
+    if text.startswith("<") and text.endswith(">"):
+        return True
+    return text.lower() in {
+        "ya / tidak / tidak disebut",
+        "ya/tidak/tidak disebut",
+        "<ya|tidak>",
+        "<n>",
+        "<url policy / scope page>",
+        "<dasar legal: program publik / surat / kontrak / ctf>",
+    }
+
+
+def read_decisions(target_dir: str) -> dict[str, str]:
+    path = os.path.join(target_dir, "PROGRAM-RULES.md")
+    out: dict[str, str] = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        match = _DECISION_RE.match(line)
+        if not match:
+            continue
+        key = match.group(1).upper()
+        value = match.group(2).strip().strip("`'\"").strip().lower()
+        if not _placeholder(value):
+            out[key] = value
+    return out
+
+
+def _valid_http_url(value: object) -> bool:
+    if _placeholder(value):
+        return False
+    try:
+        parsed = urlparse(str(value).strip())
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def scope_status(target_dir: str) -> dict:
+    path = os.path.join(target_dir, "scope.json")
+    reasons: list[str] = []
+    if not os.path.isfile(path):
+        return {"ok": False, "reasons": ["scope.json belum ada"]}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return {"ok": False, "reasons": [f"scope.json invalid: {exc}"]}
+
+    in_scope = data.get("in_scope")
+    if not isinstance(in_scope, list) or not in_scope:
+        reasons.append("scope.json in_scope masih kosong")
+    elif any(_placeholder(item) for item in in_scope):
+        reasons.append("scope.json in_scope masih berisi placeholder")
+
+    if not _valid_http_url(data.get("policy_url")):
+        reasons.append("scope.json policy_url wajib URL policy http(s) yang valid")
+    if _placeholder(data.get("authorization_note")):
+        reasons.append("scope.json authorization_note wajib diisi dari policy/kontrak")
+
+    return {"ok": not reasons, "reasons": reasons, "scope": data}
+
+
+def policy_status(target_dir: str, require_automation: bool = False) -> dict:
+    path = os.path.join(target_dir, "PROGRAM-RULES.md")
+    if not os.path.isfile(path):
+        return {"ok": False, "reasons": ["PROGRAM-RULES.md belum ada"], "decisions": {}}
+    decisions = read_decisions(target_dir)
+    reasons = [
+        f"PROGRAM-RULES.md: {key} harus diisi 'ya' atau 'tidak'"
+        for key in DECISION_KEYS
+        if decisions.get(key) not in ("ya", "tidak")
+    ]
+    if require_automation and decisions.get("AUTOMATION_ALLOWED") != "ya":
+        reasons.append("AUTOMATION_ALLOWED bukan 'ya' — runner full-auto tidak boleh jalan")
+    return {"ok": not reasons, "reasons": reasons, "decisions": decisions}
+
+
+def validate_target(target_dir: str, require_automation: bool = False) -> dict:
+    scope = scope_status(target_dir)
+    policy = policy_status(target_dir, require_automation=require_automation)
+    reasons = list(scope["reasons"]) + list(policy["reasons"])
+    return {"ok": not reasons, "reasons": reasons, "scope": scope, "policy": policy}
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not args:
+        print("usage: hunt_policy.py <target-dir> [--require-automation] [--json]", file=sys.stderr)
+        return 2
+    target = os.path.abspath(args[0])
+    result = validate_target(target, require_automation="--require-automation" in sys.argv[1:])
+    if "--json" in sys.argv[1:]:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        print("POLICY:", "OK" if result["ok"] else "BELUM SIAP")
+        for reason in result["reasons"]:
+            print("  -", reason)
+    return 0 if result["ok"] else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -7,7 +7,8 @@ Tidak menjalankan ulang request (bisa berbahaya); ia mengumpulkan bukti mesin:
   - status verifikasi: OK / WEAK / FAIL.
 
 Output `VERIFY.md` bisa diberikan ke model verifier lain atau dibaca manusia.
-Exit 1 bila ada FAIL (HIT tanpa artifact) dan `--strict`.
+Dengan `--strict`, FAIL (artifact tidak valid) dan WEAK (evidence tidak cocok)
+sama-sama menghasilkan exit 1. Fenced template diabaikan.
 
 Pemakaian:
   python3 hunt_verify.py .                    # 5 baris acak
@@ -24,6 +25,11 @@ import random
 import re
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from hunt_gate import valid_poc_artifact  # noqa: E402
+from probe_audit import strip_fences  # noqa: E402
+
 STATUS_RE = re.compile(r"\b(HIT|DEAD|N-A|CANDIDATE|AUTH-BLOCKED)\b")
 ARTIFACT_RE = re.compile(r"(?:poc-[A-Za-z0-9._/-]+|[A-Za-z0-9._/-]+\.(?:txt|json|md|har|log|png|jpe?g|pdf|html))")
 HOST_RE = re.compile(r"\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b", re.I)
@@ -35,7 +41,9 @@ def rows(target: str) -> list[dict]:
     if not os.path.isfile(path):
         return []
     out = []
-    for i, line in enumerate(open(path, encoding="utf-8", errors="replace").read().splitlines(), 1):
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        body = strip_fences(fh.read())
+    for i, line in enumerate(body.splitlines(), 1):
         s = line.strip()
         if s.startswith("|"):
             cells = [c.strip() for c in s.strip("|").split("|")]
@@ -99,7 +107,11 @@ def main() -> int:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--all", action="store_true")
     p.add_argument("--json", action="store_true")
-    p.add_argument("--strict", action="store_true", help="exit 1 bila ada HIT tanpa artifact")
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit 1 bila ada FAIL atau WEAK (artifact/evidence tidak lengkap)",
+    )
     p.add_argument("--no-write", action="store_true")
     args = p.parse_args()
 
@@ -114,20 +126,37 @@ def main() -> int:
     picked = all_rows if args.all else rng.sample(all_rows, min(args.sample, len(all_rows)))
     packet = []
     fails = 0
+    weaks = 0
     for row in picked:
         toks = tokens(row["text"])
         art = refs(row["text"])
-        art_exist = [a for a in art if os.path.isfile(os.path.join(target, os.path.expanduser(a)))]
+        art_exist = [a for a in art if valid_poc_artifact(target, a)]
         ev = match(recs, toks)
         if row["status"] == "HIT":
-            verdict = "OK" if art_exist else "FAIL"
-            if verdict == "FAIL":
-                fails += 1
+            if not art_exist:
+                verdict = "FAIL"
+            elif not ev:
+                verdict = "WEAK"
+            else:
+                verdict = "OK"
         elif row["status"] in ("DEAD", "N-A", "AUTH-BLOCKED"):
             verdict = "OK" if ev else "WEAK"
         else:
             verdict = "REVIEW"
-        packet.append({"row": row, "tokens": toks[:8], "artifacts": art, "artifacts_exist": art_exist, "evidence": ev, "verdict": verdict})
+        if verdict == "FAIL":
+            fails += 1
+        elif verdict == "WEAK":
+            weaks += 1
+        packet.append(
+            {
+                "row": row,
+                "tokens": toks[:8],
+                "artifacts": art,
+                "artifacts_exist": art_exist,
+                "evidence": ev,
+                "verdict": verdict,
+            }
+        )
 
     ts = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     summary = {
@@ -136,8 +165,12 @@ def main() -> int:
         "rows_total": len(all_rows),
         "sampled": len(packet),
         "evidence_records": len(recs),
-        "verdicts": {v: sum(1 for x in packet if x["verdict"] == v) for v in ("OK", "WEAK", "FAIL", "REVIEW")},
+        "verdicts": {
+            v: sum(1 for x in packet if x["verdict"] == v)
+            for v in ("OK", "WEAK", "FAIL", "REVIEW")
+        },
         "fail": fails,
+        "weak": weaks,
     }
 
     if args.json:
@@ -171,9 +204,9 @@ def main() -> int:
             with open(out, "w", encoding="utf-8") as fh:
                 fh.write(body + "\n")
             print(f"  ditulis: {out}")
-        if fails:
-            print(f"  FAIL: {fails} baris HIT tanpa artifact")
-    return 1 if (args.strict and fails) else 0
+        if fails or weaks:
+            print(f"  FAIL: {fails} baris tanpa artifact; WEAK: {weaks} baris tanpa evidence yang cocok")
+    return 1 if (args.strict and (fails or weaks)) else 0
 
 
 if __name__ == "__main__":

@@ -112,15 +112,19 @@ def read(path: str) -> str:
 
 
 def strip_fences(text: str) -> str:
-    """Buang blok kode berpagar: contoh di template tidak boleh memenuhi gate."""
+    """Buang blok kode berpagar tanpa menggeser nomor baris.
+
+    Contoh di template tidak boleh memenuhi gate, tetapi nomor baris asli harus
+    tetap dipakai saat melaporkan temuan.
+    """
     out = []
     in_fence = False
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
             in_fence = not in_fence
+            out.append("")
             continue
-        if not in_fence:
-            out.append(line)
+        out.append("" if in_fence else line)
     return "\n".join(out)
 
 def _norm(cell: str) -> str:
@@ -294,7 +298,14 @@ def scan_next(path: str) -> list[dict]:
             continue
         if len(s) < 6:
             continue
-        out.append({"file": os.path.basename(path), "line": i, "text": s[:200]})
+        out.append(
+            {
+                "file": os.path.basename(path),
+                "line": i,
+                "text": s[:200],
+                "conditional": bool(CONDITIONAL.search(s)),
+            }
+        )
     return out
 
 
@@ -341,12 +352,33 @@ def _line_tested(line: str, key: str) -> bool:
 
 def evidence_lines(target: str) -> list[str]:
     evidence = "\n".join(
-        read(os.path.join(target, name)) for name in ("PROBES.md", "DEADENDS.md", "RADAR.md")
+        strip_fences(read(os.path.join(target, name)))
+        for name in ("PROBES.md", "DEADENDS.md", "RADAR.md")
     )
     return evidence.lower().splitlines()
 
 
 HOST_KEY = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}(?::\d{2,5})?$")
+HOST_SEARCH = re.compile(
+    r"(?<![\w.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})(?::(\d{2,5}))?(?![\w-])",
+    re.I,
+)
+FILE_EXT = re.compile(
+    r"\.(md|txt|py|js|json|html?|png|jpe?g|gif|svg|css|map|xml|php|aspx?|sh|ya?ml|log|csv|tsv|zip|apk)$",
+    re.I,
+)
+
+
+def extract_host_key(value: str) -> str:
+    """Ambil host dari host/URL/baris surface; kosong bila bukan host."""
+    m = HOST_SEARCH.search(value.strip())
+    if not m:
+        return ""
+    host = m.group(1).lower().rstrip(".")
+    if FILE_EXT.search(host):
+        return ""
+    port = m.group(2)
+    return f"{host}:{port}" if port and port not in ("80", "443") else host
 
 
 def load_hosts_tsv(target: str) -> dict[str, dict]:
@@ -365,8 +397,15 @@ def load_hosts_tsv(target: str) -> dict[str, dict]:
 
 
 def _sweep_closed(row: dict | None) -> bool:
-    """Host yang ditutup oleh bukti sweep (tidak hidup / di luar scope)."""
-    return bool(row) and row.get("disposition") in ("NO-DNS", "NO-HTTP", "OUT-OF-SCOPE")
+    """Host yang ditutup oleh bukti sweep (tidak hidup / di luar scope / diblokir)."""
+    return bool(row) and row.get("disposition") in (
+        "NO-DNS",
+        "NO-HTTP",
+        "OUT-OF-SCOPE",
+        "DEAD-UPSTREAM",
+        "SOFT-404",
+        "BLOCKED-PRIVATE",
+    )
 
 
 def _cluster_covered(row: dict | None, hosts: dict[str, dict], ev: list[str]) -> bool:
@@ -417,16 +456,23 @@ def scan_surface_coverage(target: str) -> list[dict]:
 
 
 def surface_host_keys(target: str) -> list[str]:
+    """Host dari semua tipe surface, termasuk URL/endpoint/param/JS.
+
+    Dulu baris `url https://host-baru/...` diabaikan, sehingga host yang hanya
+    muncul sebagai URL tidak pernah masuk gate host.
+    """
     out = []
     for line in read(os.path.join(target, "surface.txt")).splitlines():
         entry = line.strip()
         if not entry or entry.startswith("#"):
             continue
-        raw = entry.split("\t")[0].split()[0].lower() if entry.split() else ""
-        if raw in ("url", "endpoint", "param", "js", "secret"):
+        parts = [p.strip() for p in re.split(r"\t|\s\|\s|\s+", entry) if p.strip()]
+        if not parts:
             continue
-        key = surface_key(entry)
-        if HOST_KEY.match(key) and key not in out:
+        kind = parts[0].lower()
+        value = parts[1] if kind in SURFACE_TYPES and len(parts) > 1 else parts[0]
+        key = extract_host_key(value)
+        if key and key not in out:
             out.append(key)
     return out
 
@@ -572,31 +618,26 @@ def scan_depth(target: str, min_mut: int = 40) -> list[dict]:
                 }
             )
     novelty = re.search(r"NOVELTY:\s*(\d+)\s*/\s*(\d+)\s+seed=([0-9a-fA-F]{4,})", body)
-    has_restricted = any(
-        classify_line(l)[0] == "closed" and RESTRICTED_HINT.search(l)
-        for l in body.splitlines()
-    )
-    if has_restricted:
-        ok = bool(novelty) and int(novelty.group(1)) >= 20 and int(novelty.group(2)) >= 20
-        nov_rows = len(re.findall(r"^\s*[-*]\s*\[NOV-", body, re.M))
-        reason = ""
-        if not ok:
-            reason = (
-                "open-set pass §0D-2 belum ada (tulis NOVELTY: 20/20 seed=<4hex>)"
-                if not novelty
-                else f"NOVELTY {novelty.group(1)}/{novelty.group(2)} < 20/20"
-            )
-        elif nov_rows < 20:
-            reason = f"baris [NOV-xx] baru {nov_rows}/20"
-        if reason:
-            out.append(
-                {
-                    "file": "PROBES.md",
-                    "line": 1,
-                    "text": "NOVELTY: 20/20 seed=<4hex> + 20 baris [NOV-xx]",
-                    "reason": reason,
-                }
-            )
+    nov_rows = len(re.findall(r"^\s*[-*]\s*\[NOV-", body, re.M))
+    ok = bool(novelty) and int(novelty.group(1)) >= 20 and int(novelty.group(2)) >= 20
+    reason = ""
+    if not ok:
+        reason = (
+            "open-set pass §0D-2 belum ada (tulis NOVELTY: 20/20 seed=<4hex>)"
+            if not novelty
+            else f"NOVELTY {novelty.group(1)}/{novelty.group(2)} < 20/20"
+        )
+    elif nov_rows < 20:
+        reason = f"baris [NOV-xx] baru {nov_rows}/20"
+    if reason:
+        out.append(
+            {
+                "file": "PROBES.md",
+                "line": 1,
+                "text": "NOVELTY: 20/20 seed=<4hex> + 20 baris [NOV-xx]",
+                "reason": reason,
+            }
+        )
     return out
 
 
@@ -635,6 +676,10 @@ def main() -> int:
     blocked_items = [x for x in probes if x.get("blocked")]
     open_items += scan_injection_map(os.path.join(target, "INJECTION-MAP.md"))
     next_items = scan_next(os.path.join(target, "NEXT.md"))
+    runnable_next = [
+        x for x in next_items
+        if not x.get("conditional") and not CONDITIONAL.search(x.get("text", ""))
+    ]
     depth_items = scan_depth(target, args.min_mut) if args.depth else []
 
     coverage_items: list[dict] = []
@@ -650,7 +695,7 @@ def main() -> int:
     gaps = len(open_items) + len(depth_items) + len(coverage_items) + len(host_items)
     starved = scan_queue_starved(next_items, gaps)
 
-    work = open_items or depth_items or coverage_items or host_items or starved
+    work = open_items or depth_items or coverage_items or host_items or starved or runnable_next
     verdict = "blocked" if work else ("residual" if blocked_items else "clean")
     if args.strict and blocked_items:
         verdict = "blocked"
@@ -659,6 +704,7 @@ def main() -> int:
     if args.next:
         queue += [dict(it, kind="QUEUE") for it in starved]
         queue += [dict(it, kind="PROBE-OPEN") for it in open_items]
+        queue += [dict(it, kind="PROBE-NEXT") for it in runnable_next]
         queue += [it for it in host_items if it["kind"] in ("HOST-SWEEP", "HOST-UNSWEPT")]
         queue += [it for it in host_items if it["kind"] == "HOST-UNTOUCHED" and it["priority"] >= 35]
         queue += [dict(it, kind="DEPTH", text=f"{it['reason']}: {it['text']}") for it in depth_items]
@@ -675,6 +721,7 @@ def main() -> int:
         "starved": bool(starved),
         "depth_count": len(depth_items),
         "next_count": len(next_items),
+        "next_runnable": len(runnable_next),
         "open_items": open_items[: args.max_items],
         "blocked_items": blocked_items[: args.max_items],
         "coverage_items": coverage_items[: args.max_items],

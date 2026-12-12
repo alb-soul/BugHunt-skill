@@ -65,7 +65,7 @@ jobs:
           python3 skills/bughunt-core/scripts/hunt_init.py "$RUNNER_TEMP/scaffold" example.com >/dev/null
           python3 skills/bughunt-core/scripts/probe_audit.py "$RUNNER_TEMP/scaffold" --coverage --depth --min-mut 40 > "$RUNNER_TEMP/audit.txt" || true
           grep -q "OPEN: 14" "$RUNNER_TEMP/audit.txt"
-          grep -q "DEPTH: 0" "$RUNNER_TEMP/audit.txt"
+          grep -q "DEPTH: 1" "$RUNNER_TEMP/audit.txt"
           grep -q "COVERAGE-GAP: 0" "$RUNNER_TEMP/audit.txt"
           grep -q "NEXT: 0" "$RUNNER_TEMP/audit.txt"
 
@@ -90,3 +90,16 @@ jobs:
           test -f "$RUNNER_TEMP/pi-real/mcp/mcp.generated.json"
           test -f "$RUNNER_TEMP/pi-real/skills/bughunt-core/scripts/scope_check.py"
           node "$RUNNER_TEMP/pi-real/mcp/burp-bridge/server.mjs" --doctor || true
+
+      - name: Installer Command Code (hook + snippet)
+        run: |
+          COMMANDCODE_DIR="$RUNNER_TEMP/commandcode" ./install.sh commandcode --dry-run
+          COMMANDCODE_DIR="$RUNNER_TEMP/commandcode-real" ./install.sh commandcode --no-mcp >/dev/null
+          test -f "$RUNNER_TEMP/commandcode-real/hooks/hunt-gate.mjs"
+          test -f "$RUNNER_TEMP/commandcode-real/hooks/hooks.generated.json"
+          python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$RUNNER_TEMP/commandcode-real/hooks/hooks.generated.json"
+          COMMANDCODE_DIR="$RUNNER_TEMP/commandcode-real" ./install.sh commandcode --check --no-mcp >/dev/null
+
+      - name: MCP captcha-bridge (unit test offline)
+        working-directory: mcp/captcha-bridge
+        run: npm test

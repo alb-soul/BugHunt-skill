@@ -32,10 +32,10 @@ tetap boleh — itu bukan pembuatan akun untuk hunting.
 
 ## Alur wajib (jika prasyarat terpenuhi)
 1. **Prasyarat gate §0B-3 lulus** (lihat atas) + target dalam scope program bounty §0A → baru boleh buat akun test.
-2. Cek `email_list` dulu — reuse akun yang sudah ada untuk target ini; kalau tidak ada, panggil `email_new_address`.
+2. Cek `email_list` dulu — reuse akun yang sudah ada untuk target ini; kalau tidak ada, panggil `email_new_address({label, target, targetDir})`.
    Untuk IDOR/BAC, buat **>1 akun** dengan `label` berbeda: `attacker`, `victim`, `user-a`, `user-b`, `admin`.
 3. Register/daftar di target memakai alamat itu (isi form target, bukan email pribadi user).
-   Target menolak domain email → `email_report_blocked({target, address})`, lalu `email_new_address`
+   Target menolak domain email → `email_report_blocked({target, address})`, lalu `email_new_address({label, target, targetDir})`
    lagi (provider/domain lain dipilih otomatis). Satu kali saja per penolakan.
 4. Panggil `email_wait` dengan `address`, filter `subject`/`from`/`contains` sesuai target; blocking sampai verifikasi masuk.
 5. Panggil `email_extract` pada text hasil `email_wait` → ambil link/OTP.

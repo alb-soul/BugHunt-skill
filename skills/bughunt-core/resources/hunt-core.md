@@ -614,22 +614,25 @@ Alur:
 
 ## §1 — Tools & Environment
 
-### Burp Suite (MCP) — tidak tersedia di mesin ini
-- MCP `burp` **tidak terdaftar** di `~/.config/opencode/opencode.json` (VPS headless,
-  tanpa Burp). Jangan panggil `burp_status` dan jangan menunggu Burp.
-- Validasi/replay request dilakukan dengan `curl` + script Python (lihat §1D).
-  Bila suatu saat Burp tersedia, bridge ada di `<agent-dir>/mcp/burp-bridge/`
-  (detail: `mcp/README.md`) dan tinggal didaftarkan sebagai MCP `local`.
+### Burp Suite (MCP) — opsional
+- Bila Burp + ekstensi MCP Server aktif, panggil `burp_status` untuk diagnosa.
+  Bila tidak terdaftar/terjangkau, jangan menunggu Burp: validasi/replay request
+  dilakukan dengan `curl` + script Python (lihat §1D).
+- Bridge ada di `<agent-dir>/mcp/burp-bridge/` (detail: `mcp/README.md`) dan
+  reconnect otomatis bila Burp dibuka kemudian.
 
-### Shell (Linux native — VPS Ubuntu)
-- Shell tool agent berjalan langsung di VPS (Linux) → jalankan tool langsung:
+### Shell (ikuti harness: Linux/macOS/Windows/WSL)
+- Bila tool recon ada di PATH shell agent, jalankan langsung:
   `subfinder -d target.com -silent`, `nuclei ...`, `katana ...`, dst.
-- Tool di PATH: `~/.pdtm/go/bin`, `~/go/bin`, `/usr/local/bin`, `~/.local/bin`.
-- Tidak ada WSL/Windows di mesin ini: jangan pakai `wsl`, `wsl.exe`, `curl.exe`,
-  path `C:\`, atau `/mnt/c`.
+- Di Windows + WSL, tool Linux dijalankan lewat `wsl -d <distro> -- <tool> [args]`
+  (contoh: `wsl -d Arch -- subfinder -d target.com -silent`). Jangan install
+  ulang tool yang sudah ada di WSL.
+- Path umum tool: `~/.pdtm/go/bin`, `~/go/bin`, `/usr/local/bin`, `~/.local/bin`.
+  Gunakan path native shell aktif; untuk file Windows dari WSL, `/mnt/c/...`
+  valid. Jangan mencampur `C:\...` ke shell Linux tanpa konversi (`wslpath`).
 
-### Wordlist (VPS ini)
-- Utama: `/usr/share/seclists/` (sistem, lengkap):
+### Wordlist
+- Lokasi umum (bila terpasang): `/usr/share/seclists/` (sistem, lengkap):
   - `Discovery/Web-Content/` (`common.txt`, `raft-small-*`, `directory-list-*`,
     `api/api-endpoints.txt`)
   - `Discovery/DNS/`, `Fuzzing/`, `Passwords/`, `Usernames/`, `Payloads/`
@@ -688,7 +691,7 @@ Prinsip inti: **minimalkan fuzzing sembarangan (over-acted fuzzing)**, jangan me
 MCP `email-bridge` menyediakan pembuatan alamat email test + polling email verifikasi/OTP otomatis.
 **Hanya dipakai setelah gate §0B-3 lulus** (`UNAUTH_EXHAUSTED: ya` tercatat di `NEXT.md`). Registrasi dini = pelanggaran flow.
 
-1. Setelah gate §0B-3 lulus → cek `email_list` (reuse) → `email_new_address({label,target})` → register di target.
+1. Setelah gate §0B-3 lulus → cek `email_list` (reuse) → `email_new_address({label,target,targetDir})` → register di target. `targetDir` wajib; bridge menolak bila scope/policy/marker `UNAUTH_EXHAUSTED` belum lengkap.
    Provider email dipilih dengan fallback otomatis; domain ditolak target → `email_report_blocked` lalu alamat baru.
    **Multi-akun hanya jika `PROGRAM-RULES.md` mengizinkan** (banyak program membatasi jumlah akun). Untuk IDOR/BAC, buat ≥2 akun berlabel (`attacker`/`victim`) hanya bila diizinkan, lalu uji lintas-akun.
    Saat register, isi field nama/display dengan penanda `poc` (mis. `POC Security Test <ts>`) bila target memintanya (§0H).

@@ -39,8 +39,9 @@ commands/ (38)     LEGACY script toolkit (Agentic-Bug-Hunter) — butuh CWD
 Sumber daya pendukung: `resources/` (hunt-core · principal-engineer ·
 flow-abuse-and-source-first · email-bridge · flaresolverr · scripting-conventions ·
 hunt-news), `templates/` (file state hunt + `PHASE0-INVENTORY.md` + PROBES BTF), MCP
-(`email-bridge` + `captcha-bridge` aktif; `burp` belum terdaftar), shell Linux native
-(subfinder/httpx/nuclei/katana/gau/dll — jalankan langsung dari bash agent).
+(`email-bridge` + `captcha-bridge` + `burp` opsional), shell sesuai harness
+(Linux/macOS/Windows/WSL; tool recon langsung dari PATH atau lewat
+`wsl -d <distro> -- <tool>`).
 
 ## Alias registry
 

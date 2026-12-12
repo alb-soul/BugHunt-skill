@@ -40,9 +40,10 @@ jalan: `captcha_ready` akan melaporkan provider mana yang belum siap.
 | `captcha_task` | cek hasil untuk `wait:false` |
 | `captcha_balance` | saldo provider |
 
-Contoh alur: `captcha_solve({type:"turnstile", url, sitekey})` → token
-`cf-turnstile-response`; untuk Cloudflare: `captcha_solve({type:"cloudflare", url})`
-→ `cookies`, `userAgent`, `cookieHeader`, `htmlPreview`.
+Contoh alur: `captcha_solve({type:"turnstile", url, sitekey, targetDir})` → token
+`cf-turnstile-response`; untuk Cloudflare:
+`captcha_solve({type:"cloudflare", url, targetDir})` → `cookies`, `userAgent`,
+`cookieHeader`, `htmlPreview`. `targetDir` wajib; URL non-image harus in-scope.
 
 ## Diagnosa
 

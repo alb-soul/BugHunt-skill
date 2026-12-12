@@ -24,6 +24,7 @@ Gunakan: ./install.sh <target> [opsi]
   opencode   -> ${XDG_CONFIG_HOME:-$HOME/.config}/opencode
   claude     -> ~/.claude
   hermes     -> ${HERMES_HOME:-$HOME/.hermes}   (skills + prompt wrappers)
+  commandcode -> ${COMMANDCODE_DIR:-$HOME/.commandcode} (skills + commands + Stop hook)
   <path>     direktori agent gaya pi (skills/ prompts/ extensions/ AGENTS.md)
              bila <path>/commands ada, prompts juga disalin ke sana (slash command)
 
@@ -59,7 +60,7 @@ done
 
 if [ -z "$TARGET_MODE" ]; then usage; exit 2; fi
 
-SKILLS_DIR=""; PROMPTS_DIR=""; COMMANDS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; PLUGINS_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
+SKILLS_DIR=""; PROMPTS_DIR=""; COMMANDS_DIR=""; AGENTS_PATH=""; EXT_DIR=""; PLUGINS_DIR=""; HOOKS_DIR=""; HERMES_MODE=0; MCP_DIR=""; MCP_FORMAT="mcpServers"
 case "$TARGET_MODE" in
   pi)
     AGENT="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
@@ -83,6 +84,11 @@ case "$TARGET_MODE" in
     SKILLS_DIR="$H/skills"; PROMPTS_DIR="$H/skills"
     AGENTS_PATH=""; EXT_DIR=""; HERMES_MODE=1; MCP_DIR="$H/mcp"; MCP_FORMAT="hermes"
     ;;
+  commandcode)
+    CC="${COMMANDCODE_DIR:-$HOME/.commandcode}"
+    SKILLS_DIR="$CC/skills"; PROMPTS_DIR="$CC/commands"
+    AGENTS_PATH="$CC/AGENTS.md"; HOOKS_DIR="$CC/hooks"; MCP_DIR="$CC/mcp"; MCP_FORMAT="mcpServers"
+    ;;
   *)
     AGENT="$TARGET_MODE"
     SKILLS_DIR="$AGENT/skills"; PROMPTS_DIR="$AGENT/prompts"
@@ -104,6 +110,7 @@ hint "prompts  : $PROMPTS_DIR"
 [ -n "$AGENTS_PATH" ] && hint "instruksi: $AGENTS_PATH"
 [ -n "$EXT_DIR" ] && hint "extension: $EXT_DIR"
 [ -n "$PLUGINS_DIR" ] && hint "plugin   : $PLUGINS_DIR (hunt-evidence)"
+[ -n "$HOOKS_DIR" ] && hint "hooks    : $HOOKS_DIR (hunt-gate)"
 [ -n "$COMMANDS_DIR" ] && hint "commands : $COMMANDS_DIR (slash command)"
 [ "$INSTALL_MCP" -eq 1 ] && hint "mcp      : $MCP_DIR ($MCP_SERVERS)"
 [ "$HERMES_MODE" -eq 1 ] && hint "mode     : Hermes (skills + generated prompt wrappers)"
@@ -115,11 +122,16 @@ PACK_PROMPTS="$(cd "$SRC/prompts" && for f in *.md; do [ -f "$f" ] && printf '%s
 backup_target() {
   [ -d "$1" ] || return 0
   [ -n "$(ls -A "$1" 2>/dev/null || true)" ] || return 0
-  command -v tar >/dev/null 2>&1 || { echo "  (tar tidak ada; backup dilewati)"; return 0; }
+  command -v tar >/dev/null 2>&1 || { echo "  !! tar tidak ada; backup gagal" >&2; return 1; }
   local dir="$HOME/.cache/bughunt"
   mkdir -p "$dir"
-  local ts; ts="$(date -u +%Y%m%d-%H%M%S)"
-  tar -czf "$dir/backup-$ts.tar.gz" -C "$1" . 2>/dev/null || true
+  local label ts
+  label="$(basename "$1")"
+  ts="$(date -u +%Y%m%d-%H%M%S)-$$-$label"
+  if ! tar --exclude=node_modules -czf "$dir/backup-$ts.tar.gz" -C "$1" . 2>/dev/null; then
+    echo "  !! backup gagal: $1" >&2
+    return 1
+  fi
   echo "  backup: $dir/backup-$ts.tar.gz"
 }
 
@@ -185,6 +197,17 @@ if [ "$CHECK" -eq 1 ]; then
       fi
     done
   fi
+  if [ -n "$HOOKS_DIR" ]; then
+    for f in "$SRC"/extensions/commandcode/*.mjs; do
+      [ -f "$f" ] || continue
+      b="$(basename "$f")"
+      if [ ! -f "$HOOKS_DIR/$b" ]; then
+        echo "MISSING  hooks/$b"; rc=1
+      elif ! cmp -s "$f" "$HOOKS_DIR/$b"; then
+        echo "DRIFT    hooks/$b"; rc=1
+      fi
+    done
+  fi
   if [ -d "$SKILLS_DIR/_shared" ]; then
     echo "STALE    skills/_shared (layout v1.1.x) — hapus manual: rm -rf \"$SKILLS_DIR/_shared\""
   fi
@@ -211,7 +234,14 @@ run() {
 run mkdir -p "$SKILLS_DIR" "$PROMPTS_DIR"
 
 if [ "$FORCE" -eq 1 ] && [ "$DRY" -eq 0 ]; then
-  backup_target "$SKILLS_DIR"
+  backup_target "$SKILLS_DIR" || exit 1
+  if [ -n "$PROMPTS_DIR" ]; then backup_target "$PROMPTS_DIR" || exit 1; fi
+  if [ -n "$COMMANDS_DIR" ] && [ "$COMMANDS_DIR" != "$PROMPTS_DIR" ]; then
+    backup_target "$COMMANDS_DIR" || exit 1
+  fi
+  if [ -n "$HOOKS_DIR" ]; then backup_target "$HOOKS_DIR" || exit 1; fi
+  if [ -n "$PLUGINS_DIR" ]; then backup_target "$PLUGINS_DIR" || exit 1; fi
+  if [ -n "$MCP_DIR" ]; then backup_target "$MCP_DIR" || exit 1; fi
   for d in $PACK_SKILLS; do rm -rf "${SKILLS_DIR:?}/$d"; done
   for f in $PACK_PROMPTS; do rm -f "${PROMPTS_DIR:?}/$f"; done
   if [ -n "$COMMANDS_DIR" ] && [ "$COMMANDS_DIR" != "$PROMPTS_DIR" ]; then
@@ -221,6 +251,11 @@ if [ "$FORCE" -eq 1 ] && [ "$DRY" -eq 0 ]; then
     for f in $PACK_PROMPTS; do
       n="${f%.md}"
       rm -rf "${SKILLS_DIR:?}/$n"
+    done
+  fi
+  if [ -n "$HOOKS_DIR" ]; then
+    for f in "$SRC"/extensions/commandcode/*.mjs; do
+      [ -f "$f" ] && rm -f "${HOOKS_DIR:?}/$(basename "$f")"
     done
   fi
 fi
@@ -252,6 +287,12 @@ fi
 if [ -n "$PLUGINS_DIR" ]; then
   run mkdir -p "$PLUGINS_DIR"
   run cp -R "$SRC/extensions/opencode/." "$PLUGINS_DIR/"
+fi
+if [ -n "$HOOKS_DIR" ]; then
+  run mkdir -p "$HOOKS_DIR"
+  for f in "$SRC"/extensions/commandcode/*.mjs; do
+    [ -f "$f" ] && run cp "$f" "$HOOKS_DIR/"
+  done
 fi
 
 # ---------------------------------------------------------------- MCP servers
@@ -327,6 +368,32 @@ EOF
   fi
 }
 
+write_hook_snippet() {
+  [ -n "$HOOKS_DIR" ] || return 0
+  local hook cmd out
+  hook="$(native_path "$HOOKS_DIR/hunt-gate.mjs")"
+  cmd="node \"$hook\""
+  out="$HOOKS_DIR/hooks.generated.json"
+  if [ "$DRY" -eq 1 ]; then
+    echo "  [dry-run] tulis snippet Stop hook ke $out"
+    return 0
+  fi
+  cat > "$out" <<EOF
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "$(json_esc "$cmd")", "timeout": 200 }
+        ]
+      }
+    ]
+  }
+}
+EOF
+  echo "  snippet Stop hook: $out (gabungkan ke settings.json)"
+}
+
 install_mcp() {
   [ "$INSTALL_MCP" -eq 1 ] || return 0
   local m
@@ -362,6 +429,7 @@ install_mcp() {
 }
 
 install_mcp
+write_hook_snippet
 
 # Instruksi global: blok ber-marker, diganti utuh saat reinstall.
 BEGIN_MARK="<!-- BEGIN BugHunt-skill contract -->"
@@ -388,11 +456,13 @@ if [ "$WRITE_INSTRUCTIONS" -eq 1 ] && [ -n "$AGENTS_PATH" ]; then
     mv "$TMP" "$AGENTS_PATH"
     echo "  instruksi global: blok kontrak diperbarui (v$VERSION)"
   elif grep -qF "<!-- BugHunt-skill" "$AGENTS_PATH"; then
+    # Format lama tidak punya END marker: jangan pangkas ekor file user.
     TMP="$(mktemp)"
-    awk '/<!-- BugHunt-skill/{exit} {print}' "$AGENTS_PATH" > "$TMP"
+    cat "$AGENTS_PATH" > "$TMP"
+    printf '\n\n' >> "$TMP"
     cat "$BLOCK" >> "$TMP"
     mv "$TMP" "$AGENTS_PATH"
-    echo "  instruksi global: blok lama diganti (v$VERSION)"
+    echo "  instruksi global: blok lama dipertahankan + blok baru ditambahkan (v$VERSION)"
   else
     { [ -s "$AGENTS_PATH" ] && { echo; echo "---"; echo; }; cat "$BLOCK"; } >> "$AGENTS_PATH"
     echo "  instruksi global: blok kontrak ditambahkan (v$VERSION)"

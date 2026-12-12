@@ -166,10 +166,40 @@ class ProbeAuditTests(unittest.TestCase):
         self.assertEqual(len(gaps), 1)
 
     def test_surface_mentioned_without_status_is_gap(self):
-        surface = "host\tapi.example.com\tbase\t2026-11-29\tnew\n"
+        surface = "host\tapi.example.com\tbase\t2026\tnew\n"
         d = self._surface("# PROBES\n\nCatatan: api.example.com menarik.\n", surface)
         gaps = probe_audit.scan_surface_coverage(d)
         self.assertEqual(len(gaps), 1)
+
+    def test_surface_url_host_extracted(self):
+        d = self._surface(
+            "# PROBES\n",
+            "url\thttps://baru.example.com/v1/users\tjs\t2026\tnew\n",
+        )
+        self.assertIn("baru.example.com", probe_audit.surface_host_keys(d))
+
+    def test_fenced_evidence_does_not_close_surface(self):
+        surface = "host\tapi.example.com\tbase\t2026\tnew\n"
+        probes = (
+            "# PROBES\n\n```text\n"
+            "- [X] api.example.com | DEAD | 2026-12-01\n"
+            "```\n"
+        )
+        d = self._surface(probes, surface)
+        self.assertEqual(len(probe_audit.scan_surface_coverage(d)), 1)
+
+    def test_runnable_next_blocks_verdict(self):
+        next_md = "## Probe berikutnya\n1. cek IDOR /api/users\n"
+        d = self._surface(PROBES_DONE, "", next_md)
+        r = self._cli(d, "--coverage", "--next", "5")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("PROBE-NEXT", r.stdout)
+
+    def test_conditional_next_does_not_block(self):
+        next_md = "## Probe berikutnya\n1. butuh akun test untuk IDOR\n"
+        d = self._surface(PROBES_DONE, "", next_md)
+        r = self._cli(d, "--coverage", "--next", "5")
+        self.assertEqual(r.returncode, 0, r.stdout)
 
     # ---- v1.6: host gate, coverage verdict, queue starvation ----
 

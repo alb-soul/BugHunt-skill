@@ -33,6 +33,7 @@ import concurrent.futures as cf
 import datetime as dt
 import hashlib
 import http.client
+import ipaddress
 import os
 import re
 import socket
@@ -49,7 +50,7 @@ HOST_RE = re.compile(r"(?<![\w.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a
 FILE_EXT = re.compile(r"\.(md|txt|py|js|json|html?|png|jpe?g|gif|svg|css|map|xml|php|aspx?|sh|ya?ml|log|csv|tsv|zip|apk)$", re.I)
 TITLE_RE = re.compile(rb"<title[^>]*>(.*?)</title>", re.I | re.S)
 COLUMNS = (
-    "host", "scope", "disposition", "ip", "scheme", "status", "length", "title", "server",
+    "host", "scope", "scope_paths", "disposition", "ip", "scheme", "status", "length", "title", "server",
     "tech", "block", "location", "baseline", "cluster", "cluster_size", "priority", "tier", "swept_at",
 )
 MAX_BODY = 65536
@@ -158,8 +159,9 @@ def surface_hosts(target: str) -> list[str]:
             continue
         kind = parts[0].lower()
         value = parts[1] if kind in ("host", "cname", "port", "url", "endpoint", "js", "param") and len(parts) > 1 else parts[0]
-        if kind in ("url", "endpoint", "js", "param", "secret"):
-            continue  # host dari URL ikut tercakup lewat baris host-nya sendiri
+        if kind == "secret":
+            continue
+        # Host yang hanya muncul di URL/endpoint/param/JS tetap harus disapu.
         out.extend(extract_hosts(value))
     return out
 
@@ -238,7 +240,22 @@ def priority(host: str, status: int, tech: list[str], block: list[str]) -> int:
     return min(score, 100)
 
 
-def sweep_one(host: str, ua: str, headers: dict, timeout: float, limiter) -> dict:
+def is_public_ip(value: str) -> bool:
+    try:
+        return ipaddress.ip_address(value).is_global
+    except ValueError:
+        return False
+
+
+def sweep_one(
+    host: str,
+    ua: str,
+    headers: dict,
+    timeout: float,
+    limiter,
+    endpoints: list[dict] | None = None,
+    allow_private: bool = False,
+) -> dict:
     name, _, port_s = host.partition(":")
     row = {k: "" for k in COLUMNS}
     row.update(host=host, swept_at=now())
@@ -248,30 +265,68 @@ def sweep_one(host: str, ua: str, headers: dict, timeout: float, limiter) -> dic
     except (socket.gaierror, UnicodeError, OSError):
         row["disposition"] = "NO-DNS"
         return row
-    attempts = [("https", int(port_s) if port_s else 443), ("http", int(port_s) if port_s else 80)]
+    if row["ip"] and not allow_private and not is_public_ip(row["ip"]):
+        row["disposition"] = "BLOCKED-PRIVATE"
+        return row
+
+    if endpoints:
+        attempts = [
+            (e["scheme"], int(e["port"]), e.get("path") or "/")
+            for e in endpoints
+            if e.get("scheme") and e.get("port")
+        ]
+    else:
+        attempts = [
+            ("https", int(port_s) if port_s else 443, "/"),
+            ("http", int(port_s) if port_s else 80, "/"),
+        ]
+
     first = None
-    for scheme, port in attempts:
+    used_path = "/"
+    used_port = 443
+    for scheme, port, path in attempts:
         try:
-            first = _fetch(scheme, name, port, "/", ua, headers, timeout, limiter)
+            first = _fetch(scheme, name, port, path, ua, headers, timeout, limiter)
             row["scheme"] = scheme
+            used_path = path
+            used_port = port
             break
         except (OSError, http.client.HTTPException, ssl.SSLError):
             continue
     if first is None:
         row["disposition"] = "NO-HTTP"
         return row
+
+    baseline_path = (
+        used_path + f"__bh_{uuid.uuid4().hex[:8]}"
+        if used_path.endswith("/")
+        else used_path
+    )
     try:
-        port = int(port_s) if port_s else (443 if row["scheme"] == "https" else 80)
-        base = _fetch(row["scheme"], name, port, f"/__bh_{uuid.uuid4().hex[:8]}", ua, headers, timeout, limiter)
+        base = _fetch(row["scheme"], name, used_port, baseline_path, ua, headers, timeout, limiter)
         row["baseline"] = f"{base['status']}/{base['length']}"
         blob = first["blob"] + "\n" + base["blob"]
     except (OSError, http.client.HTTPException, ssl.SSLError):
+        base = None
         row["baseline"] = "ERR"
         blob = first["blob"]
+
     tech = detect(blob, TECH)
     block = detect(first["blob"], BLOCK)
+    disposition = "LIVE"
+    if base is not None and first["status"] in (502, 503) and base["status"] == first["status"]:
+        disposition = "DEAD-UPSTREAM"
+    elif (
+        base is not None
+        and first["status"] == 200
+        and base["status"] == 200
+        and first["hash"] == base["hash"]
+    ):
+        disposition = "SOFT-404"
+        block = block + ["soft-404"]
+
     row.update(
-        disposition="LIVE",
+        disposition=disposition,
         status=str(first["status"]),
         length=str(first["length"]),
         title=first["title"].replace("\t", " "),
@@ -280,9 +335,17 @@ def sweep_one(host: str, ua: str, headers: dict, timeout: float, limiter) -> dic
         block=",".join(block),
         location=first["location"].replace("\t", " ")[:120],
         priority=str(priority(host, first["status"], tech, block)),
+        scope_paths=",".join(sorted({e.get("path") or "/" for e in (endpoints or [])})) or used_path,
     )
     row["_fp"] = "|".join(
-        [row["status"], re.sub(r"\d+", "#", row["title"].lower()), row["server"].lower(), str(first["length"] // 256), row["baseline"].split("/")[0], first["hash"] if first["length"] < 4096 else ""]
+        [
+            row["status"],
+            re.sub(r"\d+", "#", row["title"].lower()),
+            row["server"].lower(),
+            str(first["length"] // 256),
+            row["baseline"].split("/")[0],
+            first["hash"] if first["length"] < 4096 else "",
+        ]
     )
     return row
 
@@ -320,6 +383,11 @@ def main() -> int:
     ap.add_argument("--timeout", type=float, default=8.0)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--ua")
+    ap.add_argument(
+        "--allow-private",
+        action="store_true",
+        help="izinkan IP loopback/private/link-local (khusus lab/CTF)",
+    )
     ap.add_argument("--dry-run", action="store_true", help="hanya tampilkan host + verdict scope")
     args = ap.parse_args()
 
@@ -339,11 +407,20 @@ def main() -> int:
         candidates += [(h, "sweep:" + os.path.basename(src)) for h in extract_hosts(text)]
 
     seen, hosts = set(), []
+    endpoint_map: dict[str, list[dict]] = {}
     for h, prov in candidates:
         if h in seen:
             continue
         seen.add(h)
-        verdict, _ = scope_check.evaluate(scope, h.split(":")[0])
+        endpoints = scope_check.allowed_endpoints(scope, h)
+        if endpoints:
+            verdict = "in-scope"
+            endpoint_map[h] = endpoints
+        else:
+            verdict, _ = scope_check.evaluate(scope, h)
+            if verdict == "in-scope":
+                # Host cocok, tetapi tidak ada path/scheme yang boleh disentuh.
+                verdict = "out-of-scope"
         hosts.append((h, prov, verdict))
 
     in_scope = [(h, p) for h, p, v in hosts if v == "in-scope"]
@@ -376,7 +453,19 @@ def main() -> int:
 
     results = {h: r for h, r in prev.items() if h in {x for x, _ in in_scope}}
     with cf.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futs = {pool.submit(sweep_one, h, ua, headers, args.timeout, limiter): h for h in todo}
+        futs = {
+            pool.submit(
+                sweep_one,
+                h,
+                ua,
+                headers,
+                args.timeout,
+                limiter,
+                endpoint_map.get(h),
+                args.allow_private,
+            ): h
+            for h in todo
+        }
         for fut in cf.as_completed(futs):
             row = fut.result()
             row["scope"] = "in-scope"

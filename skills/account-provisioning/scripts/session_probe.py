@@ -24,12 +24,18 @@ Format --session:
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 import urllib.error
 import urllib.request
 
-UA = "Mozilla/5.0 (X11; Linux x86_64) session-probe/1.0"
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "bughunt-core", "scripts")))
+import hunt_net  # noqa: E402
+import hunt_policy  # noqa: E402
+import scope_check  # noqa: E402
+
 BODY_LIMIT = 500_000
 
 
@@ -58,7 +64,8 @@ def parse_session(raw):
     if raw.startswith("@"):
         path = raw[1:]
         try:
-            text = open(path, encoding="utf-8", errors="replace").read()
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
         except OSError as exc:
             sys.exit("gagal baca file sesi %s: %s" % (path, exc))
         if "Netscape HTTP Cookie File" in text[:200] or "\tTRUE\t" in text or "\tFALSE\t" in text:
@@ -85,9 +92,11 @@ def parse_session(raw):
     return {"Cookie": raw}
 
 
-def request(url, headers, method, data, timeout):
+def request(url, headers, method, data, timeout, user_agent, limiter):
+    if limiter is not None:
+        limiter.wait()
     hdrs = dict(headers)
-    hdrs.setdefault("User-Agent", UA)
+    hdrs.setdefault("User-Agent", user_agent)
     req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
     opener = urllib.request.build_opener(NoRedirect)
     started = time.time()
@@ -139,9 +148,34 @@ def main():
     ap.add_argument("--timeout", type=int, default=30)
     ap.add_argument("--preview", type=int, default=0, help="tampilkan N karakter body (default 0)")
     ap.add_argument("--json", metavar="FILE")
+    ap.add_argument("--target-dir", default=".", help="direktori hunt berisi scope.json + PROGRAM-RULES.md")
+    ap.add_argument("--ua", help="User-Agent (default: env BUGHUNT_UA / PROGRAM-RULES.md)")
+    ap.add_argument("--rps", type=float, default=None, help="default: PROGRAM-RULES MAX_REQ_PER_SEC / 5")
+    ap.add_argument(
+        "--allow-write",
+        action="store_true",
+        help="izinkan method non-GET/HEAD/OPTIONS bila policy valid",
+    )
     args = ap.parse_args()
 
-    extra = {}
+    method = args.method.upper()
+    if method not in {"GET", "HEAD", "OPTIONS"}:
+        if not args.allow_write:
+            sys.exit("method non-safe ditolak; tambahkan --allow-write hanya bila policy mengizinkan")
+        preflight = hunt_policy.validate_target(args.target_dir, require_automation=True)
+        if not preflight["ok"]:
+            sys.exit("preflight policy gagal: " + "; ".join(preflight["reasons"]))
+
+    scope = scope_check.load_scope(args.target_dir)
+    if scope is None:
+        sys.exit("NO-SCOPE: %s/scope.json wajib ada" % args.target_dir)
+    if scope_check.evaluate(scope, args.url)[0] != "in-scope":
+        sys.exit("OUT-OF-SCOPE: %s" % args.url)
+
+    user_agent, identity_headers = hunt_net.resolve_identity(args.target_dir, args.ua)
+    limiter = hunt_net.RateLimiter(hunt_net.resolve_rps(args.target_dir, args.rps))
+
+    extra = dict(identity_headers)
     for h in args.header:
         if ":" not in h:
             sys.exit("header tidak valid: %s" % h)
@@ -158,9 +192,12 @@ def main():
     data = args.data.encode() if args.data else None
     results = {}
     for name, headers in sessions.items():
-        results[name] = request(args.url, headers, args.method.upper(), data, args.timeout)
+        # Header wajib program menang atas header sesi; cookie sesi tetap dipakai.
+        merged = dict(headers)
+        merged.update(extra)
+        results[name] = request(args.url, merged, method, data, args.timeout, user_agent, limiter)
 
-    out = {"url": args.url, "method": args.method.upper(), "sessions": {}}
+    out = {"url": args.url, "method": method, "sessions": {}}
     print("== session_probe ==")
     print("url: %s  [%s]" % (args.url, args.method.upper()))
     for name, res in results.items():

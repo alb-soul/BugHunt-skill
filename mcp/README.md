@@ -1,6 +1,6 @@
 # MCP servers bawaan paket
 
-Dua server MCP (stdio, Node.js ≥ 18.17) yang dipasang otomatis oleh `install.sh`
+Tiga server MCP (stdio, Node.js ≥ 18.17) yang dipasang otomatis oleh `install.sh`
 ke `<agent-dir>/mcp/` (nonaktifkan dengan `--no-mcp`):
 
 | Server | Nama MCP | Fungsi | Dependency |
@@ -29,6 +29,9 @@ Solver token CAPTCHA multi-provider dan jembatan FlareSolverr:
   API key bisa lewat env (`CAPSOLVER_API_KEY`, `TWOCAPTCHA_API_KEY`, dst).
 - Tool: `captcha_ready` · `captcha_providers` · `captcha_solve` ·
   `captcha_task` · `captcha_balance`.
+- Sejak v1.7.0 `captcha_solve` wajib menerima `targetDir` (berisi `scope.json`)
+  dan `url` non-image harus cocok dengan `in_scope`/`out_of_scope` (scheme, host,
+  port, path). Ini juga menjadi gate egress untuk FlareSolverr.
 - Detail, batasan, dan contoh: [`captcha-bridge/README.md`](captcha-bridge/README.md).
 
 ---
@@ -97,6 +100,12 @@ atau aktifkan `networkingMode=mirrored` di `%USERPROFILE%\.wslconfig` lalu
 
 Detail alur & aturan pemakaian (gate `UNAUTH_EXHAUSTED`, multi-akun, dsb.) ada di
 [`email-bridge.md`](../skills/bughunt-core/resources/email-bridge.md). Ringkasan teknis:
+
+Sejak v1.7.0 `email_new_address` mewajibkan `targetDir` + `target`. Bridge menolak
+membuat akun bila `scope.json` tidak mencakup target, `PROGRAM-RULES.md` belum
+mengeksplisitkan semua keputusan, `MULTI_ACCOUNT_ALLOWED` bukan `ya`, atau marker
+`UNAUTH_EXHAUSTED` tidak ditemukan di ledger. `preferPrivate` default `true`;
+isi `false` hanya untuk opt-in inbox publik.
 
 ### Provider
 
