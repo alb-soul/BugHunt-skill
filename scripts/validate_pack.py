@@ -28,6 +28,125 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 problems: list[str] = []
 
+# F0: mode laporan (belum menggagalkan). F4 mengganti ke "fail".
+BUDGET_MODE = "report"
+CHARS_PER_TOKEN = 3.6
+KERNEL_MAX_TOKENS = 5000
+METHOD_MAX_TOKENS = 2500
+
+# Frasa aturan kunci -> pemilik tunggal di v2 (kernel boleh merujuk 1 baris).
+PHRASE_OWNERS = {
+    "UNAUTH_EXHAUSTED": "skills/bughunt-core/methods/access.md",
+    "flaresolverr": "skills/bughunt-core/resources/flaresolverr.md",
+    "7 kategori bypass": "skills/bughunt-core/methods/restricted-bypass.md",
+    "poc-security": "skills/bughunt-core/methods/validation.md",
+    "anti-berhenti": "skills/bughunt-core/methods/closeout.md",
+    "route oracle": "skills/bughunt-core/methods/surface.md",
+    "BTF-6/7/12": "skills/bughunt-core/methods/flow-abuse.md",
+    "MUT 40": "skills/bughunt-core/methods/restricted-bypass.md",
+    "NOVELTY": "skills/bughunt-core/methods/closeout.md",
+    "baseline calibration": "skills/bughunt-core/methods/surface.md",
+}
+PHRASE_RE = {
+    "UNAUTH_EXHAUSTED": r"UNAUTH_EXHAUSTED",
+    "flaresolverr": r"(?i)flaresolverr",
+    "7 kategori bypass": r"(?i)7 kategori",
+    "poc-security": r"poc-security",
+    "anti-berhenti": r"(?i)anti[- ]berhenti|voluntary stop|jangan berhenti",
+    "route oracle": r"(?i)route[ -]oracle",
+    "BTF-6/7/12": r"\bBTF-(?:6|7|12)\b",
+    "MUT 40": r"MUT n/N|minimal 40 varian|--min-mut",
+    "NOVELTY": r"NOVELTY",
+    "baseline calibration": r"(?i)baseline calibration",
+}
+
+# File yang tidak dihitung sebagai "prosa paket" untuk uji duplikasi.
+BUDGET_EXCLUDE_DIRS = {
+    ".git",
+    "node_modules",
+    "archive",
+    "mcp",
+    "skills/bughunt-core/templates",
+}
+BUDGET_EXCLUDE_FILES = {
+    "REFACTOR-PLAN.md",
+    "REFACTOR-PROMPT.md",
+    "RULES-INVENTORY.md",
+    "CHANGELOG.md",
+}
+
+
+def pack_markdown() -> list[str]:
+    """Daftar .md prosa paket (prune direktori besar sebelum turun)."""
+    out = []
+    for base, dirs, files in os.walk("."):
+        base_rel = os.path.relpath(base, ".").replace(os.sep, "/")
+        dirs[:] = [
+            d for d in dirs
+            if d not in {".git", "node_modules"}
+            and (d if base_rel == "." else f"{base_rel}/{d}") not in BUDGET_EXCLUDE_DIRS
+        ]
+        for name in files:
+            if not name.endswith(".md"):
+                continue
+            f = os.path.join(base, name)
+            rel_f = os.path.relpath(f, ".").replace(os.sep, "/")
+            if rel_f in BUDGET_EXCLUDE_FILES or os.path.basename(rel_f).startswith("REVIEW"):
+                continue
+            out.append(rel_f)
+    return sorted(out)
+
+
+def tokens(path: str) -> int:
+    if not os.path.isfile(path):
+        return 0
+    return int(round(os.path.getsize(path) / CHARS_PER_TOKEN))
+
+
+def budget_warn(msg: str) -> None:
+    if BUDGET_MODE == "fail":
+        problems.append(msg)
+    else:
+        print(f"[laporan] {msg}")
+
+
+def check_budgets() -> None:
+    """Anggaran token kernel/metode + duplikasi frasa + 'Kasus nyata' di L0/L1."""
+    k = tokens("AGENTS.md")
+    if k > KERNEL_MAX_TOKENS:
+        budget_warn(f"budget: kernel AGENTS.md {k} tok > {KERNEL_MAX_TOKENS}")
+
+    mdir = "skills/bughunt-core/methods"
+    methods = sorted(glob.glob(os.path.join(mdir, "*.md")))
+    for m in methods:
+        t = tokens(m)
+        if t > METHOD_MAX_TOKENS:
+            budget_warn(f"budget: {rel(m)} {t} tok > {METHOD_MAX_TOKENS}")
+
+    # Duplikasi: hanya pemilik + kernel (AGENTS.md) yang boleh memuat frasa.
+    files = pack_markdown()
+    texts = {}
+    for f in files:
+        texts[f] = open(f, encoding="utf-8", errors="replace").read()
+    for name, owner in PHRASE_OWNERS.items():
+        offenders = [
+            f for f, t in texts.items()
+            if f not in {owner, "AGENTS.md"} and re.search(PHRASE_RE[name], t)
+        ]
+        if offenders:
+            budget_warn(
+                f"duplikasi '{name}': {len(offenders)} file di luar pemilik "
+                f"({owner}) + kernel: {', '.join(sorted(offenders)[:6])}"
+            )
+
+    # Sejarah/kasus nyata tidak boleh di kernel/metode.
+    for f in files:
+        if not (f == "AGENTS.md" or f.startswith(mdir + "/")):
+            continue
+        if "Kasus nyata" in texts[f]:
+            budget_warn(f"sejarah: 'Kasus nyata' di L0/L1: {f}")
+    print(f"budget: kernel {k} tok, {len(methods)} file metode")
+
 
 def rel(p: str) -> str:
     return os.path.relpath(p, ROOT)
@@ -84,6 +203,16 @@ def strip_inline_code(text: str) -> str:
     return re.sub(r"`[^`\n]*`", "", text)
 
 
+def iter_files(exts: set[str]):
+    """Walk repo tanpa node_modules/.git (mempercepat validate di /mnt/c)."""
+    for base, dirs, files in os.walk("."):
+        dirs[:] = [d for d in dirs if d not in {".git", "node_modules"}]
+        for name in files:
+            if os.path.splitext(name)[1] not in exts:
+                continue
+            yield os.path.relpath(os.path.join(base, name), ".").replace(os.sep, "/")
+
+
 def check_links() -> None:
     link_re = re.compile(r"\]\(([^)]+)\)")
     # Path bundle di dalam inline code, termasuk yang berada di tengah perintah
@@ -92,7 +221,7 @@ def check_links() -> None:
     code_re = re.compile(r"`([^`\n]+)`")
     ref_re = re.compile(r"(?<![\w<>/.~-])((?:\.\./|\./)?(?:skills/)?bughunt-core/[A-Za-z0-9_./-]*[A-Za-z0-9_-]\.(?:md|py|json|sh|txt))")
     missing = set()
-    for f in glob.glob("**/*.md", recursive=True):
+    for f in iter_files({".md"}):
         if vendored(f) or f in SKIP_FILES:
             continue
         t = open(f, encoding="utf-8", errors="replace").read()
@@ -129,7 +258,7 @@ def check_links() -> None:
 
 
 def check_patterns() -> None:
-    for f in glob.glob("**/*", recursive=True):
+    for f in iter_files({".md", ".py", ".ts", ".sh", ".json", ".yaml", ".yml"}):
         if not os.path.isfile(f) or vendored(f) or f in SKIP_FILES:
             continue
         ext = os.path.splitext(f)[1]
@@ -167,7 +296,7 @@ def check_commands() -> None:
     """Setiap `/hunt-x` di dokumentasi harus punya prompts/hunt-x.md (atau command extension)."""
     prompts = {os.path.splitext(x)[0] for x in os.listdir("prompts") if x.endswith(".md")}
     refs: dict[str, set[str]] = {}
-    for f in glob.glob("**/*.md", recursive=True):
+    for f in iter_files({".md"}):
         if vendored(f) or f.startswith("REVIEW") or "THIRD-PARTY" in f:
             continue
         t = strip_fences(open(f, encoding="utf-8", errors="replace").read())
@@ -193,7 +322,7 @@ def check_dangling() -> None:
     skills = {d for d in os.listdir("skills") if os.path.isdir(os.path.join("skills", d))}
     prompts = {os.path.splitext(x)[0] for x in os.listdir("prompts")}
     allowed = skills | prompts | {"hunt-core", "hunt-gate", "hunt-full", "hunt-init", "hunt-resume", "hunt-verify", "hunt-all", "hunt-clientside", "hunt-serverside", "hunt-news", "hunt-memory", "hunt-loop", "hunt-antibot", "hunt-evidence", "hunt-update"}
-    for f in glob.glob("**/*.md", recursive=True):
+    for f in iter_files({".md"}):
         if vendored(f) or "THIRD-PARTY-NOTICE" in f or "bughunting-map" in f or f.startswith("REVIEW"):
             continue
         t = open(f, encoding="utf-8", errors="replace").read()
@@ -207,7 +336,7 @@ def check_agent_dangling() -> None:
     """Agent harness tidak di-bundle; referensi `agent `x`` adalah rute mati."""
     # Termasuk newline: "Route agent\\n`chain-builder`"
     agent_re = re.compile(r"agent\s+`([a-z0-9][a-z0-9-]+)`", re.S)
-    for f in glob.glob("**/*.md", recursive=True):
+    for f in iter_files({".md"}):
         if (
             vendored(f)
             or f.startswith("REVIEW")
@@ -226,6 +355,7 @@ def main() -> int:
     check_links()
     check_patterns()
     check_contract()
+    check_budgets()
     check_commands()
     check_counts()
     check_dangling()
