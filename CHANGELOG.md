@@ -80,6 +80,45 @@ Lihat `RULES-INVENTORY.md` §"Ringkasan konflik". Yang paling material:
 
 ## v2.0.0 — refactor struktur & validasi temuan (sedang dikerjakan)
 
+### F3 — validasi temuan v2
+
+**Prinsip baru:** triage menentukan apa yang boleh **DIKLAIM**, bukan apa yang boleh
+**DIUJI**. Alur: `HIT/ANOM → P-xx PRIMITIF → ESKALASI & CHAIN → TRIAGE KLAIM →
+VERIFIKASI INDEPENDEN + REPLAY → LAPORAN`.
+
+**Yang berubah:**
+
+- `methods/validation.md` (pemilik tunggal): primitif `P-xx` + `PRIMITIVES.md`, tangga
+  `ESC-xx-n` berstatus, 5 pertanyaan klaim (BATAS/JALUR SAH/INTENT/KORBAN/KONTROL),
+  level klaim `REPORTABLE/CANDIDATE/INGREDIENT/NA/STOP-HARD`, Q1–Q8, bahasa severity
+  dikunci sampai `TRIAGED`, re-entry INGREDIENT, verifikasi independen, skema
+  `findings/F-xx.md`. Contoh wajib chat anonim → IDOR ada di file ini.
+- Template baru: `templates/PRIMITIVES.md`, `templates/finding.md` (front-matter).
+- `probe_audit.py`: item `PRIMITIVE` (HIT/ANOM tanpa P-xx) + `ESCALATE` (P-xx tanpa
+  tangga berstatus); masuk `--all`, work, antrean `--next` setelah `UNDERSTAND`;
+  JSON `primitive_count`/`escalate_count`.
+- `hunt_gate.py`: hitung PRIMITIVE/ESCALATE; HIT wajib artifact `poc-` **dan** ID
+  evidence `E-<n>` yang ada + host/path cocok; tolak kata
+  `confirmed|critical|high|valid` di `findings/*.md`/`FINDINGS.md`/ringkasan sebelum
+  `TRIAGED`; `PRIMITIVES.md` masuk file wajib.
+- `hunt_verify.py`: default **semua HIT + semua findings + sampel DEAD**; validasi
+  skema front-matter (`TRIAGED`/`VERIFIED` wajib boundary, legit_path, intent+sumber,
+  victim, controls, rungs, escalation, replay); `--replay` hanya file
+  `poc-Fxx-replay.*` berbaris `# READ-ONLY` dan mencatat evidence baru.
+- `hunt_runner.py`: prompt untuk item `PRIMITIVE`/`ESCALATE`; path `methods/` diperbaiki.
+- `hunt_init.py`: scaffold `PRIMITIVES.md` + folder `findings/`.
+- Perekam evidence: OpenCode `hunt-evidence.ts` menulis `id: E-<n>`; baru
+  `extensions/claude/hunt-evidence.py` + `hunt-evidence.settings.json` (hook
+  `PostToolUse` Bash/WebFetch, hanya bila CWD punya `scope.json`, tak menyentuh
+  `CLAUDE.md` global). Cara pasang di README.
+- `triage-validation`: "STOP immediately"/"KILL IT"/"KILL FAST RULES" diganti status
+  klaim + sinyal prioritas; bucket lama dipetakan ke level klaim v2; Q6c pindah ke
+  sebelum triage; dua "Kasus nyata" dipindah ke file ini.
+
+**Tes:** 97 → **115** (`test_hunt_gate`, `test_probe_audit`, `test_hunt_verify`,
+`test_validation_v2` untuk primitif/eskalasi/skema/replay/chat-anonim,
+`test_evidence_recorder`). Semua lolos.
+
 ### F2 — metode
 
 **Hasil ukur (setelah F2):**

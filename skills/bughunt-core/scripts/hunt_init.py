@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES = os.path.normpath(os.path.join(HERE, "..", "templates"))
 FILES = [
     "PROBES.md",
+    "PRIMITIVES.md",
     "INJECTION-MAP.md",
     "NEXT.md",
     "DEADENDS.md",
@@ -107,6 +108,11 @@ def main() -> int:
                 continue
         shutil.copyfile(src, dst)
         created.append(name)
+
+    findings_dir = os.path.join(target_dir, "findings")
+    if not os.path.isdir(findings_dir):
+        os.makedirs(findings_dir, exist_ok=True)
+        created.append("findings/")
 
     scope_path = os.path.join(target_dir, "scope.json")
     if not os.path.exists(scope_path):

@@ -150,6 +150,8 @@ KIND_MAP = {
     "HOST-UNSWEPT": "sweep",
     "HOST-UNTOUCHED": "host",
     "UNDERSTAND": "understand",
+    "PRIMITIVE": "primitive",
+    "ESCALATE": "escalate",
     "COVERAGE": "coverage",
     "QUEUE": "queue",
     "GATE": "gate",
@@ -265,7 +267,7 @@ def build_prompt(target: str, item: dict) -> str:
         "DILARANG menulis ringkasan/berhenti sebelum `hunt_gate.py .` PASS; "
         "jangan pernah pipe gate (`| tail/head`) karena exit code hilang. "
         "Setiap baris HIT wajib mengutip artifact `poc-` non-kosong di dalam "
-        "direktori hunt dan record evidence.jsonl.\n\n"
+        "direktori hunt dan ID evidence `E-<n>` dari record evidence.jsonl.\n\n"
     )
     if item.get("kind") == "sweep":
         return common + (
@@ -278,11 +280,29 @@ def build_prompt(target: str, item: dict) -> str:
         return common + (
             "PAHAMI HOST INI DULU (explore-first, bukan isi daftar kelas):\n"
             f"- {text}\n\n"
-            f"Ikuti `{os.path.join(SCRIPTS, '..', 'resources', 'explore-first.md')}`: OBSERVE (view-source, "
+            f"Ikuti `{os.path.join(SCRIPTS, '..', 'methods', 'explore-first.md')}`: OBSERVE (view-source, "
             "JS bundle + source map, endpoint/spec, sink → INJECTION-MAP, GTM/dataLayer, flow & state, "
             "integrasi, error/header) → tulis `MODEL: <host> …` (≥80 karakter, tanpa `|`) → ≥3 baris "
             "`[HYP-xx] <hipotesis spesifik target> (dari: <observasi>) | OPEN | tanggal` → uji tiap HYP "
             "dengan request nyata + kontrol negatif. Respons menyimpang → `[ANOM-xx]`."
+        )
+    if item.get("kind") == "primitive":
+        return common + (
+            "DAFTARKAN PRIMITIF (HIT/ANOM belum punya P-xx):\n"
+            f"- {text}\n\n"
+            f"Baca `{os.path.join(SCRIPTS, '..', 'methods', 'validation.md')}` §1. Tambahkan satu baris "
+            "`- [P-xx] <host> <kemampuan yang terbukti> | identitas: anon/A/B/stale | rung: R1–R4 | "
+            "ev: E-<n> | status: OPEN` di PRIMITIVES.md untuk baris HIT/ANOM itu. Primitif tidak boleh "
+            "dihapus; yang by-design tetap disimpan sebagai bahan chain."
+        )
+    if item.get("kind") == "escalate":
+        return common + (
+            "ESKALASI & CHAIN (wajib sebelum triage klaim):\n"
+            f"- {text}\n\n"
+            f"Ikuti `{os.path.join(SCRIPTS, '..', 'methods', 'validation.md')}` §2. Untuk tiap P-xx tulis "
+            "anak tangga `- [ESC-xx-n] P-xx <siapa/apa/berapa/bertahan/efek samping> | status: "
+            "HIT/DEAD/N-A/BUTUH-IZIN | ev: E-<n>` dan uji non-destruktif (objek sendiri `poc-`, data "
+            "pihak lain minimal 1 record diredaksi, berhenti di bukti)."
         )
     if item.get("kind") == "host":
         return common + (

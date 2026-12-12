@@ -1,11 +1,19 @@
 ---
 name: triage-validation
-description: Finding validation before writing any report — Gate Q1–Q8 (all 8 checks), mandatory second-order impact/chaining gate, impact maximization, residual-risk tracking, 4 pre-submission gates, always-rejected list, conditionally valid with chain table, CVSS 3.1 quick reference, severity decision guide, report title formula, 60-second pre-submit checklist. Use BEFORE writing any report. One wrong answer = kill the finding and move on. Saves N/A ratio.
+description: "Pengetahuan triage temuan: Gate Q1–Q8, 4-rung proof, So-What, kill-signal/N-A, NEVER SUBMIT, chain-required, CVSS 3.1, dedupe. Dipakai SEBELUM menulis laporan. Triage menentukan apa yang boleh DIKLAIM, bukan apa yang boleh DIUJI — alur primitif → eskalasi/chain → triage klaim → verifikasi ada di bughunt-core/methods/validation.md."
 ---
 
 # TRIAGE & VALIDATION
 
-One wrong answer = STOP. Kill it. Move on.
+> **Alur klaim v2** ada di `../bughunt-core/methods/validation.md`: HIT/ANOM → primitif
+> `P-xx` → eskalasi & chain (wajib) → triage klaim → verifikasi independen → laporan.
+> File ini menyimpan **pengetahuan** (Q1–Q8, kill-signal, N/A, CVSS, never-submit).
+>
+> Satu jawaban gagal = temuan **belum bisa diklaim** apa adanya → kembali ke eskalasi
+> atau jadikan `INGREDIENT`. Pemotongan langsung hanya `STOP-HARD` (out-of-scope,
+> dilarang policy, butuh aksi destruktif, data riil melebihi bukti minimal).
+> Sinyal prioritas (5 menit, >2 prasyarat, documented, 30 menit) **menurunkan urutan**,
+> bukan membuang primitif.
 
 > "N/A hurts your validity ratio. Informative is neutral. Only submit what passes all 8 checks."
 
@@ -13,7 +21,8 @@ One wrong answer = STOP. Kill it. Move on.
 
 ## THE GATE (Q1–Q8)
 
-Ask IN ORDER. One wrong answer = STOP immediately.
+Jawab berurutan. Jawaban gagal = status klaim (`NA`/`INGREDIENT`/`STOP-HARD`), bukan
+"kill"; primitifnya tetap disimpan untuk chain.
 
 ---
 
@@ -28,7 +37,7 @@ Complete this template:
 5. Cost:    Time: [X minutes], Capital: [$0 / $X subscription required]
 ```
 
-**If you CANNOT write step 2 as a real HTTP request → KILL IT.**
+**If you CANNOT write step 2 as a real HTTP request → belum bisa diklaim** (kembali ke eskalasi; simpan sebagai primitif).
 
 ---
 
@@ -42,7 +51,7 @@ Common tiers:
 - **Medium**: IDOR on specific user non-critical data, XSS on sensitive page requiring click
 - **Low**: Non-sensitive info disclosure, clickjacking with PoC
 
-**If your bug maps to a listed exclusion → KILL IT.**
+**If your bug maps to a listed exclusion → `NA`** (atau `STOP-HARD` bila policy melarang).
 
 ---
 
@@ -53,13 +62,13 @@ Confirm:
 - It's a production asset (not staging/dev unless explicitly in scope)
 - It's not a third-party service the company just uses (not Stripe, Salesforce, Google Auth)
 
-**If out-of-scope → KILL IT.**
+**If out-of-scope → `STOP-HARD`** (satu-satunya pemotongan langsung untuk scope).
 
 ---
 
 ### Q4: Does it require privileged access that an attacker can't realistically get?
 
-- "Admin can do X" = centralization risk = **KILL IT** (on 99% of programs)
+- "Admin can do X" = risiko sentralisasi → **`NA`/`INGREDIENT`**, bukan klaim sendiri
 - "Non-admin can do X that only admin should do" = valid
 - "Requires physical access / MFA device" = usually invalid
 - "Requires compromised victim account to work" = questionable, low severity at best
@@ -116,29 +125,26 @@ QUOTE: "<kutipan singkat dari sumber resmi>"
 - SQLi → show actual data exfil from a real table, not just error message
 - IDOR → show actual other-user's data in response, not just a 200 status code
 
-**If you can only show "technically possible" → DOWNGRADE severity, not kill.**
+**If you can only show "technically possible" → turunkan severity, bukan buang primitif.**
 
-**Q6b — Kontrol negatif (WAJIB sebelum status `CONFIRMED`, v1.6).** Tulis tiga
+**Q6b — Kontrol negatif (WAJIB sebelum klaim `TRIAGED`).** Tulis tiga
 request berdampingan: (1) normal, (2) uji, (3) **kontrol** yang membuktikan
 respons "sukses" bukan respons generik — akun/email fiktif, token acak/kosong,
 ID yang tidak ada, origin lain, tanpa cookie. Kalau (3) memberi respons identik
-dengan (2), klaimnya belum terbukti → `UNPROVEN`, bukan `CONFIRMED`.
-Kasus nyata: "captcha bypass CONFIRMED" — akun fiktif juga dapat pesan sukses
-yang sama, jadi captcha tidak terbukti dilewati.
+dengan (2), klaim belum terbukti → `UNPROVEN`, bukan klaim.
+Contoh lapangan ada di `CHANGELOG.md` (kasus kontrol negatif captcha).
 
-**Q6c — Escalation pass (WAJIB sebelum menurunkan ke Low/Info/DEAD).** Daftar
+**Q6c — Escalation pass (WAJIB sebelum triage klaim).** Daftar
 efek samping primitif ini pada pihak lain: URL yang dilihat tim, email/notifikasi
 yang dikirim, webhook/integrasi yang dirutekan, cache bersama, token/key yang
 dicetak, persistensi setelah pelaku dikeluarkan/token dicabut. Uji minimal satu
-efek samping yang paling kuat. Kasus nyata: "member bisa set custom domain"
-(Low) → semua URL source berganti ke domain pelaku saat validasi masih pending
-dan bertahan setelah pelaku dikeluarkan.
+efek samping yang paling kuat. Detail: `../bughunt-core/methods/validation.md` §2.
 
 ---
 
 ### Q7: Is this a known-invalid bug class?
 
-Check the NEVER SUBMIT list below. If it's on this list without a chain → **KILL IT.**
+Check the NEVER SUBMIT list below. If it's on this list without a chain → `NA`/`INGREDIENT`.
 
 ---
 
@@ -251,14 +257,16 @@ tidak membuktikan apa pun.
 **Severity yang diklaim penulis bukan otoritas** — nilai dari bukti yang ada,
 bukan dari judul.
 
-## BUCKET VERDICT (DIG / CANDIDATE / NA / MERGED)
+## BUCKET VERDICT (dipetakan ke level klaim v2)
 
-| Bucket | Aturan |
-|---|---|
-| **DIG** | lolos Gate Q1–Q8 + 4-rung + So-What; siap naik ke laporan |
-| **CANDIDATE** | R1–R3 terbukti, **satu** prasyarat spesifik (R4) belum; dampak kondisional ≥ medium; sumber akuisisi masih bisa diuji |
-| **NA** | luar scope / dampak rendah tanpa rantai / mekanisme tak terbukti / prasyarat sudah terbukti tak terjangkau / hardening tanpa eksploitasi |
-| **MERGED** | root cause + operasi sama; merge **tidak boleh** menaikkan CANDIDATE → DIG |
+Level klaim resmi ada di `../bughunt-core/methods/validation.md` §4. Istilah lama:
+
+| Bucket | Level klaim v2 | Aturan |
+|---|---|---|
+| **DIG** | `REPORTABLE` | lolos Gate Q1–Q8 + 4-rung + So-What; siap naik ke laporan |
+| **CANDIDATE** | `CANDIDATE` | R1–R3 terbukti, **satu** prasyarat spesifik (R4) belum; kembali ke eskalasi |
+| **NA** | `NA` / `INGREDIENT` | luar scope / dampak rendah tanpa rantai / mekanisme tak terbukti / hardening tanpa eksploitasi; fitur/by-design tetap `INGREDIENT` untuk chain |
+| **MERGED** | tetap | root cause + operasi sama; merge **tidak boleh** menaikkan level klaim |
 
 Aturan: CANDIDATE wajib menuliskan prasyarat persis + tes berikutnya + kondisi
 berhenti (bukti apa yang menyatakan prasyarat tak terjangkau). Jangan pernah
@@ -275,7 +283,7 @@ Sebelum menulis report, jawab 5 pertanyaan ini untuk setiap finding:
 3. **Victim:** siapa yang terdampak — user lain, admin, sistem internal, atau
    hanya diri sendiri?
 4. **Preconditions:** butuh interaksi victim? berapa langkah/precondition?
-   Lebih dari 2 precondition = kill atau turunkan.
+   Lebih dari 2 precondition = **turunkan prioritas** (bukan buang).
 5. **Evidence:** chain hypothesis sudah dibuktikan minimal satu langkah nyata,
    atau masih teori?
 
@@ -300,7 +308,7 @@ Aturan:
 - **Agent/automation kill ≠ dead.** WAF block, 403, timeout, atau “agent
   bilang dead” bukan bukti. Verifikasi manual sebelum menulis DEADENDS.
 - Jika impact hanya "lihat data non-sensitif" dan program tidak membayar info
-  disclosure → kill.
+  disclosure → `NA` (primitif tetap disimpan).
 
 ## RESIDUAL RISK (WAJIB)
 
@@ -386,17 +394,17 @@ Pre-account takeover (usually — very specific conditions required)
 
 ---
 
-## COMMON N/A CLASSES — KILL SIGNALS
+## COMMON N/A CLASSES — N/A SIGNALS
 
-These pass basic gut-check but consistently come back N/A. Each row has a **specific signal** that tells you to kill it *before* writing the report.
+These pass basic gut-check but consistently come back N/A. Each row has a **specific signal** that determines the claim status (`NA`; primitif tetap disimpan untuk chain).
 
-| Finding | Why it N/As | Kill signal — if you see this, stop |
+| Finding | Why it N/As | Sinyal N/A — bila terlihat, status `NA` |
 |---|---|---|
 | Reflected XSS | CSP blocks execution; sandbox context; no session access | Dalfox found `alert(1)` but no cookie in response; `Content-Security-Policy` header present |
 | SSRF — DNS callback only | No internal data reached; programs require HTTP response with data | Interactsh/Collaborator got DNS ping but no HTTP reply with internal content |
 | IDOR — own data only | Attacker == victim; no cross-account access proven | User ID in response matches your own test account |
-| Self-only state bypass (KYC/age/verification/verified-flag/own-cart) | Attacker bisa membuat state itu sendiri di akun sendiri; tidak ada batas yang dilanggar | Kamu set `verified=true` di akunmu sendiri dan server menerimanya. **Kill signal yang MEMBUKA:** ada **downstream consumer** yang mempercayai state itu (mis. payout/limit baru terbuka) → jadi chain |
-| 500 / internal error sebagai "authz bypass" | Error ≠ kontrol hilang; path random juga 500 | `GET /random-xyz` dan `GET /real-endpoint` sama-sama 500, body identik. **Kill signal yang MEMBUKA:** body berbeda / bocorkan data, internal host, atau stack detail yang tak ada di baseline |
+| Self-only state bypass (KYC/age/verification/verified-flag/own-cart) | Attacker bisa membuat state itu sendiri di akun sendiri; tidak ada batas yang dilanggar | Kamu set `verified=true` di akunmu sendiri dan server menerimanya. **Sinyal yang MEMBUKA klaim:** ada **downstream consumer** yang mempercayai state itu (mis. payout/limit baru terbuka) → jadi chain |
+| 500 / internal error sebagai "authz bypass" | Error ≠ kontrol hilang; path random juga 500 | `GET /random-xyz` dan `GET /real-endpoint` sama-sama 500, body identik. **Sinyal yang MEMBUKA klaim:** body berbeda / bocorkan data, internal host, atau stack detail yang tak ada di baseline |
 | Baseline-equivalent response | Status code target = status code path random | Target 200 tapi path random juga 200 HTML yang sama → bukan surface, jangan lapor |
 | SQLi — error message only | WAF filtered or error is cosmetic; no data exfiltrated | Got DB error string but no actual table rows returned |
 | CORS wildcard `*` | `*` blocks `withCredentials`; no PII actually exfiltrated | `Access-Control-Allow-Credentials: true` absent; credentialed request returns 403 |
@@ -408,7 +416,8 @@ These pass basic gut-check but consistently come back N/A. Each row has a **spec
 | XSS via `alert(document.domain)` | Not proof of session theft | PoC shows domain popup only; no `document.cookie` exfil, no event listener |
 | SAML metadata exposed | Disclosure only — aids attack but is not standalone impact | No private key or signing cert extracted; metadata is publicly documented by IdP |
 
-**Decision rule:** if your finding matches a kill signal → classify as `[INFORMATIONAL]`, do **not** run `/validate`, move on.
+**Decision rule:** if your finding matches a kill signal → klasifikasikan `NA` (atau
+`INGREDIENT` bila bisa jadi bahan chain), simpan primitifnya, lalu pindah probe.
 
 ---
 
@@ -470,16 +479,18 @@ Build the chain first, prove it works end to end, THEN report.
 
 ---
 
-## KILL FAST RULES
+## PRIORITY SIGNALS (bukan pemotong)
 
-The goal is to QUICKLY disqualify bad leads so you hunt real bugs:
+Tujuannya cepat menemukan lead bernilai — **bukan membuang primitif**:
 
-1. **5-minute rule**: If you can't fill in Q1's template in 5 minutes → move on
-2. **Precondition count**: More than 2 preconditions simultaneously required → kill it
-3. **Impact test**: "What does attacker walk away with?" — if nothing tangible → kill it
-4. **Admin bypass**: "Admin can do X" is NEVER a bug → kill it immediately
-5. **Design doc test**: If it's documented behavior → kill it immediately
-6. **Rabbit hole signal**: 30+ min on Q6 with no reproducible PoC → kill it
+1. **5 menit**: Q1 belum bisa diisi → turunkan urutan, coba eskalasi/chain lain dulu.
+2. **Precondition**: >2 prasyarat simultan → turunkan prioritas (bukan kill).
+3. **Impact test**: "penyerang membawa pulang apa?" — belum ada yang tangible → `CANDIDATE`, lanjut eskalasi.
+4. **Admin bypass**: "admin bisa X" → `NA`/`INGREDIENT`, bukan klaim sendiri.
+5. **Design doc**: documented behavior → cek intent/sumber dulu; tanpa sumber = `UNCLEAR`.
+6. **Rabbit hole**: 30+ menit tanpa PoC → turunkan urutan, jangan hapus primitif.
+
+Pemotongan langsung hanya `STOP-HARD` (out-of-scope, policy, destruktif, data riil berlebih).
 
 ---
 
@@ -495,7 +506,8 @@ Overclaiming severity — triagers trust you less next time
 Under-describing impact — triager doesn't understand why it matters
 ```
 
-## FlareSolverr (reproducibility, bukan alasan kill)
-- PoC yang butuh `cf_clearance` tetap valid — tulis cara memperolehnya di Q1 Setup, jangan kill hanya karena "butuh cookie".
+## FlareSolverr (reproducibility, bukan alasan NA)
+- PoC yang butuh `cf_clearance` tetap valid — tulis cara memperolehnya di Q1 Setup,
+  jangan anggap DEAD hanya karena "butuh cookie".
 - Challenge page (403 `Just a moment...`) BUKAN bukti "endpoint mati" maupun "terproteksi" — Q6 tidak boleh dijawab dari respons challenge.
 - Prosedur solver + batasan (IP-bound, cooldown OTP): `../bughunt-core/resources/flaresolverr.md`.

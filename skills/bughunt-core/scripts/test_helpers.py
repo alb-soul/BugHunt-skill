@@ -68,13 +68,46 @@ def add_poc(directory: str, name: str = "poc-xss.png", content: bytes = b"poc") 
     return path
 
 
-def add_evidence(directory: str, cmd: str, out_head: str = "") -> None:
+def add_evidence(directory: str, cmd: str, out_head: str = "", ev_id: str | None = None) -> str:
+    path = os.path.join(directory, "evidence.jsonl")
+    n = 0
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            n = sum(1 for line in fh if line.strip())
+    rid = ev_id or f"E-{n + 1}"
     rec = {
+        "id": rid,
         "ts": "2026-12-01T00:00:00Z",
         "cmd": cmd,
         "exit": 0,
         "out_head": out_head,
         "out_sha256": "abc123",
     }
-    with open(os.path.join(directory, "evidence.jsonl"), "a", encoding="utf-8") as fh:
+    with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec) + "\n")
+    return rid
+
+
+def add_primitive(
+    directory: str,
+    pid: str = "P-01",
+    ev: str = "E-1",
+    status: str = "CLOSED",
+    host: str = "example.com",
+    text: str = "kemampuan terbukti /xss",
+) -> None:
+    line = f"- [{pid}] {host} {text} | identitas: anon | rung: R2 | ev: {ev} | status: {status}\n"
+    with open(os.path.join(directory, "PRIMITIVES.md"), "a", encoding="utf-8") as fh:
+        fh.write(line)
+
+
+def add_escalation(
+    directory: str,
+    esc: str = "ESC-01-1",
+    pid: str = "P-01",
+    status: str = "HIT",
+    ev: str = "E-2",
+) -> None:
+    line = f"- [{esc}] {pid} anak tangga uji | status: {status} | ev: {ev}\n"
+    with open(os.path.join(directory, "PRIMITIVES.md"), "a", encoding="utf-8") as fh:
+        fh.write(line)

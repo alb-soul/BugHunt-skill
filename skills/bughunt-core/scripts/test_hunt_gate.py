@@ -10,7 +10,14 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from test_helpers import add_evidence, add_poc, append_probe, make_valid_target  # noqa: E402
+from test_helpers import (  # noqa: E402
+    add_escalation,
+    add_evidence,
+    add_poc,
+    add_primitive,
+    append_probe,
+    make_valid_target,
+)
 
 GATE = os.path.join(HERE, "hunt_gate.py")
 
@@ -58,7 +65,7 @@ class HuntGateTests(unittest.TestCase):
         r = run_gate(d)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         data = json.loads(r.stdout)
-        self.assertTrue(any("artifact poc-" in f for f in data["failures"]))
+        self.assertTrue(any("artifact poc-" in f or "bermasalah" in f for f in data["failures"]))
 
     def test_hit_info_does_not_bypass_artifact(self):
         d = make_valid_target(tempfile.mkdtemp())
@@ -69,13 +76,73 @@ class HuntGateTests(unittest.TestCase):
     def test_hit_with_poc_and_evidence_passes(self):
         d = make_valid_target(tempfile.mkdtemp())
         add_poc(d)
-        add_evidence(d, "curl https://example.com/xss")
-        append_probe(d, "- [XSS] example.com /xss | HIT (poc-xss.png) | 2026-12-01")
+        eid = add_evidence(d, "curl https://example.com/xss")
+        add_primitive(d, ev=eid)
+        add_escalation(d, ev=eid)
+        append_probe(d, f"- [XSS] example.com /xss | HIT (poc-xss.png; {eid}) | 2026-12-01")
         r = run_gate(d)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         data = json.loads(r.stdout)
         self.assertEqual(data["evidence"]["hit_rows"], 1)
         self.assertEqual(data["evidence"]["records"], 1)
+
+    def test_hit_without_evidence_id_fails(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        add_poc(d)
+        add_evidence(d, "curl https://example.com/xss")
+        add_primitive(d)
+        add_escalation(d)
+        append_probe(d, "- [XSS] example.com /xss | HIT (poc-xss.png) | 2026-12-01")
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(any("ID evidence" in f for f in json.loads(r.stdout)["failures"]))
+
+    def test_hit_evidence_host_mismatch_fails(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        add_poc(d)
+        eid = add_evidence(d, "curl https://other.example.net/health", "HTTP/1.1 200 OK")
+        add_primitive(d, ev=eid)
+        add_escalation(d, ev=eid)
+        append_probe(d, f"- [XSS] example.com /xss | HIT (poc-xss.png; {eid}) | 2026-12-01")
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(any("host-path" in f for f in json.loads(r.stdout)["failures"]))
+
+    def test_primitive_missing_blocks_gate(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        add_poc(d)
+        eid = add_evidence(d, "curl https://example.com/xss")
+        append_probe(d, f"- [XSS] example.com /xss | HIT (poc-xss.png; {eid}) | 2026-12-01")
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(any("PRIMITIVE=1" in f for f in json.loads(r.stdout)["failures"]))
+
+    def test_escalation_missing_blocks_gate(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        add_poc(d)
+        eid = add_evidence(d, "curl https://example.com/xss")
+        add_primitive(d, ev=eid)
+        append_probe(d, f"- [XSS] example.com /xss | HIT (poc-xss.png; {eid}) | 2026-12-01")
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(any("ESCALATE=1" in f for f in json.loads(r.stdout)["failures"]))
+
+    def test_severity_word_before_triaged_fails(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        os.makedirs(os.path.join(d, "findings"))
+        with open(os.path.join(d, "findings", "F-01.md"), "w", encoding="utf-8") as fh:
+            fh.write("---\nid: F-01\nstatus: CANDIDATE\n---\n\n# F-01\nCritical IDOR di /api/users\n")
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(any("severity" in f for f in json.loads(r.stdout)["failures"]))
+
+    def test_severity_word_after_triaged_allowed(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        os.makedirs(os.path.join(d, "findings"))
+        with open(os.path.join(d, "findings", "F-01.md"), "w", encoding="utf-8") as fh:
+            fh.write("---\nid: F-01\nstatus: TRIAGED\n---\n\n# F-01\nCritical IDOR di /api/users\n")
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_hit_with_artifact_but_no_evidence_fails(self):
         d = make_valid_target(tempfile.mkdtemp())

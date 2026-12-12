@@ -616,6 +616,134 @@ def scan_understanding(target: str, min_hyp: int = 3) -> list[dict]:
     return out
 
 
+PRIM_ID_RE = re.compile(r"^\s*[-*]\s*\[(P-\d+)\]")
+ESC_ID_RE = re.compile(r"^\s*[-*]\s*\[(ESC-(\d+)-\d+)\]")
+EV_ID_RE = re.compile(r"\bE-(\d+)\b")
+HOST_TOKEN_RE = re.compile(r"\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b", re.I)
+PATH_TOKEN_RE = re.compile(r"(/[A-Za-z0-9._~?=-]{3,})")
+ESC_OK = {"HIT", "DEAD", "N-A", "BUTUH-IZIN"}
+
+
+def _prim_rows(target: str) -> list[dict]:
+    """Baca PRIMITIVES.md: satu baris per P-xx (id, ev, status)."""
+    path = os.path.join(target, "PRIMITIVES.md")
+    if not os.path.isfile(path):
+        return []
+    rows = []
+    for i, line in enumerate(strip_fences(read(path)).splitlines(), 1):
+        m = PRIM_ID_RE.match(line)
+        if not m:
+            continue
+        evs = [f"E-{n}" for n in EV_ID_RE.findall(line)]
+        sm = re.search(r"\|\s*status:\s*([^|\n]+)", line, re.I)
+        rows.append(
+            {
+                "id": m.group(1),
+                "line": i,
+                "text": line.strip()[:240],
+                "ev": evs,
+                "status": sm.group(1).strip().upper() if sm else "",
+            }
+        )
+    return rows
+
+
+def _esc_rows(target: str) -> list[dict]:
+    """Baca baris [ESC-xx-n] beserta status (HIT/DEAD/N-A/BUTUH-IZIN)."""
+    path = os.path.join(target, "PRIMITIVES.md")
+    if not os.path.isfile(path):
+        return []
+    rows = []
+    for i, line in enumerate(strip_fences(read(path)).splitlines(), 1):
+        m = ESC_ID_RE.match(line)
+        if not m:
+            continue
+        sm = re.search(r"\|\s*status:\s*([^|\n]+)", line, re.I)
+        rows.append(
+            {
+                "id": m.group(1),
+                "pid": f"P-{int(m.group(2)):02d}" if m.group(2).isdigit() else None,
+                "line": i,
+                "text": line.strip()[:240],
+                "status": sm.group(1).strip().upper() if sm else "",
+            }
+        )
+    return rows
+
+
+def scan_primitives(target: str) -> list[dict]:
+    """HIT/ANOM di PROBES yang belum dirujuk baris P-xx mana pun."""
+    if not os.path.isfile(os.path.join(target, "PRIMITIVES.md")):
+        return []
+    prims = _prim_rows(target)
+    ev_covered = {e for p in prims for e in p["ev"]}
+    prim_text = " \n ".join(p["text"].lower() for p in prims)
+    out = []
+    body = strip_fences(read(os.path.join(target, "PROBES.md")))
+    for i, line in enumerate(body.splitlines(), 1):
+        s = line.strip()
+        if not (s.startswith("|") or re.match(r"^-\s*\[", s)):
+            continue
+        row = s
+        if not re.search(r"\b(HIT|ANOM)\b", row, re.I):
+            continue
+        evs = [f"E-{n}" for n in EV_ID_RE.findall(row)]
+        if evs and any(e in ev_covered for e in evs):
+            continue
+        hosts = [h.lower() for h in HOST_TOKEN_RE.findall(row)]
+        paths = [p.lower() for p in PATH_TOKEN_RE.findall(row) if not p.startswith("/www.")]
+        if hosts and any(h in prim_text for h in hosts):
+            if (not paths) or any(p in prim_text for p in paths):
+                continue
+        out.append(
+            {
+                "file": "PROBES.md",
+                "line": i,
+                "kind": "PRIMITIVE",
+                "priority": 65,
+                "text": f"PRIMITIVE [PROBES.md:{i}] baris HIT/ANOM belum punya P-xx di PRIMITIVES.md: {row[:160]}",
+            }
+        )
+    return out
+
+
+def scan_escalation(target: str) -> list[dict]:
+    """P-xx tanpa anak tangga ESC-xx-n, atau anak tangga yang belum berstatus."""
+    prims = _prim_rows(target)
+    if not prims:
+        return []
+    escs = _esc_rows(target)
+    out = []
+    for p in prims:
+        mine = [e for e in escs if e["pid"] == p["id"]]
+        if not mine:
+            out.append(
+                {
+                    "file": "PRIMITIVES.md",
+                    "line": p["line"],
+                    "kind": "ESCALATE",
+                    "priority": 64,
+                    "text": f"ESCALATE [{p['id']}] belum ada anak tangga ESC-{p['id'].split('-')[1]}-n "
+                            f"(wajib eskalasi & chain sebelum triage klaim)",
+                }
+            )
+            continue
+        bad = [e for e in mine if e["status"] not in ESC_OK]
+        if bad:
+            ids = ", ".join(e["id"] for e in bad[:4])
+            out.append(
+                {
+                    "file": "PRIMITIVES.md",
+                    "line": p["line"],
+                    "kind": "ESCALATE",
+                    "priority": 64,
+                    "text": f"ESCALATE [{p['id']}] anak tangga belum berstatus: {ids} "
+                            f"(HIT/DEAD/N-A/BUTUH-IZIN)",
+                }
+            )
+    return out
+
+
 def hit_origin(target: str) -> dict:
     """Hitung HIT per asal: HYP/ANOM/NOV (pemahaman) vs lantai kelas. Sinyal kekakuan hunt."""
     counts = {"hyp": 0, "anom": 0, "nov": 0, "floor": 0}
@@ -721,11 +849,12 @@ def main() -> int:
     p.add_argument("--hosts", action="store_true", help="gate host: hosts.tsv (host_sweep.py) + host LIVE unik disentuh")
     p.add_argument("--understand", action="store_true", help="gate explore-first: host P1/P2 tersentuh wajib MODEL + ≥N HYP")
     p.add_argument("--min-hyp", type=int, default=3, help="minimum HYP berasal-observasi per host P1/P2")
-    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts --understand")
+    p.add_argument("--primitives", action="store_true", help="gate PRIMITIVE/ESCALATE: HIT/ANOM → P-xx + tangga eskalasi berstatus")
+    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts --understand --primitives")
     p.add_argument("--next", type=int, default=0, metavar="N", help="cetak N item antrean kerja berikutnya (urut prioritas)")
     args = p.parse_args()
     if args.all:
-        args.coverage = args.depth = args.hosts = args.understand = True
+        args.coverage = args.depth = args.hosts = args.understand = args.primitives = True
 
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
@@ -763,11 +892,19 @@ def main() -> int:
         host_names |= set(surface_host_keys(target))
     coverage_items = [c for c in coverage_items if c["text"].rsplit(" ", 1)[-1] not in host_names]
     understand_items = scan_understanding(target, args.min_hyp) if args.understand else []
+    primitive_items = scan_primitives(target) if args.primitives else []
+    escalate_items = scan_escalation(target) if args.primitives else []
     origin = hit_origin(target)
-    gaps = len(open_items) + len(depth_items) + len(coverage_items) + len(host_items) + len(understand_items)
+    gaps = (
+        len(open_items) + len(depth_items) + len(coverage_items) + len(host_items)
+        + len(understand_items) + len(primitive_items) + len(escalate_items)
+    )
     starved = scan_queue_starved(next_items, gaps)
 
-    work = open_items or depth_items or coverage_items or host_items or understand_items or starved or runnable_next
+    work = (
+        open_items or depth_items or coverage_items or host_items or understand_items
+        or primitive_items or escalate_items or starved or runnable_next
+    )
     verdict = "blocked" if work else ("residual" if blocked_items else "clean")
     if args.strict and blocked_items:
         verdict = "blocked"
@@ -779,6 +916,8 @@ def main() -> int:
         queue += [dict(it, kind="PROBE-NEXT") for it in runnable_next]
         queue += [it for it in host_items if it["kind"] in ("HOST-SWEEP", "HOST-UNSWEPT")]
         queue += understand_items
+        queue += primitive_items
+        queue += escalate_items
         queue += [it for it in host_items if it["kind"] == "HOST-UNTOUCHED" and it["priority"] >= 35]
         queue += [dict(it, kind="DEPTH", text=f"{it['reason']}: {it['text']}") for it in depth_items]
         queue += [dict(it, kind="COVERAGE") for it in coverage_items]
@@ -792,6 +931,8 @@ def main() -> int:
         "coverage_count": len(coverage_items),
         "host_count": len(host_items),
         "understand_count": len(understand_items),
+        "primitive_count": len(primitive_items),
+        "escalate_count": len(escalate_items),
         "hit_origin": origin,
         "starved": bool(starved),
         "depth_count": len(depth_items),
@@ -802,6 +943,8 @@ def main() -> int:
         "coverage_items": coverage_items[: args.max_items],
         "host_items": host_items[: args.max_items],
         "understand_items": understand_items[: args.max_items],
+        "primitive_items": primitive_items[: args.max_items],
+        "escalate_items": escalate_items[: args.max_items],
         "depth_items": depth_items[: args.max_items],
         "next_items": next_items[: args.max_items],
         "queue": queue,
@@ -814,6 +957,7 @@ def main() -> int:
         print(
             f"OPEN: {len(open_items)} | BLOCKED-AUTH: {len(blocked_items)} | "
             f"COVERAGE-GAP: {len(coverage_items)} | HOST: {len(host_items)} | UNDERSTAND: {len(understand_items)} | "
+            f"PRIMITIVE: {len(primitive_items)} | ESCALATE: {len(escalate_items)} | "
             f"DEPTH: {len(depth_items)} | NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
         )
         total_hit = sum(origin.values())
@@ -826,6 +970,10 @@ def main() -> int:
         for it in starved:
             print(f"  {it['text']}")
         for it in understand_items[: args.max_items]:
+            print(f"  {it['text']}")
+        for it in primitive_items[: args.max_items]:
+            print(f"  {it['text']}")
+        for it in escalate_items[: args.max_items]:
             print(f"  {it['text']}")
         for it in open_items[: args.max_items]:
             print(f"  [{it['file']}:{it['line']}] {it['text']}")

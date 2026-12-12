@@ -205,6 +205,41 @@ Severity: medium/high/critical; skip low kecuali berimpact nyata atau bisa dicha
 Mulai dari kernel otomatis: `bughunt-core` → BOOT → ledger. Variasi: `interaktif`/`manual`,
 `fokus <kelas>`, `lanjut dari <path>`.
 
+## Perekam evidence (per harness)
+
+`evidence.jsonl` adalah jejak mesin: setiap record punya `id` (`E-<n>`), `cmd`, `exit`,
+`out_sha256`, dan `out_head` yang diredaksi. Baris `HIT` wajib mengutip ID ini
+(gate memeriksa ID ada + host/path cocok).
+
+- **OpenCode:** plugin `extensions/opencode/hunt-evidence.ts` menulis otomatis
+  (shell/webfetch) ke direktori hunt.
+- **Claude Code:** salin `extensions/claude/hunt-evidence.py` ke
+  `<project>/.claude/hunt-evidence.py`, lalu tambahkan hook `PostToolUse` dari
+  `extensions/claude/hunt-evidence.settings.json`:
+
+  ```json
+  {
+    "hooks": {
+      "PostToolUse": [
+        {"matcher": "Bash|WebFetch",
+         "hooks": [{"type": "command",
+                    "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hunt-evidence.py\""}]}
+      ]
+    }
+  }
+  ```
+
+  Perekam hanya menulis bila CWD berisi `scope.json` (direktori hunt), tidak pernah
+  menggagalkan tool call, dan tidak menyentuh `CLAUDE.md` global.
+- **Harness lain:** panggil skrip yang sama dari hook pasca-tool; format record sama.
+
+Uji cepat:
+
+```bash
+echo '{"cwd":".","tool_name":"Bash","tool_input":{"command":"echo hi"},"tool_response":{"stdout":"hi","exit_code":0}}' \
+  | python3 .claude/hunt-evidence.py && tail -1 evidence.jsonl
+```
+
 ## Update & sinkron
 
 ```bash
