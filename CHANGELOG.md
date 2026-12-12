@@ -82,7 +82,8 @@ Lihat `RULES-INVENTORY.md` §"Ringkasan konflik". Yang paling material:
 
 ### F5 — regresi, ukur akhir, rilis kandidat
 
-**VERSION = 2.0.0.** Branch `refactor/v2`; belum di-merge ke `main` (keputusan user).
+**VERSION = 2.0.0.** Branch `refactor/v2` sudah di-merge ke `main` (merge commit
+`893af75`, 2026-12-13) dan di-push. Rilis siap dipasang ulang per harness.
 
 **Ukur akhir (alat ukur sama, baseline dihitung ulang dengan `measure_pack.py --root`
 worktree v1.8 @ `0468fbc`):**
