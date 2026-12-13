@@ -297,6 +297,34 @@ def check_contract() -> None:
 EXTENSION_COMMANDS = {"hunt-gate"}
 
 
+def check_skill_refs() -> None:
+    """Setiap `references/<file>.md` yang dikutip skill harus ada. CI lama melewatkan ini."""
+    cite = re.compile(r"`(references/[A-Za-z0-9_./-]+\.md)`")
+    missing = []
+    for skill in sorted(os.listdir("skills")):
+        root = os.path.join("skills", skill)
+        skill_md = os.path.join(root, "SKILL.md")
+        if not os.path.isfile(skill_md):
+            continue
+        files = [skill_md]
+        ref_dir = os.path.join(root, "references")
+        if os.path.isdir(ref_dir):
+            for base, dirs, names in os.walk(ref_dir):
+                dirs[:] = [d for d in dirs if d != "node_modules"]
+                for name in names:
+                    if name.endswith(".md"):
+                        files.append(os.path.join(base, name))
+        for f in files:
+            text = open(f, encoding="utf-8", errors="replace").read()
+            base = os.path.dirname(f)
+            for rel in cite.findall(text):
+                if not os.path.isfile(os.path.normpath(os.path.join(base, rel))):
+                    missing.append(f"{f} -> {rel}")
+    for item in missing:
+        problems.append(f"missing skill ref: {item}")
+    print(f"skill-refs: {len(missing)} missing")
+
+
 def check_commands() -> None:
     """Setiap `/hunt-x` di dokumentasi harus punya prompts/hunt-x.md (atau command extension)."""
     prompts = {os.path.splitext(x)[0] for x in os.listdir("prompts") if x.endswith(".md")}
@@ -362,6 +390,7 @@ def check_agent_dangling() -> None:
 def main() -> int:
     check_frontmatter()
     check_links()
+    check_skill_refs()
     check_patterns()
     check_contract()
     check_budgets()

@@ -1,20 +1,21 @@
 // hunt-gate — adaptor OpenCode ke gate resmi `hunt_gate.py`.
 //
-// Aturan gate hidup di Python (`skills/bughunt-core/scripts/hunt_gate.py`),
-// bukan di plugin ini. File ini hanya memanggil gate yang sama dengan
-// `extensions/commandcode/hunt-gate.mjs` dan `extensions/hunt-gate.ts`.
+// Aturan gate hidup di Python, bukan di plugin ini. OpenCode V2 tidak punya
+// event settle. Penegak berhenti adalah event `session.idle`: sesi hunt yang
+// menganggur sementara gate belum PASS menerima prompt lanjutan. Itu setara
+// dengan hook pi `agent_before_settle`, memakai API yang memang ada.
 //
-// OpenCode V2 tidak punya event settle. Adaptor memakai
-// `ctx.tool.hook("execute.after")` (API yang sama dengan hunt-evidence.ts):
-// setelah tool non-probe selesai di direktori hunt, jalankan gate. Bila belum
-// PASS, tulis GATE-HOLD.md dan sisipkan ringkasan ke output tool.
-// AUTH-BLOCKED adalah residual. Tidak ada batas continuation.
-// Aktif hanya bila ada PROBES.md / scope.json.
+// Pengaman loop: digest kegagalan yang sama 6 kali tanpa evidence baru tidak
+// di-prompt lagi. GATE-HOLD.md tetap, supaya sesi tidak membakar token saat
+// gate tidak bisa maju. AUTH-BLOCKED adalah residual (`--allow-residual`).
 import { Plugin } from "@opencode/plugin"
 import { spawn } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+
+const STALL_LIMIT = 6
+const HOLD_KEY = "hunt-gate"
 
 function expand(p: string): string {
   if (p.startsWith("~/")) return path.join(os.homedir(), p.slice(2))
@@ -50,7 +51,9 @@ function resolveGate(): string {
   return candidates[1]
 }
 
-function runGate(dir: string): Promise<{ gate?: string; counts?: Record<string, number>; failures?: string[] } | null> {
+type GateReport = { gate?: string; counts?: Record<string, number>; failures?: string[] }
+
+function runGate(dir: string): Promise<GateReport | null> {
   return new Promise((resolve) => {
     const script = resolveGate()
     if (!fs.existsSync(script)) return resolve(null)
@@ -75,7 +78,7 @@ function runGate(dir: string): Promise<{ gate?: string; counts?: Record<string, 
   })
 }
 
-function render(report: { counts?: Record<string, number>; failures?: string[] }): string {
+function render(report: GateReport): string {
   const c = report.counts || {}
   const lines = [
     `hunt-gate: OPEN=${c.open ?? 0} BATAS=${c.batas ?? 0} FEATURE=${c.feature ?? 0} ` +
@@ -84,28 +87,84 @@ function render(report: { counts?: Record<string, number>; failures?: string[] }
   ]
   for (const f of (report.failures || []).slice(0, 8)) lines.push(`- ${f}`)
   lines.push("")
-  lines.push("Lanjutkan: satu kartu fitur (HAPPY + BATAS) atau satu [BATAS-xx] ber-E-<n>. Jangan tutup 401/403 dengan 'catat dan lanjut'.")
+  lines.push("Lanjutkan: satu kartu fitur (HAPPY + BATAS) atau satu [BATAS-xx] ber-E-<n>. Jangan tutup 401/403 dengan 'catat dan lanjut'. Jangan akhiri turn dengan ringkasan.")
   return lines.join("\n")
 }
 
-const PROBE_HINT = /probe_audit|hunt_gate|feature_harvest|curl |httpx |ffuf |nuclei |katana /
+function evidenceStamp(dir: string): number {
+  try {
+    return fs.statSync(path.join(dir, "evidence.jsonl")).mtimeMs
+  } catch {
+    return 0
+  }
+}
+
+type Stall = { digest: string; n: number; evidence: number }
 
 export default Plugin.define({
   id: "hunt-gate",
   async setup(ctx) {
-    const dirCache = new Map<string, string | null>()
+    const sessionHunt = new Map<string, string>()
+    const stalls = new Map<string, Stall>()
+    const prompting = new Set<string>()
 
-    async function sessionDir(sessionID: string): Promise<string | null> {
-      if (dirCache.has(sessionID)) return dirCache.get(sessionID) ?? null
-      let dir: string | null = null
+    async function huntDir(sessionID: string, hinted?: string): Promise<string | null> {
+      if (hinted && isHuntDir(hinted)) return hinted
+      const cached = sessionHunt.get(sessionID)
+      if (cached && isHuntDir(cached)) return cached
       try {
         const s = (await ctx.session.get({ sessionID })) as { location?: { directory?: string }; directory?: string }
-        dir = s?.location?.directory || s?.directory || null
+        const dir = s?.location?.directory || s?.directory || ""
+        if (dir && isHuntDir(dir)) return dir
       } catch {
-        dir = null
+        /* sesi tanpa direktori */
       }
-      dirCache.set(sessionID, dir)
-      return dir
+      return null
+    }
+
+    async function clearHold(sessionID: string, dir: string): Promise<void> {
+      stalls.delete(sessionID)
+      try {
+        fs.unlinkSync(path.join(dir, "GATE-HOLD.md"))
+      } catch {
+        /* belum ada */
+      }
+      try {
+        await ctx.session.instructions.entry.remove({ sessionID, key: HOLD_KEY })
+      } catch {
+        /* runtime tanpa instruction entry */
+      }
+    }
+
+    async function enforce(sessionID: string, dir: string): Promise<void> {
+      if (prompting.has(sessionID)) return
+      const report = await runGate(dir)
+      if (!report) return
+      if (report.gate === "PASS") {
+        await clearHold(sessionID, dir)
+        return
+      }
+      const body = "[hunt-gate] BELUM SELESAI.\n" + render(report)
+      fs.writeFileSync(path.join(dir, "GATE-HOLD.md"), body + "\n")
+      try {
+        await ctx.session.instructions.entry.put({ sessionID, key: HOLD_KEY, value: body })
+      } catch {
+        /* standing instruction opsional */
+      }
+      const digest = body
+      const evidence = evidenceStamp(dir)
+      const prev = stalls.get(sessionID)
+      const n = prev && prev.digest === digest && prev.evidence === evidence ? prev.n + 1 : 1
+      stalls.set(sessionID, { digest, n, evidence })
+      if (n > STALL_LIMIT) return
+      prompting.add(sessionID)
+      try {
+        await ctx.session.prompt({ sessionID, text: body })
+      } catch {
+        /* prompt gagal: GATE-HOLD.md tetap ada */
+      } finally {
+        prompting.delete(sessionID)
+      }
     }
 
     await ctx.tool.hook("execute.after", async (event) => {
@@ -114,28 +173,34 @@ export default Plugin.define({
         if (event.tool !== "shell" && event.tool !== "execute") return
         const input = (event.input || {}) as { command?: string; code?: string }
         const cmd = String(input.command ?? input.code ?? "")
-        if (!cmd || PROBE_HINT.test(cmd)) return
-        const sdir = await sessionDir(event.sessionID)
-        const hunt = huntDirFromCommand(cmd, sdir)
-        if (!hunt) return
-        const report = await runGate(hunt)
-        const hold = path.join(hunt, "GATE-HOLD.md")
-        if (!report || report.gate === "PASS") {
-          try {
-            fs.unlinkSync(hold)
-          } catch {
-            /* belum ada */
-          }
-          return
-        }
-        const body = "\n[hunt-gate] BELUM SELESAI.\n" + render(report) + "\n"
-        fs.writeFileSync(hold, body)
-        const result = event.result || {}
-        const prev = typeof result.output === "string" ? result.output : ""
-        event.result = { ...result, output: prev + body }
+        if (!cmd) return
+        const hunt = huntDirFromCommand(cmd, null)
+        if (hunt) sessionHunt.set(event.sessionID, hunt)
       } catch {
-        // gate gagal tidak boleh menggagalkan tool; jangan diam-diam klaim PASS
+        /* jejak direktori tidak boleh menggagalkan tool */
       }
     })
+
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        for await (const event of ctx.event.subscribe({
+          types: ["session.idle"],
+          signal: controller.signal,
+        })) {
+          const idle = event as { location?: { directory?: string }; data?: { sessionID?: string } }
+          const sessionID = idle.data?.sessionID
+          if (!sessionID) continue
+          const dir = await huntDir(sessionID, idle.location?.directory)
+          if (!dir) continue
+          sessionHunt.set(sessionID, dir)
+          await enforce(sessionID, dir)
+        }
+      } catch {
+        /* subscribe tidak ada di runtime lama; tool hook tetap mencatat direktori */
+      }
+    })()
+
+    return () => controller.abort()
   },
 })

@@ -16,4 +16,4 @@ Baca **satu** file. Payload tanpa bukti request/response bukan temuan.
 | Tabel bypass WAF | `references/waf-bypass.md` |
 | Payload WebSocket, MFA, SAML | `references/payloads-session.md` |
 | Apa yang tidak boleh disubmit, temuan yang butuh chain, gf, wordlist | `references/triage-tables.md` |
-| Framework 1-day quick wins | `references/framework-a.md` lalu `references/framework-b.md` |
+| Framework 1-day quick wins | `references/framework/README.md` — satu file per produk |
