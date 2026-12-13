@@ -26,7 +26,7 @@ archive/         legacy 38 command — tidak terpasang
 | `methods/flow-abuse.md` | flow-abuse — BTF, INJECTION-MAP, negative space (inline) | L1 |
 | `methods/input-and-dos.md` | input-and-dos — 12 sumbu input & app-layer DoS (bounded) | L1 |
 | `methods/radar.md` | radar — Non-Classic Radar A–G, skip-list, error/flag | L1 |
-| `methods/restricted-bypass.md` | restricted-bypass — gate 401/403/404 (kategori bypass + sweep MUT) | L1 |
+| `methods/restricted-bypass.md` | restricted-bypass — uji batas 401/403/404 (inline, bounded) | L1 |
 | `methods/routing.md` | routing — situasi → skill/metode | L1 |
 | `methods/source-sast.md` | source-sast — source, JS, APK, CI/CD (scanner = lead) | L1 |
 | `methods/surface.md` | surface — recon, ingest, host sweep, baseline, pemetaan route | L1 |

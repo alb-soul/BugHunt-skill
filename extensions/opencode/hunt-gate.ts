@@ -4,12 +4,13 @@
 // bukan di plugin ini. File ini hanya memanggil gate yang sama dengan
 // `extensions/commandcode/hunt-gate.mjs` dan `extensions/hunt-gate.ts`.
 //
-// OpenCode tidak punya event settle. Adaptor memakai hook resmi
-// `"tool.execute.after"`: setelah tool non-probe selesai di direktori hunt,
-// jalankan gate. Bila belum PASS, tulis GATE-HOLD.md dan sisipkan ringkasannya
-// ke output tool supaya turn berikutnya melihatnya. AUTH-BLOCKED adalah residual.
-// Tidak ada batas continuation. Aktif hanya bila ada PROBES.md / scope.json.
-import type { Plugin } from "@opencode-ai/plugin"
+// OpenCode V2 tidak punya event settle. Adaptor memakai
+// `ctx.tool.hook("execute.after")` (API yang sama dengan hunt-evidence.ts):
+// setelah tool non-probe selesai di direktori hunt, jalankan gate. Bila belum
+// PASS, tulis GATE-HOLD.md dan sisipkan ringkasan ke output tool.
+// AUTH-BLOCKED adalah residual. Tidak ada batas continuation.
+// Aktif hanya bila ada PROBES.md / scope.json.
+import { Plugin } from "@opencode/plugin"
 import { spawn } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
@@ -89,24 +90,32 @@ function render(report: { counts?: Record<string, number>; failures?: string[] }
 
 const PROBE_HINT = /probe_audit|hunt_gate|feature_harvest|curl |httpx |ffuf |nuclei |katana /
 
-const plugin: Plugin = async () => {
-  const dirCache = new Map<string, string | null>()
+export default Plugin.define({
+  id: "hunt-gate",
+  async setup(ctx) {
+    const dirCache = new Map<string, string | null>()
 
-  async function sessionDir(sessionID: string): Promise<string | null> {
-    if (dirCache.has(sessionID)) return dirCache.get(sessionID) ?? null
-    // Direktori sesi tidak selalu tersedia di hook ini; fallback ke `cd` di command.
-    dirCache.set(sessionID, null)
-    return null
-  }
-
-  return {
-    "tool.execute.after": async (input, output) => {
+    async function sessionDir(sessionID: string): Promise<string | null> {
+      if (dirCache.has(sessionID)) return dirCache.get(sessionID) ?? null
+      let dir: string | null = null
       try {
-        if (input.tool !== "shell" && input.tool !== "execute") return
-        const args = (input.args || {}) as { command?: string; code?: string }
-        const cmd = String(args.command ?? args.code ?? "")
+        const s = (await ctx.session.get({ sessionID })) as { location?: { directory?: string }; directory?: string }
+        dir = s?.location?.directory || s?.directory || null
+      } catch {
+        dir = null
+      }
+      dirCache.set(sessionID, dir)
+      return dir
+    }
+
+    await ctx.tool.hook("execute.after", async (event) => {
+      try {
+        if (event.status !== "completed") return
+        if (event.tool !== "shell" && event.tool !== "execute") return
+        const input = (event.input || {}) as { command?: string; code?: string }
+        const cmd = String(input.command ?? input.code ?? "")
         if (!cmd || PROBE_HINT.test(cmd)) return
-        const sdir = await sessionDir(input.sessionID)
+        const sdir = await sessionDir(event.sessionID)
         const hunt = huntDirFromCommand(cmd, sdir)
         if (!hunt) return
         const report = await runGate(hunt)
@@ -121,12 +130,12 @@ const plugin: Plugin = async () => {
         }
         const body = "\n[hunt-gate] BELUM SELESAI.\n" + render(report) + "\n"
         fs.writeFileSync(hold, body)
-        if (typeof output.output === "string") output.output += body
+        const result = event.result || {}
+        const prev = typeof result.output === "string" ? result.output : ""
+        event.result = { ...result, output: prev + body }
       } catch {
         // gate gagal tidak boleh menggagalkan tool; jangan diam-diam klaim PASS
       }
-    },
-  }
-}
-
-export default plugin
+    })
+  },
+})

@@ -27,12 +27,12 @@ berstatus; matriks penuh tanpa HYP/ANOM = hunt kaku.
 | **Per app client** (M9) | postMessage origin/replay; DOM XSS sink; open redirect client; CSP bypass; CORS (credentialed); CSRF (state GET/SameSite/token); clickjacking/tabnabbing; request signing/anti-bot | `hunt-dom` · `web2-vuln-classes` · `argus` · `client-reverse` |
 | **Per host** (M10) | header injection (Host/XFH/X-Original-URL); cache poison/deception; cloud (S3/takeover/origin/debug/.git/backup/version/EXIF); WAF bypass header; Transfer-Encoding case oracle; CMS/Jira | `web2-vuln-classes` · `web2-recon` · `argus` · `hunt-antibot` |
 | **Kondisional** (M11) | secret di JS/docs (uji relevansi); mobile APK/IPA → decompile/deeplink/pinning; LLM prompt injection/system leak/generated-file XSS; kredensial via pipeline breach-check | `web2-recon` · `mobile-pentest` · `argus` · `credential-attack` |
-| **Restricted route** (M12) | kategori bypass + ≥40 varian + `sweep MUT` | `restricted-bypass.md` |
+| **Restricted route** (M12) | uji batas inline, bounded, `[BATAS-xx]` ber-`E-<n>`; sweep 40 hanya bila diferensial | `restricted-bypass.md` |
 | **Error/flag/hidden** (M13) | paksa error, bandingkan auth/unauth, cari flag/beta/debug | `radar.md` |
 | **App-layer DoS** (M14) | ReDoS/width/depth/type/decompress/queue — bounded, policy | `input-and-dos.md` |
 | **Source/SAST** (M15) | Semgrep + gitleaks/trufflehog; sink→source→endpoint→PoC | `source-sast.md` |
 | **Flow abuse** (M16) | mutasi BTF minimum + NS; 12/12 untuk flow bernilai | `flow-abuse.md` |
-| **Closeout** (M17) | gate coverage + open-set pass + residual + handoff | `closeout.md` |
+| **Closeout** (M17) | gate coverage + residual + handoff; open-set pass adalah sinyal, bukan syarat PASS | `closeout.md` |
 
 **Mode `fokus <kelas>`.** Kelas dipin, tetapi tiap unit surface yang disentuh tetap dapat
 **probe silang singkat** (baris `SATELIT` di `PROBES.md`): endpoint ber-ID → 1× IDOR +
