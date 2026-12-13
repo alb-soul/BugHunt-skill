@@ -21,10 +21,12 @@ Status:
   BUKAN "sudah diuji"; tidak memaksa loop, tetapi wajib dicatat di residual risk.
 
 Aturan keras:
-- Route 401/403 tidak boleh DEAD sebelum sweep path (`mutate_path.py`) dijalankan.
-  Tulis `MUT <n>/<N> seed=<seed>` di baris itu; minimum N=40.
-- "Exhausted" hanya sah bila baris applicable tertutup DAN `NOVELTY:` pass
-  dijalankan (skills/bughunt-core/methods/closeout.md). Tanpa itu status unit = OPEN.
+- Batas `401/403/405/406/429` tidak boleh ditutup tanpa disposisi `[BATAS-xx]`
+  ber-`E-<n>` yang host/path-nya cocok. Uji bounded dulu (≥2 keluarga relevan +
+  kontrol negatif). `MUT n/N seed=<seed>` hanya untuk sweep dalam dan hanya sah
+  bila `n` = jumlah record evidence yang benar-benar ada. `MUT 40/40` bukan default.
+- `NOVELTY: 20/20 seed=<4hex>` adalah sinyal kekakuan (dicetak di laporan/antrean),
+  bukan syarat PASS. Tetap dijalankan sekali per target sebelum klaim selesai.
 
 ## <unit surface> — <tanggal>
 ACCESS_MODE: <RICH|PARTIAL|UNAUTH> | scope: <in-scope|out-of-scope> | baseline: random-path = <kode/isi ringkas>
@@ -60,7 +62,7 @@ MODEL: app.target.com — SPA React; aktor guest/user/admin (role dari JWT claim
 - [SATELIT-IV] sumbu input-validation (type/coercion) pada input utama | OPEN | YYYY-MM-DD
 - [SATELIT-URL] quick SSRF+redirect (bila ada param URL) | OPEN | YYYY-MM-DD
 - [ERROR-FF] force error + feature/flag/beta/debug/experimental | OPEN | YYYY-MM-DD
-- [BYPASS-401/403] 7 kategori + sweep MUT (path/encoding, method, header, parameter, protocol, auth context, tech/WAF) | OPEN (wajib MUT n/40) | YYYY-MM-DD
+- [BATAS-01] app.target.com /api/ws/kunden | FAILED | families: path-encoding, method | E-12 | YYYY-MM-DD
 - [BTF x/12] flow <nama>: BTF-6 forged-state · BTF-7 cross-account · BTF-12 unauth + 1 negative space | OPEN | YYYY-MM-DD
 
 ## Coverage matrix (per asset/endpoint)
@@ -79,9 +81,9 @@ MODEL: api.example.com — API REST v1/v2 untuk SPA; aktor guest/user; data prof
 - [HYP-01] api.example.com filter auth mencocokkan path mentah, router menormalisasi → varian encoding lolos (dari: 401 di /api/ws/kunden + 200 di /api/ws/health) | HIT (poc-kunden_20261201.json) | 2026-12-01
 - [ANOM-01] api.example.com /api/ws/kunden;x → 404 bukan 401 (beda perilaku filter) | HIT (mengarah ke HYP-01) | 2026-12-01
 - [XSS-2] stored di nama | HIT (PoC: poc-xss-nama_20261201.png) → triage | 2026-12-01
-- [IDOR-1] ganti ID→akun lain | DEAD (403 konsisten; MUT 40/40 seed=7f3a) | 2026-12-01
+- [IDOR-1] ganti ID→akun lain | DEAD (403 konsisten; lihat [BATAS-01] E-14) | 2026-12-01
 - [SSRF-3] param url= | N-A (tidak ada param URL di surface ini) | 2026-12-01
-- [BYPASS-401/403] /api/ws/kunden | HIT (AUTH-BYPASS: %61pi → 200 + PII) | 2026-12-01
+- [BATAS-01] api.example.com /api/ws/kunden | BYPASSED | families: path-encoding | E-15 | 2026-12-01
 NOVELTY: 20/20 seed=7f3a
 - [NOV-01] HTTP sibling /api/ws/* tanpa middleware auth | HIT (200 JSON) | 2026-12-01
 ```

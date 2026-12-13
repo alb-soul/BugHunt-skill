@@ -4,6 +4,15 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.1.0 — fitur ter-render, uji batas inline, diet retrieval
+
+- `methods/feature-map.md` + `templates/FEATURES.md` + `scripts/feature_harvest.py`: kontrol yang dilihat manusia menjadi unit kerja, bukan hanya URL/JS.
+- `AUTH-GATED` dipisah dari `AUTH-BLOCKED`: dicatat, tidak diuji di fase anonim, bukan alasan registrasi.
+- `restricted-bypass.md` menjadi uji batas inline dan bounded. `MUT 40` bukan default dan tidak lagi syarat `UNAUTH_EXHAUSTED`.
+- Gate: `BATAS` wajib `E-<n>` yang cocok; `FEATURE-GAP` untuk app P1/P2 tanpa lensa `rendered`; `NOVELTY` turun menjadi sinyal.
+- Tiga ensiklopedia (`web2-vuln-classes`, `security-arsenal`, `bug-bounty`) menjadi indeks pendek + `references/`.
+- Hook pi memakai `--all` tanpa batas 3 continuation. Adaptor OpenCode memanggil `hunt_gate.py` yang sama.
+
 ## Baseline v1.8.0 (diukur 2026-12-13, sebelum refactor v2)
 
 Alat ukur: `python3 scripts/measure_pack.py` (perkiraan token = karakter / 3.6).

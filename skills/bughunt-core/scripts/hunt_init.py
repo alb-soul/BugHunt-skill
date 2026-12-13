@@ -22,6 +22,7 @@ FILES = [
     "PROBES.md",
     "PRIMITIVES.md",
     "INJECTION-MAP.md",
+    "FEATURES.md",
     "NEXT.md",
     "DEADENDS.md",
     "HUNT_LOG.md",
@@ -48,12 +49,15 @@ sebelum probe pertama.
   diizinkan. Full-auto hanya jalan bila `AUTOMATION_ALLOWED: ya`.
 - **Host**: `python3 <skills>/bughunt-core/scripts/host_sweep.py . --from <file host> --merge` → `hosts.tsv`;
   host ber-`tech` → `resources/tech-playbooks.md` dulu.
-- **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `RADAR.md`, `DEADENDS.md`, `hosts.tsv`.
+- **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `FEATURES.md` (kontrol ter-render),
+  `RADAR.md`, `DEADENDS.md`, `hosts.tsv`.
 - **Preflight**: `python3 <skills>/bughunt-core/scripts/hunt_policy.py . --require-automation`.
 - **Gate + antrean**: `python3 <skills>/bughunt-core/scripts/hunt_gate.py .` dan
-  `probe_audit.py . --all --next 15 --min-mut 40`.
-- **Depth**: route 401/403 wajib `MUT n/N` (≥40 varian, `mutate_path.py` + `diff_probe.py`) sebelum DEAD.
-- **Open-set**: sebelum exhausted wajib `NOVELTY: 20/20 seed=<hex>` (20 hipotesis di luar skill, `methods/closeout.md`).
+  `probe_audit.py . --all --next 15`.
+- **Batas**: tiap 401/403/405/406/429 punya `[BATAS-xx]` ber-`E-<n>`; uji bounded dulu,
+  `MUT 40` hanya untuk sweep dalam (route bernilai tinggi/diferensial), bukan default.
+- **Fitur**: harvest DOM ter-render → `FEATURES.md`; `AUTH-GATED` dicatat, bukan alasan registrasi.
+- **Open-set**: `NOVELTY: 20/20 seed=<hex>` adalah sinyal kekakuan, bukan syarat PASS.
 
 Jangan menutup sesi dengan ringkasan selama masih ada baris `OPEN`, item `DEPTH`
 (MUT/NOVELTY), atau probe feasible di `NEXT.md`. `AUTH-BLOCKED` adalah residual —

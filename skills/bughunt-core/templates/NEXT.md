@@ -22,7 +22,7 @@
 - Expansion round terakhir: #<n> → +<A> host baru, +<B> endpoint baru
 - Host sweep (`hosts.tsv`): <tanggal> — LIVE <n> · unik P1/P2/P3 <a>/<b>/<c> · disentuh <x>/<y> · NO-DNS/NO-HTTP <m>
 - Scope dibaca ulang dari policy: <tanggal> — aset baru: <tidak ada | daftar>
-- Konvergensi: <belum | tercapai (surface 2 round nol + depth 0 + NOVELTY 20/20)>
+- Konvergensi: <belum | tercapai (surface 2 round nol + batas ber-evidence + 0 lead anonim OPEN)>
 
 ## Probe berikutnya (prioritas, dijalankan atas-ke-bawah)
 > Isi dari `probe_audit.py . --all --next 15` (NEXT-QUEUE). Minimal 3 item harus
@@ -33,7 +33,7 @@
 > jangan pernah pipe gate ke `tail/head`.**
 <!-- Contoh — hapus komentar dan ganti dengan probe nyata:
 1. `api.example.com` `/api/v1/users/{id}` — kelas: IDOR — ide: ganti id +1
-2. `api.example.com` `/api/ws/kunden` — kelas: auth-bypass — ide: MUT 40/40
+2. `api.example.com` `/api/ws/kunden` — kelas: batas — ide: path+method, bounded
 3. `www.example.com` `/search?q=` — kelas: XSS — ide: `<img src=x onerror=...>`
 4. `api.example.com` `/v1/export` — kelas: IDOR — ide: tenant B
 5. `www.example.com` `/login` — kelas: OAuth — ide: redirect_uri

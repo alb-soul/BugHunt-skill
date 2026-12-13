@@ -105,7 +105,7 @@ if (report.gate === "PASS") process.exit(0);
 const counts = report.counts || {};
 const failures = (report.failures || []).slice(0, 8);
 const reason = [
-  `[hunt-gate] BELUM SELESAI: OPEN=${counts.open ?? 0} DEPTH=${counts.depth ?? 0} COVERAGE=${counts.coverage ?? 0} HOST=${counts.host ?? 0} NEXT=${counts.next_runnable ?? 0} STARVED=${counts.starved ? 1 : 0}`,
+  `[hunt-gate] BELUM SELESAI: OPEN=${counts.open ?? 0} DEPTH=${counts.depth ?? 0} BATAS=${counts.batas ?? 0} FEATURE=${counts.feature ?? 0} COVERAGE=${counts.coverage ?? 0} HOST=${counts.host ?? 0} NEXT=${counts.next_runnable ?? 0} STARVED=${counts.starved ? 1 : 0}`,
   ...failures.map((failure) => `- ${failure}`),
   "",\n  "Jalankan probe yang tersisa dan penuhi gate. Jangan menutup sesi dengan ringkasan selama gate belum PASS.",
 ].join("\n");

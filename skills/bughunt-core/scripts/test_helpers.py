@@ -38,7 +38,7 @@ def make_valid_target(directory: str) -> str:
     with open(os.path.join(directory, "PROGRAM-RULES.md"), "w", encoding="utf-8") as fh:
         fh.write(POLICY_OK)
 
-    lines = ["# PROBES", "", "NOVELTY: 20/20 seed=abcd"]
+    lines = ["# PROBES", ""]
     lines += [
         f"- [NOV-{i:02d}] hipotesis terbuka {i} | DEAD | 2026-12-01"
         for i in range(1, 21)

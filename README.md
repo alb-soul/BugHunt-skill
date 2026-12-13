@@ -1,13 +1,13 @@
 # BugHunt-skill
 
-**Status: v1.8.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v2.1.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + extension/hook + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               1.8.0
+├── VERSION               2.1.0
 ├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
@@ -70,12 +70,13 @@ sejak v2.0.0 dan tidak terpasang.
   turun dari ~58k ke ~4k tok karena detail hanya dimuat saat dipicu. Path lama
   (`resources/hunt-core.md`, `principal-engineer.md`, dll.) menjadi stub 1 versi.
   Command legacy 38 file diarsipkan di `archive/legacy-commands/`.
+- **Fitur ter-render + uji batas inline (v2.1.0).** Dua lensa: DOM ter-render (`FEATURES.md`, `feature_harvest.py`) dan JS/spec. `AUTH-GATED` dicatat, bukan alasan registrasi. Batas 401/403 diuji pada batch yang sama, bounded, dengan disposisi ber-evidence; sweep 40 varian bukan default dan tidak lagi syarat gate registrasi. Open-set pass turun menjadi sinyal. Gate menambah `FEATURE-GAP` dan `BATAS`.
 - **Explore-first, daftar = lantai (v1.8.0).** Daftar kelas (U1–U8, matriks §0B-3, M1–M17, playbook) diam-diam menjadi batas eksplorasi: agent mengisi baris status tanpa pernah memahami target. Sekarang per unit surface: OBSERVE (view-source, JS/source map, spec, sink, GTM, flow, integrasi) → `MODEL:` → ≥3 `[HYP-xx] (dari: …)` → uji → `[ANOM-xx]`, baru lantai kelas. Gate `probe_audit --understand` (bagian `--all`/`hunt_gate`) menahan host P1/P2 tersentuh tanpa MODEL/HYP berasal-observasi; audit mencetak `HIT-ORIGIN` sebagai sinyal kekakuan. Resource: `explore-first.md`.
 - **Fail-closed autonomy (v1.7.0).** `hunt_gate.py` menolak ledger kosong/tidak lengkap, scope/policy placeholder, NEXT runnable, fenced template, artifact di luar direktori, dan HIT tanpa `poc-*` + `evidence.jsonl`. `hunt_runner.py` punya preflight `AUTOMATION_ALLOWED`, lock, PAUSED/handoff, dan tidak lagi mencetak `CLEAN` palsu. `hunt_policy.py` memusatkan validasi scope/policy.
 - **Operating Loop + host coverage (v1.6.0).** Retrospektif ledger nyata: hanya 1–20% host yang ditemukan pernah disentuh, sesi berhenti karena budget "90 menit / 40 probe", dan bootstrap interaktif ikut terbaca di mode auto. Sekarang: loop 7 langkah di atas kontrak (tanpa budget, checkpoint ±25 probe), `host_sweep.py` (semua host → `hosts.tsv`: disposisi, fingerprint, blokir, cluster, prioritas), `probe_audit.py --all --next` (gate HOST-*/COVERAGE/QUEUE-STARVED + antrean deterministik), `tech-playbooks.md` (fingerprint → set probe per produk), kontrol negatif + escalation pass di triage, dan UA/header program via `hunt_net.py`.
 - **Evidence-first.** Setiap baris kerja berakhir sebagai status di `PROBES.md` (`HIT`/`DEAD`/`N-A`/`AUTH-BLOCKED`/`OPEN`) dengan bukti — bukan "sudah dicek" tanpa jejak. Plugin `hunt-evidence` merekam otomatis semua shell/webfetch ke `evidence.jsonl` (cmd + exit + hash output), dan `hunt_gate.py` menolak klaim `HIT` tanpa artifact nyata.
 - **Anti-miss.** Matriks M1–M17 (bypass 401/403 kategori bypass, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
-- **Depth + open-set (v1.4.0).** Route 401/403 wajib `sweep MUT` (≥40 varian `mutate_path.py` + oracle `diff_probe.py`); klaim exhausted butuh `open-set pass: 20/20 seed=…`. Alasannya: varian path pada route yang sama tidak menambah host/endpoint, jadi metrik surface saja bisa "converged" palsu.
+- **Depth + open-set (v1.4.0, diganti v2.1).** Dulu route 401/403 wajib sweep 40 varian dan klaim selesai wajib open-set 20/20. Sejak v2.1 keduanya bukan syarat: uji batas bounded + evidence, open-set hanya sinyal.
 - **Scope-first.** `scope.json` + `scope_check.py` memastikan host hasil ekspansi tidak otomatis dianggap boleh diuji (discovery ≠ authorization).
 - **Policy-first.** `PROGRAM-RULES.md` menentukan boleh/tidaknya automation, DoS, multi-akun, dan WAF/origin bypass.
 - **Anti-overclaim.** 4-rung proof (R1 reach → R2 primitive → R3 impact → **R4 delivery**), So-What test, bucket DIG/CANDIDATE/NA/MERGED, gate rate-limit & SSRF, dedupe/material contribution.

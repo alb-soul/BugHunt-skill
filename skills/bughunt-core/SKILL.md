@@ -1,6 +1,6 @@
 ---
 name: bughunt-core
-description: "Kernel + metode BugHunt-skill: kontrak (AGENTS.md/contract.md), Operating Loop, tabel gate mesin, dan 12 file metode (explore-first, surface, access, restricted-bypass, flow-abuse, input-and-dos, source-sast, radar, floor-matrix, closeout, validation, routing). Muat PERTAMA sebelum skill hunt lain atau entry /hunt-full, /hunt-init, /hunt-verify."
+description: "Kernel + metode BugHunt-skill: kontrak (AGENTS.md/contract.md), Operating Loop, tabel gate mesin, dan metode (explore-first, feature-map, surface, access, restricted-bypass, flow-abuse, input-and-dos, source-sast, radar, floor-matrix, closeout, validation, routing). Muat PERTAMA sebelum skill hunt lain atau entry /hunt-full, /hunt-init, /hunt-verify."
 ---
 
 # BugHunt Core — kernel + metode
@@ -21,12 +21,11 @@ mengasumsikan kernel sudah aktif. **Aturan normatif tidak disalin di sini** — 
 | 3 | `methods/explore-first.md` | siklus OBSERVE → MODEL → HYP → TEST per unit surface |
 | 4 | `resources/tech-playbooks.md` | set probe minimal saat host punya `tech` |
 | 5 | `resources/environment.md` | tool/MCP/wordlist/shell per mesin |
-| 6 | `resources/mdpsec-field-lessons.md` · `resources/field-tips-*.md` · `resources/hunt-news.md` | pengetahuan lapangan (non-normatif) |
 
 ## 2. Peta file
 
 - **Kernel:** `contract.md` (salinan `AGENTS.md`; jangan edit manual).
-- **Metode:** `methods/` — `explore-first` · `surface` · `access` · `restricted-bypass` ·
+- **Metode:** `methods/` — `explore-first` · `feature-map` · `surface` · `access` · `restricted-bypass` ·
   `flow-abuse` · `input-and-dos` · `source-sast` · `radar` · `floor-matrix` · `closeout` ·
   `validation` · `routing`.
 - **Referensi (L3):** `resources/` — `environment.md`, `tech-playbooks.md`,
@@ -35,8 +34,8 @@ mengasumsikan kernel sudah aktif. **Aturan normatif tidak disalin di sini** — 
   `indeks-howtohunt.md`, `bughunting-map.md`.
 - **Skrip:** `scripts/host_sweep.py` · `probe_audit.py` · `hunt_gate.py` ·
   `hunt_verify.py` · `hunt_policy.py` · `scope_check.py` · `hunt_init.py` ·
-  `hunt_net.py` · `mutate_path.py` · `diff_probe.py`.
-- **Template state:** `templates/` (termasuk `PRIMITIVES.md`, `finding.md`).
+  `hunt_net.py` · `mutate_path.py` · `diff_probe.py` · `feature_harvest.py`.
+- **Template state:** `templates/` (termasuk `FEATURES.md`, `FEATURE-CARD.md`, `PRIMITIVES.md`, `finding.md`).
 
 ## 3. Entry
 
@@ -55,3 +54,6 @@ mengasumsikan kernel sudah aktif. **Aturan normatif tidak disalin di sini** — 
 - Stub 1 versi: `resources/hunt-core.md`, `resources/principal-engineer.md`,
   `resources/explore-first.md`, `resources/flow-abuse-and-source-first.md`,
   `resources/sast.md` — hanya peta "bagian lama → pemilik baru".
+- Pengetahuan lapangan (`resources/field-tips-*.md`, `resources/hunt-news.md`,
+  `resources/mdpsec-field-lessons.md`) **bukan** bacaan boot. Buka satu file hanya
+  bila host/kelas yang sedang diuji disebut di dalamnya.

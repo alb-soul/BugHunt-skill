@@ -85,54 +85,35 @@ class ProbeAuditTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertTrue(items[0]["blocked"])
 
-    def test_depth_flags_dead_401_without_mut(self):
+    def test_depth_ignores_dead_without_mut_claim(self):
         d = self._ledger("- [M12] /api/ws/kunden | DEAD (403 konsisten) | 2026-12-01\n")
         items = probe_audit.scan_depth(d, min_mut=40)
-        self.assertTrue(any("MUT" in x["reason"] for x in items))
+        self.assertEqual(items, [])
 
-    def test_depth_accepts_40_mut(self):
-        d = self._ledger("- [M12] /api/ws/kunden | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-01\nNOVELTY: 20/20 seed=abcd\n")
-        items = probe_audit.scan_depth(d, min_mut=40)
-        self.assertFalse(any("MUT" in x["reason"] or "sweep" in x["reason"] for x in items))
+    def test_batas_flags_dead_without_disposition(self):
+        d = self._ledger("- [M12] /api/ws/kunden | DEAD (403 konsisten) | 2026-12-01\n")
+        items = probe_audit.scan_batas(d)
+        self.assertTrue(any("BATAS" in x["reason"] for x in items))
 
-    def test_depth_rejects_short_mut(self):
-        d = self._ledger("- [M12] /api/ws/kunden | DEAD (403; MUT 10/10 seed=abcd) | 2026-12-01\n")
-        items = probe_audit.scan_depth(d, min_mut=40)
-        self.assertTrue(any("minimum" in x["reason"] for x in items))
-
-    def test_novelty_required_after_restricted_dead(self):
+    def test_depth_rejects_mut_claim_without_evidence(self):
         d = self._ledger("- [M12] /api/ws/kunden | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-01\n")
         items = probe_audit.scan_depth(d, min_mut=40)
-        self.assertEqual(len(items), 1)
-        self.assertIn("NOVELTY", items[0]["reason"])
+        self.assertTrue(any("evidence" in x["reason"] for x in items))
 
-    def test_novelty_line_without_rows_rejected(self):
-        d = self._ledger(
-            "- [M12] /api/ws/kunden | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-01\n"
-            "NOVELTY: 20/20 seed=7f3a\n"
-        )
-        items = probe_audit.scan_depth(d, min_mut=40)
-        self.assertTrue(any("NOV-" in x["reason"] for x in items))
-
-    def test_fenced_novelty_not_accepted(self):
-        d = self._ledger(
-            "- [M12] /api/ws/kunden | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-01\n"
-            "```text\n"
-            "NOVELTY: 20/20 seed=abcd\n"
-            "- [NOV-01] contoh di fence | DEAD | 2026-12-01\n"
-            "```\n"
-        )
-        items = probe_audit.scan_depth(d, min_mut=40)
-        self.assertTrue(any("NOVELTY" in x["reason"] for x in items))
-
-    def test_novelty_20_20_accepted(self):
-        rows = "".join(f"- [NOV-{i:02d}] hipotesis {i} | DEAD | 2026-12-01\n" for i in range(1, 21))
-        d = self._ledger(
-            "- [M12] /api/ws/kunden | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-01\n"
-            "NOVELTY: 20/20 seed=7f3a\n" + rows
-        )
+    def test_depth_accepts_small_mut_when_evidence_matches(self):
+        d = self._ledger("- [M12] /api/ws/kunden | DEAD (403; MUT 2/2 seed=abcd E-1 E-2) | 2026-12-01\n")
+        with open(os.path.join(d, "evidence.jsonl"), "w", encoding="utf-8") as fh:
+            fh.write('{"id":"E-1","cmd":"curl https://x/api/ws/kunden","out_head":"403"}\n')
+            fh.write('{"id":"E-2","cmd":"curl https://x/api/ws/kunden","out_head":"403"}\n')
         items = probe_audit.scan_depth(d, min_mut=40)
         self.assertEqual(items, [])
+
+    def test_novelty_is_signal_not_depth_failure(self):
+        d = self._ledger("- [M12] /api/ws/kunden | DEAD (403) | 2026-12-01\n")
+        items = probe_audit.scan_depth(d, min_mut=40)
+        self.assertFalse(any("NOVELTY" in x["reason"] for x in items))
+        signal = probe_audit.novelty_signal(d)
+        self.assertFalse(signal["ok"])
 
     def test_next_only_probe_section(self):
         next_md = "# NEXT\n\n## Status\n- item status bukan probe\n\n## Probe berikutnya\n1. `api.example.com` cek IDOR\n2. cek SSRF\n"
@@ -244,7 +225,7 @@ class ProbeAuditTests(unittest.TestCase):
 
     def test_cluster_member_and_dead_dns_covered(self):
         probes = (
-            "- [M12] admin.example.com / | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-10\n"
+            "- [M12] admin.example.com / | DEAD (403; lihat [BATAS-01]) | 2026-12-10\n"
             "- [RADAR] www.example.com landing | DEAD (statis) | 2026-12-10\n"
         )
         d = self._hosts(probes, self.HOSTS_TSV)
@@ -284,7 +265,7 @@ class ProbeAuditTests(unittest.TestCase):
     # ---- v1.8: explore-first (MODEL + HYP berasal-observasi), HIT-ORIGIN ----
 
     FLOOR_ONLY = (
-        "- [M12] admin.example.com / | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-12\n"
+        "- [M12] admin.example.com / | DEAD (403; lihat [BATAS-01]) | 2026-12-12\n"
         "- [INJ-CLIENT] admin.example.com XSS | DEAD (2 family) | 2026-12-12\n"
     )
     MODEL_LINE = (
