@@ -22,12 +22,12 @@ registrasi/akun test. Akun adalah alat bantu **terakhir**, bukan langkah setup.
    |---|---|---|
    | U1 | Surface inventory | semua host/endpoint/param/JS/subdomain/port di `surface.txt`; tiap host lolos scope; baseline; pemetaan route 7 verb |
    | U2 | Source & pemahaman | semua JS/source map/view-source/config inline/GTM/robots/error/APK dianalisis untuk **logika** (route, role/flag, sink, flow), bukan hanya grep secret; secret diuji validitas + scope; host P1/P2 punya `MODEL:` + ≥3 HYP |
-   | U3 | Restricted bypass | tiap `401/403/405/406/429` → ≥2 teknik saat triage, lalu kategori bypass (`restricted-bypass.md`); route 401/403 butuh `sweep MUT` sebelum `FAILED` |
+   | U3 | Batas surface | tiap `401/403/405/406/429` di surface anonim diuji batasnya **pada batch yang sama** (`restricted-bypass.md`): ≥2 kategori relevan bounded + kontrol negatif, lalu disposisi `[BATAS-xx]` ber-`E-<n>`; sweep 40 varian bukan default |
    | U4 | Misconfig | object storage, debug/actuator/console/`.git`/`.env`/backup, CORS credentialed, cache poison/deception, SSRF/redirect, takeover |
    | U5 | Leak & PII | endpoint/response/error/docs/GraphQL yang mengembalikan data tanpa auth; over-fetching; objek ID tanpa auth |
    | U6 | Unauth action | apply/subscribe/contact/report/upload/reset/enum diuji sebatas write-guard: non-destruktif, data sendiri, marker `poc-` bila mungkin |
    | U7 | Infra/network | DNS/CNAME/takeover, port non-web, CI/CD, mobile/extension statis |
-   | U8 | Konvergensi | 2 round ekspansi 0 host/endpoint baru; 0 route 401/403 tanpa `sweep MUT`; open-set pass selesai; 0 lead anonim OPEN; baris khusus auth = `AUTH-BLOCKED` |
+   | U8 | Konvergensi | 2 round ekspansi 0 host/halaman/endpoint publik baru; tiap kontrol publik tercatat di `FEATURES.md` atau `AUTH-GATED`; tiap batas anonim punya disposisi `[BATAS-xx]` ber-evidence; open-set pass selesai; 0 lead anonim OPEN; baris khusus auth = `AUTH-BLOCKED` |
 
 3. **FASE U = hunt aktif yang digerakkan pemahaman.** Per unit: OBSERVE → `MODEL:` → ≥3
    HYP berasal-observasi → uji (lihat `explore-first.md`). Tabel kelas di `floor-matrix.md`
@@ -42,9 +42,16 @@ registrasi/akun test. Akun adalah alat bantu **terakhir**, bukan langkah setup.
    - Klaim surface anonim habis **tidak sah** hanya karena endpoint sudah didaftar — wajib
      cakupan matriks + MODEL/HYP per host P1/P2. Matriks penuh tanpa HYP/ANOM = hunt kaku →
      kembali OBSERVE.
+   - **`AUTH-GATED`** = kontrol yang menabrak login sungguhan (redirect ke form login,
+     401 dengan challenge nyata). Catat di `FEATURES.md`, jangan diuji di fase anonim, dan
+     jangan jadikan alasan registrasi. Kontrol yang *tampak* butuh login tetapi request-nya
+     menjawab tanpa cookie adalah surface anonim, bukan `AUTH-GATED`.
 4. **Gate registrasi — semua benar sebelum akun dibuat:**
-   1. U1–U8 lulus + tertulis `UNAUTH_EXHAUSTED: ya — bukti U1..U8` di `NEXT.md`
-      (`AUTH-BLOCKED` tidak dihitung closed, tetapi justru alasan registrasi).
+   1. **Mentok anonim tercapai** (definisi `closeout.md` §2a): 2 round ekspansi 0
+      host/halaman/endpoint publik baru; tiap kontrol publik tercatat atau `AUTH-GATED`;
+      tiap endpoint JS/spec diprobe sekali tanpa cookie; tiap batas punya `[BATAS-xx]`
+      ber-evidence; 0 lead anonim OPEN. Tulis `UNAUTH_EXHAUSTED: ya — bukti U1..U8` di
+      `NEXT.md`. Gate ini **tidak** mensyaratkan `MUT 40/40` pada setiap 403.
    2. Ada kelas yang **struktural mustahil** tanpa sesi → tulis
       `AKUN_DIBUTUHKAN_KARENA: <alasan>`.
    3. `PROGRAM-RULES.md` mengizinkan akun test/multi-akun (atau tidak melarang); bila

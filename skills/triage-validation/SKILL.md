@@ -275,7 +275,7 @@ berhenti (bukti apa yang menyatakan prasyarat tak terjangkau). Jangan pernah
 menghapus temuan; pindahkan ke `NA-DISPROVED/` dengan alasan berkategori.
 Bucket ini masuk `PROBES.md` / laporan internal, bukan diklaim di judul submit.
 
-## SECOND-ORDER IMPACT & CHAIN GATE (WAJIB — overlay principal-engineer)
+## SECOND-ORDER IMPACT & CHAIN GATE (WAJIB — `methods/validation.md`)
 
 Sebelum menulis report, jawab 5 pertanyaan ini untuk setiap finding:
 

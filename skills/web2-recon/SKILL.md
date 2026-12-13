@@ -11,7 +11,7 @@ Full asset discovery from nothing to a prioritized URL list ready for hunting.
 
 ---
 
-## PHASE 0 OUTPUT (wajib — overlay `principal-engineer`)
+## PHASE 0 OUTPUT (wajib — `methods/surface.md`)
 
 Recon bukan hanya daftar URL. Output Phase 0 wajib **`PHASE0-INVENTORY.md`**
 (template `../bughunt-core/templates/PHASE0-INVENTORY.md`):

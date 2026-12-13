@@ -1,13 +1,24 @@
-# restricted-bypass — gate 401/403/404 (kategori bypass + sweep MUT)
+# restricted-bypass — uji batas 401/403/404 (inline, bounded)
 
-**Kapan dipakai.** Setiap kali muncul `401`, `403`, `404` mencurigakan, atau
-"access denied" — **sebelum** endpoint ditandai "protected"/DEAD. Route terbatas adalah
-target prioritas tinggi, bukan tembok.
+**Kapan dipakai.** Setiap kali muncul batas: `401`, `403`, `405`, `406`, `429`, atau `404`
+mencurigakan — **pada batch yang sama**, di fase anonim maupun setelah ada sesi. Ini bukan
+fase, bukan antrian yang menunggu inventaris selesai, dan bukan syarat gate registrasi.
+Route terbatas adalah surface, bukan tembok.
+
+**Prinsip.**
+
+- Prosedurnya **sama di semua fase**. Yang berubah hanya konteks auth yang tersedia.
+- **Bounded dulu:** 2–4 varian dari ≥2 keluarga relevan + kontrol negatif. `MUT 40` bukan
+  default dan bukan syarat menutup satu batas.
+- Route bernilai tinggi (`admin`, `api`, `internal`, `export`, `debug`, `actuator`, `auth`,
+  `graphql`) menyela antrean fitur untuk diperiksa lebih dalam; route statis/render biasa
+  cukup disposisi cepat lalu lanjut fitur berikutnya.
+- Jangan menutup batas dengan "catat dan lanjut" tanpa `[BATAS-xx]` ber-evidence.
 
 **Langkah.**
 
 1. **Baseline kontrol** (random path) + catat status/len/body; bandingkan tiap varian.
-2. **Uji 7 kategori, satu keluarga per baris:**
+2. **Pilih keluarga relevan** dari tabel; tidak wajib tujuh-tujuhnya untuk setiap route.
 
    | # | Kategori | Yang diuji |
    |---|---|---|
@@ -21,22 +32,30 @@ target prioritas tinggi, bukan tembok.
 
 3. **Kirim path mentah.** Client yang menormalisasi `..`/`//`/`%` diam-diam membuang
    mutasi → pakai `curl --path-as-is`, `http.client`, atau `diff_probe.py`.
-4. **Minimal 40 varian path** (`mutate_path.py`) + famili lain sebelum menyimpulkan
-   `FAILED`/DEAD. Tulis anotasi `MUT n/N` (N≥40) di baris `PROBES.md`.
-5. **Status per baris** (wajib + bukti):
-   `BYPASSED` · `FAILED` · `MUT n/N` · `AUTH-BLOCKED` · `NOT TESTED`.
-   `401 → 404/405` adalah **peta**, bukan HIT; `200 + data` adalah **HIT**.
-6. **`AUTH-BLOCKED`** = residual (butuh akun/izin policy), bukan closed dan bukan blocker
-   loop; sah hanya dengan `AUTH-EXHAUSTED:` atau `POLICY:` (lihat `access.md`).
+4. **Bounded pertama:** ≥2 kategori yang paling mungkin (biasanya path/encoding + method,
+   atau header + auth context) + 1 kontrol negatif. `401 → 404/405` adalah **peta**, bukan
+   HIT; `200 + data` adalah **HIT**.
+5. **Eskalasi hanya bila** salah satu benar: (a) route bernilai tinggi, (b) ada diferensial
+   status/len/body antar varian, (c) policy/klien menuntut bukti lebih dalam. Baru di sini
+   `mutate_path.py` dijalankan sebagai **sweep MUT**; tulis `MUT n/N seed=<seed>` dan
+   pastikan `n` = jumlah record evidence yang benar-benar ada. Tanpa itu, anotasi `MUT`
+   dianggap klaim kosong oleh gate.
+6. **Disposisi per batas** (wajib + evidence):
+   `[BATAS-xx] <host><path> | BYPASSED|FAILED|WAF-WALL|AUTH-BLOCKED | families: <...> | E-<n> | <tanggal>`
+   - `BYPASSED` → jalankan uji lanjutan pada data yang terbuka (IDOR/leak/action).
+   - `FAILED` → batas tertutup untuk keluarga yang diuji; bukan DEAD seluruh host.
+   - `WAF-WALL` → sebut vendor + gejalanya; lanjut `hunt-antibot`/`hunt-parser-bypass`.
+   - `AUTH-BLOCKED` → residual, sah hanya dengan `AUTH-EXHAUSTED:` atau `POLICY:`.
 7. **Safety.** `OPTIONS`/`HEAD` dulu; jangan kirim `DELETE`/`PUT`/`PATCH` ke route yang
    belum dipahami; write hanya objek/akun sendiri + marker `poc-`.
 
-**Yang dicatat di ledger.** Baris `PROBES.md` per route: status + `MUT n/N` + bukti
-(request/response atau nama file). Host-level "blocked" tidak sah hanya dari satu path —
-lihat klasifikasi per path di `surface.md`.
+**Yang dicatat di ledger.** Satu baris `[BATAS-xx]` per route batas di `PROBES.md`
+(status + families + `E-<n>`); `MUT n/N` hanya sebagai detail sweep dalam. Host-level
+"blocked" tidak sah hanya dari satu path — lihat klasifikasi per path di `surface.md`.
 
-**Gate yang memeriksa.** `probe_audit.py --all` → item `DEPTH` bila route 401/403 tanpa
-`MUT n/N` (atau `AUTH-BLOCKED` ber-bukti); `hunt_gate.py` menolak PASS selama ada `DEPTH`.
+**Gate yang memeriksa.** `probe_audit.py --all` → item `BATAS` bila baris batas tidak punya
+`E-<n>` yang cocok host/path, atau `MUT n/N` tanpa record evidence cukup; item `DEPTH`
+hanya untuk sweep dalam yang diklaim. `hunt_gate.py` menolak PASS selama ada item terbuka.
 
 **Rujukan skill.** `mutate_path.py` + `diff_probe.py` · `hunt-parser-bypass` §1b ·
 `security-arsenal` (403 quick reference + family modern) · `hunt-antibot` (WAF/challenge) ·

@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v2.0.0 — kontrak (kernel).
+<!-- BugHunt-skill v2.1.0 — kontrak (kernel).
      Canonical: AGENTS.md di root repo. Salinan terpasang: skills/bughunt-core/contract.md
      (hasil `python3 scripts/sync_contract.py`; jangan edit manual).
      Path relatif terhadap direktori skill (<skills-dir>/bughunt-core/...).
@@ -25,7 +25,7 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 0. **BOOT (sekali per target).** Buka ulang halaman policy, diff `scope.json` (aset baru, mobile, CIDR, klausul "all called URLs"), isi `PROGRAM-RULES.md` (UA/header/rps). Ledger belum ada → `hunt_init.py`. Target dari CLI tidak otomatis in-scope. Lulus `hunt_policy.py . --require-automation` sebelum traffic otomatis; ingest base recon user (jangan recon ulang dari nol).
 1. **SWEEP.** `host_sweep.py . --from <tiap file host> --merge` → `hosts.tsv` (disposisi, tech, blok, cluster, prioritas). Semua host dari sumber mana pun masuk `surface.txt`; file host di samping ledger tidak sah.
 2. **PICK.** `probe_audit.py . --all --next 15` → salin ke `NEXT.md` → ambil item teratas. Antrean wajib ≥3 probe yang bisa jalan tanpa user; item bersyarat masuk "Butuh user".
-3. **UNDERSTAND → HYP.** Per unit: OBSERVE (view-source, JS/source map, spec, sink, GTM, flow, integrasi, error, playbook tech) → tulis `MODEL: <host> …` → ≥3 `[HYP-xx] … (dari: <observasi>)` → uji. Baseline + route oracle host wajib sebelum menyimpulkan status. Daftar kelas = lantai, bukan batas.
+3. **UNDERSTAND → HYP.** Per unit: OBSERVE dimulai dari **DOM ter-render** (harvest kontrol → `FEATURES.md`, baru view-source/JS/source map/spec/sink/GTM/flow/integrasi/error/playbook tech) → tulis `MODEL: <host> …` → ≥3 `[HYP-xx] … (dari: <observasi>)` → uji. Baseline + route oracle host wajib sebelum menyimpulkan status. Daftar kelas = lantai, bukan batas.
 4. **PROBE + HARVEST.** Jalankan, tulis status per baris `PROBES.md` (HIT/DEAD/N-A + bukti), panen host/endpoint/param/secret baru → scope check → `surface.txt` + provenance → kembali ke SWEEP bila ada host baru. Secret/token mati tetap peta: catat endpoint pemakainya + 1 probe.
 5. **THINK (per lead/anomali, tertulis di `HUNT_LOG.md`).** (a) asumsi developer mana yang bisa salah? (b) efek state ini ke user/role/tenant lain, URL, email, webhook, cache, token? (c) kontrol negatif apa yang membedakan bug dari perilaku normal? Anomali → `[ANOM-xx]` sampai tertutup.
 6. **CHECKPOINT tiap ±25 probe.** Update `NEXT.md`/`HUNT_LOG.md`, audit ulang, isi antrean, **lanjut**.
@@ -55,7 +55,7 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 |---|---|---|
 | `hunt_policy.py` | scope + policy preflight; izin automation/DoS/multi-akun | blokir/izin (exit ≠ 0 = stop) |
 | `host_sweep.py` | semua sumber host → `hosts.tsv` | `LIVE/NO-DNS/NO-HTTP/OUT-OF-SCOPE`, tech, blok, cluster, prioritas P1–P3 |
-| `probe_audit.py --all` | status ledger | `OPEN`, `DEPTH` (MUT/NOVELTY), `HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED`, `COVERAGE-GAP`, `UNDERSTAND`, `QUEUE-STARVED`, `PRIMITIVE`, `ESCALATE` + antrean `--next` |
+| `probe_audit.py --all` | status ledger | `OPEN`, `DEPTH` (MUT), `BATAS` (evidence), `HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED`, `COVERAGE-GAP`, `FEATURE-GAP`, `UNDERSTAND`, `QUEUE-STARVED`, `PRIMITIVE`, `ESCALATE` + antrean `--next` |
 | `hunt_gate.py` | semua item di atas; menulis `AUDIT.json` | `GATE: PASS token=<…>` hanya bila 0 item terbuka; selain itu verdict + alasan |
 | `hunt_verify.py` | HIT (evidence ber-ID, host/path cocok), semua `findings/F-xx.md` (skema), sampel DEAD; `--replay` hanya file `# READ-ONLY` | `VERIFY.md` (`VERIFIED`/`WEAK`/`FAIL`); WEAK/FAIL = butuh bukti, bukan temuan |
 
@@ -63,7 +63,7 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 
 ## File state (di direktori hunt; template `skills/bughunt-core/templates/`)
 
-`PROBES.md` · `NEXT.md` · `DEADENDS.md` · `RADAR.md` · `HUNT_LOG.md` · `surface.txt` · `hosts.tsv` · `PRIMITIVES.md` · `findings/` · `INJECTION-MAP.md` (+ `PHASE0-INVENTORY.md`, `RESIDUALS.md`, `RECON-NOTES.md` bila relevan). Sesi baru harus bisa lanjut hanya dari file ini.
+`PROBES.md` · `NEXT.md` · `FEATURES.md` · `FEATURE-CARD.md` · `DEADENDS.md` · `RADAR.md` · `HUNT_LOG.md` · `surface.txt` · `hosts.tsv` · `PRIMITIVES.md` · `findings/` · `INJECTION-MAP.md` (+ `PHASE0-INVENTORY.md`, `RESIDUALS.md`, `RECON-NOTES.md` bila relevan). Sesi baru harus bisa lanjut hanya dari file ini.
 
 ## Routing: situasi → pemilik
 
@@ -71,6 +71,7 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 |---|---|
 | Loop, gate, batas keras, mode | `AGENTS.md` (kernel ini) |
 | Paham unit, `MODEL:`/HYP/ANOM, lantai≠batas | `skills/bughunt-core/methods/explore-first.md` |
+| Peta fitur ter-render, `FEATURES.md`, kontrol vs endpoint | `skills/bughunt-core/methods/feature-map.md` |
 | Recon, host sweep, baseline, route oracle, blokir, Phase 0 | `skills/bughunt-core/methods/surface.md` |
 | Akses, UNAUTH-first, registrasi/akun, ACCESS MODE | `skills/bughunt-core/methods/access.md` |
 | 401/403/404 bypass, MUT | `skills/bughunt-core/methods/restricted-bypass.md` |

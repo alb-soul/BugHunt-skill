@@ -20,8 +20,8 @@ konteks penuh/interupsi (handoff).
 2. **Surface Completion Gate** — klaim exhausted hanya bila **semua**:
    - `hunt_gate.py .` → `GATE: PASS token=<…>` + `AUDIT.json`: 0 `HOST-SWEEP`/
      `HOST-UNSWEPT`/`HOST-UNTOUCHED`, 0 `COVERAGE-GAP`, 0 `QUEUE-STARVED`, 0 `OPEN`
-     (termasuk HYP/ANOM), 0 `DEPTH`, 0 `UNDERSTAND`, 0 `PRIMITIVE`/`ESCALATE`; residual
-     `AUTH-BLOCKED` ber-bukti.
+     (termasuk HYP/ANOM), 0 `DEPTH`, 0 `BATAS`, 0 `FEATURE-GAP`, 0 `UNDERSTAND`,
+     0 `PRIMITIVE`/`ESCALATE`; residual `AUTH-BLOCKED` ber-bukti.
    - `hosts.tsv` mutakhir (re-sweep setelah ≥10 host baru); tiap host LIVE unik punya status
      tertutup + playbook tech dijalankan.
    - Tiap host `surface.txt` ≥1 vuln class; 0 param ID/objek belum dites; 0 JS belum
@@ -34,23 +34,40 @@ konteks penuh/interupsi (handoff).
    - Tiap flow ber-state punya `BTF x/12` (minimum tiga mutasi inti + 1 negative space; flow
      uang/identitas/role 12/12); 0 baris `INJECTION-MAP` `UNTESTED` untuk sanitizer
      `TIDAK`/`TAK-YAKIN`.
-   - Setiap 401/403/404 mencurigakan punya hasil kategori bypass (`BYPASSED`/`FAILED`/
-     `AUTH-BLOCKED`/`sweep MUT`), bukan `NOT TESTED`.
-   - **Open-set pass selesai:** `NOVELTY: 20/20 seed=<4hex>` + 20 baris `[NOV-xx]`.
+   - Setiap 401/403/404 mencurigakan punya disposisi `[BATAS-xx]` dengan `E-<n>` yang
+     host/path-nya cocok (`BYPASSED`/`FAILED`/`WAF-WALL`/`AUTH-BLOCKED`), bukan `NOT TESTED`
+     dan bukan "catat dan lanjut". Anotasi sweep hanya sah bila record evidence mencukupi.
+   - **Open-set pass dijalankan sebagai sinyal:** `20/20 seed=<4hex>` + 20 baris
+     `[NOV-xx]` dicetak di laporan/antrean; ia bukan syarat PASS dan tidak menahan gate.
    - 0 secret/token mati tanpa endpoint pemakainya + 1 probe; 0 temuan manual tanpa
      triage/PoC; 0 nuclei medium/high tanpa review; semua hipotesis Tier-1 berstatus + bukti.
    - 0 host tanpa status scope; tiap finding punya catatan second-order/chain; tiap finding
      sudah re-triage setelah chain + verifikasi independen.
    - `PHASE0-INVENTORY.md` + coverage matrix + residual risk terisi.
    Jika belum → **LANJUT. Jangan tanya.**
-3. **Open-set pass (sekali per target, sebelum klaim exhausted).** Tulis 20 hipotesis **dari
-   nol** tanpa membuka skill/template/`PROBES.md` — dari teknologi, respons aneh, intuisi
-   arsitektur, atau "kalau saya developer malas, di mana saya lupa?". Simpan sebagai baris
-   nyata di luar blok kode:
-   `NOVELTY: 20/20 seed=<4hex>` + `- [NOV-01] … | DEAD (bukti: req-123.log) | <tanggal>`.
-   Hipotesis yang sudah ada di matriks/skill tidak dihitung — ganti baru. Tiap hipotesis butuh
-   bukti request/response nyata. Temuan meta (kelas baru) → `RADAR.md` + `hunt-news.md`.
-   Gate `--depth` menandai `NOVELTY` hilang/<20/`[NOV-xx]` <20.
+2a. **Mentok surface anonim (definisi untuk gate registrasi).** Surface anonim dianggap
+   mentok hanya bila **semua** benar:
+   - 2 round ekspansi berturut-turut 0 host, 0 halaman publik, 0 endpoint publik baru.
+   - Setiap kontrol yang ter-render di halaman publik ada di `FEATURES.md` dengan lensa
+     `rendered`, atau sudah `AUTH-GATED` karena menabrak login sungguhan.
+   - Setiap endpoint JS/spec/route tersembunyi sudah diprobe **sekali tanpa cookie**:
+     `200 + data` menjadi kartu fitur anonim; `401/403` menjadi `[BATAS-xx]`.
+   - Setiap batas di surface itu punya `[BATAS-xx]` ber-`E-<n>` (bounded, bukan `MUT 40/40`
+     untuk semua route) atau `AUTH-BLOCKED` ber-bukti.
+   - Fitur anonim yang mengubah state atau membawa ID sudah dikartu (`FEATURE-CARD.md`);
+     navigasi murni cukup `nav-only`.
+   - 0 lead anonim `OPEN`.
+   `AUTH-GATED` **tidak** menggagalkan mentok anonim; ia justru sisa yang boleh memicu
+   registrasi setelah policy mengizinkan. Lihat `access.md` gate registrasi.
+3. **Open-set pass (sekali per target, sinyal — bukan syarat STOP).** Tulis 20 hipotesis
+   **dari nol** tanpa membuka skill/template/`PROBES.md` — dari teknologi, respons aneh,
+   intuisi arsitektur, atau "kalau saya developer malas, di mana saya lupa?". Simpan sebagai
+   baris nyata di luar blok kode:
+   `20/20 seed=<4hex>` + `- [NOV-01] … | DEAD (bukti: req-123.log) | <tanggal>`.
+   Hipotesis yang sudah ada di matriks/skill tidak dihitung — ganti baru. Tiap hipotesis
+   butuh bukti request/response nyata. Temuan meta (kelas baru) → `RADAR.md` +
+   `hunt-news.md`. Gate mencetak sinyal kekakuan; nilai <20 tidak
+   menahan PASS.
 4. **Audit closeout (coverage).** Tiga fakta harus terbukti: (a) **identity lane** tercatat
    (`unauth`/`single`/`dual`, setara ACCESS_MODE); (b) **untested shapes = 0** untuk Tier-1 —
    tiap entri `surface.txt` pernah menerima test event atau punya pengecualian sah
@@ -73,11 +90,12 @@ konteks penuh/interupsi (handoff).
 8. **Runner.** `hunt_runner.py` berhenti sebagai **PAUSED** saat batas safety/stale/gagal;
    PAUSED bukan `GATE-PASS`. Setelah compaction, aksi pertama = `hunt_gate.py`.
 
-**Yang dicatat di ledger.** `NEXT.md`, `HUNT_LOG.md`, `PROBES.md`, `RADAR.md`, `DEADENDS.md`,
-`PHASE0-INVENTORY.md`, `RECON-NOTES.md`, `RESIDUALS.md`.
+**Yang dicatat di ledger.** `NEXT.md`, `HUNT_LOG.md`, `PROBES.md`, `FEATURES.md`,
+`FEATURE-CARD.md`, `RADAR.md`, `DEADENDS.md`, `PHASE0-INVENTORY.md`, `RECON-NOTES.md`,
+`RESIDUALS.md`.
 
 **Gate yang memeriksa.** `hunt_gate.py` (penentu PASS; menulis `AUDIT.json`), `probe_audit.py
---all` (item di atas), `hunt_verify.py` (sebelum lapor).
+--all` (item di atas, termasuk `BATAS` dan `FEATURE-GAP`), `hunt_verify.py` (sebelum lapor).
 
 **Rujukan.** `validation.md` (klaim/verify) · `surface.md` (sweep/baseline) · `flow-abuse.md`
 (BTF/INJECTION-MAP) · `resources/tech-playbooks.md`.

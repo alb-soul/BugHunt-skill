@@ -29,8 +29,8 @@ Semantik status:
   HIT / DEAD / N-A                   -> tertutup
 
 Exit code:
-  0 = bersih/residual (tidak ada baris OPEN/DEPTH yang bisa dikerjakan)
-  1 = masih ada baris OPEN / NOT TESTED / PARTIAL / DEPTH (MUT/NOVELTY)
+  0 = bersih/residual (tidak ada baris OPEN/DEPTH/BATAS/FEATURE yang bisa dikerjakan)
+  1 = masih ada baris OPEN / NOT TESTED / PARTIAL / DEPTH / BATAS / FEATURE-GAP
   2 = argumen salah
   3 = tidak ada ledger hunt di direktori itu (bukan sesi hunt; jangan diblokir)
 """
@@ -764,76 +764,425 @@ def _mut_annotation(text: str) -> tuple[int, int] | None:
     return int(m.group(1)), int(m.group(2))
 
 
-def scan_depth(target: str, min_mut: int = 40) -> list[dict]:
-    """Baris DEAD/FAILED pada surface terlarang yang belum punya sweep MUT.
+def load_evidence(target: str) -> dict[str, dict]:
+    """Peta E-<n> → record evidence.jsonl (record tanpa id diabaikan)."""
+    path = os.path.join(target, "evidence.jsonl")
+    out: dict[str, dict] = {}
+    if not os.path.isfile(path):
+        return out
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(rec, dict):
+                    continue
+                rid = str(rec.get("id") or "").strip().upper()
+                if rid:
+                    out[rid] = rec
+    except OSError:
+        pass
+    return out
 
-    Aturan kontrak: route 401/403 tidak boleh ditutup DEAD sebelum
-    `MUT >= min_mut` varian dengan seed tercatat. Fungsi ini menemukan
-    baris yang melanggar — termasuk yang menulis `MUT 5/10` (target < min).
+
+def _record_hay(rec: dict) -> str:
+    return ((rec.get("cmd") or "") + "\n" + (rec.get("out_head") or "")).lower()
+
+
+def _record_matches(rec: dict, host: str, path: str) -> bool:
+    hay = _record_hay(rec)
+    host_ok = (not host) or host.lower() in hay
+    path_ok = (not path) or path.lower() in hay
+    return host_ok and path_ok
+
+
+def _refs_in(text: str) -> list[str]:
+    return [f"E-{n}" for n in EV_ID_RE.findall(text)]
+
+
+def _refs_match(text: str, evidence: dict[str, dict]) -> bool:
+    hosts = [h.lower() for h in HOST_TOKEN_RE.findall(text)]
+    paths = [p.lower() for p in PATH_TOKEN_RE.findall(text)]
+    if not hosts and not paths:
+        return any(rid.upper() in evidence for rid in _refs_in(text))
+    for rid in _refs_in(text):
+        rec = evidence.get(rid.upper())
+        if not rec:
+            continue
+        if any(_record_matches(rec, h, p) for h in hosts for p in (paths or [""])):
+            return True
+    return False
+
+
+BATAS_RE = re.compile(r"\[BATAS-[A-Za-z0-9]+\]", re.I)
+BATAS_STATUS = ("BYPASSED", "FAILED", "WAF-WALL", "AUTH-BLOCKED")
+
+
+def scan_batas(target: str) -> list[dict]:
+    """Setiap batas 401/403/405/406/429 wajib `[BATAS-xx]` ber-evidence.
+
+    - Baris `[BATAS-…]` tanpa status jelas / tanpa `E-<n>` / E tidak cocok
+      host-path / klaim `MUT n/N` melebihi jumlah record → item.
+    - Baris DEAD/FAILED pada surface terlarang tanpa rujukan BATAS → item.
     """
     path = os.path.join(target, "PROBES.md")
     body = strip_fences(read(path))
+    evidence = load_evidence(target)
+    out = []
+    for i, line in enumerate(body.splitlines(), 1):
+        s = line.strip()
+        if not s:
+            continue
+        has_batas = bool(BATAS_RE.search(s))
+        if has_batas:
+            upper = s.upper()
+            if "OPEN" in upper and not any(st in upper for st in BATAS_STATUS):
+                out.append(
+                    {
+                        "file": "PROBES.md",
+                        "line": i,
+                        "kind": "BATAS",
+                        "priority": 78,
+                        "text": s[:240],
+                        "reason": "batas belum berdisposisi (OPEN)",
+                    }
+                )
+                continue
+            if not any(st in upper for st in BATAS_STATUS):
+                out.append(
+                    {
+                        "file": "PROBES.md",
+                        "line": i,
+                        "kind": "BATAS",
+                        "priority": 78,
+                        "text": s[:240],
+                        "reason": "status BATAS tidak dikenal (BYPASSED/FAILED/WAF-WALL/AUTH-BLOCKED)",
+                    }
+                )
+                continue
+            refs = _refs_in(s)
+            if not refs:
+                out.append(
+                    {
+                        "file": "PROBES.md",
+                        "line": i,
+                        "kind": "BATAS",
+                        "priority": 78,
+                        "text": s[:240],
+                        "reason": "BATAS tanpa E-<n> (evidence tidak bisa diaudit)",
+                    }
+                )
+                continue
+            if not _refs_match(s, evidence):
+                out.append(
+                    {
+                        "file": "PROBES.md",
+                        "line": i,
+                        "kind": "BATAS",
+                        "priority": 78,
+                        "text": s[:240],
+                        "reason": "E-<n> tidak ada / host-path record tidak cocok dengan baris BATAS",
+                    }
+                )
+                continue
+            mut = _mut_annotation(s)
+            if mut and mut[0] > len(set(refs)):
+                out.append(
+                    {
+                        "file": "PROBES.md",
+                        "line": i,
+                        "kind": "BATAS",
+                        "priority": 78,
+                        "text": s[:240],
+                        "reason": f"klaim MUT {mut[0]}/{mut[1]} tetapi record evidence hanya {len(set(refs))}",
+                    }
+                )
+            continue
+
+        status, text = classify_line(line)
+        if status != "closed":
+            continue
+        if not RESTRICTED_HINT.search(text):
+            continue
+        if not re.search(r"\b(DEAD|FAILED)\b", text, re.I):
+            continue
+        if _mut_annotation(text):
+            continue  # legacy sweep: diperiksa scan_depth
+        # baris yang merujuk disposisi BATAS (bukan baris disposisi itu sendiri) sah
+        if re.search(r"lihat\s+\[?BATAS-|→\s*\[?BATAS-|BATAS-\d+\s*\|", text, re.I):
+            continue
+        out.append(
+            {
+                "file": "PROBES.md",
+                "line": i,
+                "kind": "BATAS",
+                "priority": 72,
+                "text": text[:240],
+                "reason": "batas ditutup tanpa disposisi [BATAS-xx] ber-E-<n>",
+            }
+        )
+    return out
+
+
+def scan_depth(target: str, min_mut: int = 40) -> list[dict]:
+    """Validasi klaim sweep MUT: selesai, target wajar, evidence cukup.
+
+    `MUT` bukan default; fungsi ini hanya memeriksa klaim yang sudah ditulis.
+    `min_mut` dipertahankan untuk kompatibilitas CLI; nilai kecil sah selama
+    record evidence mencukupi.
+    """
+    path = os.path.join(target, "PROBES.md")
+    body = strip_fences(read(path))
+    evidence = load_evidence(target)
     out = []
     for i, line in enumerate(body.splitlines(), 1):
         status, text = classify_line(line)
         if status != "closed":
             continue
-        upper = text.upper()
-        if not any(t in upper for t in ("DEAD", "FAILED")):
-            continue
-        if not RESTRICTED_HINT.search(text):
-            continue
         mut = _mut_annotation(text)
         if mut is None:
+            continue
+        done, planned = mut
+        refs = set(_refs_in(text))
+        reason = ""
+        if planned < 1 or done > planned:
+            reason = f"anotasi MUT tidak masuk akal: {done}/{planned}"
+        elif done < planned:
+            reason = f"sweep belum selesai: {done}/{planned}"
+        elif done > len(refs):
+            reason = f"klaim MUT {done}/{planned} tetapi record evidence hanya {len(refs)}"
+        if reason:
             out.append(
                 {
                     "file": "PROBES.md",
                     "line": i,
                     "text": text[:240],
-                    "reason": f"DEAD pada surface terlarang tanpa anotasi MUT n/{min_mut}",
+                    "reason": reason,
+                }
+            )
+    return out
+
+
+NOVELTY_RE = re.compile(r"NOVELTY:\s*(\d+)\s*/\s*(\d+)\s+seed=([0-9a-fA-F]{4,})")
+def novelty_signal(target: str) -> dict:
+    """Open-set pass = sinyal kekakuan, bukan syarat PASS."""
+    body = strip_fences(read(os.path.join(target, "PROBES.md")))
+    m = NOVELTY_RE.search(body)
+    rows = len(re.findall(r"^\s*[-*]\s*\[NOV-", body, re.M))
+    declared = int(m.group(1)) if m else 0
+    total = int(m.group(2)) if m else 0
+    return {
+        "declared": declared,
+        "total": total,
+        "rows": rows,
+        "ok": bool(m) and declared >= 20 and total >= 20 and rows >= 20,
+    }
+
+
+FEAT_ROW = re.compile(r"^\|\s*(FEAT-\d+)\s*\|")
+FEAT_EXEMPT = {"AUTH-GATED", "NAV-ONLY", "DEAD"}
+FEAT_CARD_REQUIRED = ("HAPPY", "BATAS")
+CARD_START = re.compile(r"^#{2,4}\s+(FEAT-\d+)")
+CARD_SLOT = re.compile(r"^\s*[-*]\s*(HAPPY|BATAS|OTHER|WEIRD|HIDDEN|AUTH)\s*[:\-|]\s*(.*)$", re.I)
+
+
+def parse_features(target: str) -> list[dict]:
+    """Baca baris `| FEAT-xxx | … |` dari FEATURES.md (abaikan contoh ber-#)."""
+    path = os.path.join(target, "FEATURES.md")
+    if not os.path.isfile(path):
+        return []
+    out = []
+    for i, line in enumerate(read(path).splitlines(), 1):
+        s = line.strip()
+        if not FEAT_ROW.match(s):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if len(cells) < 10:
+            continue
+        out.append(
+            {
+                "id": cells[0],
+                "host": cells[1].lower(),
+                "page": cells[2],
+                "lens": cells[3].lower(),
+                "kind": cells[4].lower(),
+                "label": cells[5],
+                "target": cells[6],
+                "interest": cells[7].lower(),
+                "status": cells[8].upper(),
+                "evidence": cells[9],
+                "line": i,
+            }
+        )
+    return out
+
+
+def _feature_path(feature: dict) -> str:
+    tgt = feature.get("target", "")
+    m = re.search(r"(/[A-Za-z0-9._~?=&{}%-]{2,})", tgt)
+    return m.group(1) if m else ""
+
+
+def _slot_ok(slot_text: str, feature: dict, evidence: dict[str, dict]) -> bool:
+    refs = _refs_in(slot_text)
+    if not refs:
+        return False
+    path = _feature_path(feature)
+    host = "" if feature.get("host") in ("-", "") else feature["host"]
+    for rid in refs:
+        rec = evidence.get(rid.upper())
+        if rec and _record_matches(rec, host, path):
+            return True
+    return False
+
+
+def scan_feature_gap(target: str) -> list[dict]:
+    """App P1/P2 yang disentuh wajib punya minimal satu baris lensa `rendered`."""
+    hosts = load_hosts_tsv(target)
+    if not hosts:
+        return []
+    features = parse_features(target)
+    rendered = {f["host"] for f in features if f["lens"] == "rendered"}
+    probes = strip_fences(read(os.path.join(target, "PROBES.md"))).lower()
+    out = []
+    for host, row in hosts.items():
+        if row.get("disposition") != "LIVE" or row.get("tier") not in ("P1", "P2"):
+            continue
+        if not _token_in(probes, host):
+            continue  # belum disentuh → urusan HOST-UNTOUCHED
+        tech = (row.get("tech") or "").lower()
+        is_app = bool((row.get("title") or "").strip()) or any(
+            t in tech for t in ("react", "next", "vue", "angular", "svelte", "nuxt", "wordpress",
+                               "laravel", "django", "flask", "spring", "rails", "shopify")
+        )
+        if not is_app or host in rendered:
+            continue
+        out.append(
+            {
+                "file": "FEATURES.md",
+                "line": 0,
+                "kind": "FEATURE-GAP",
+                "priority": 76,
+                "text": f"FEATURE-GAP [{row.get('tier')}] {host}: belum ada baris lensa `rendered`"
+                        " — harvest DOM ter-render (feature_harvest.py) sebelum MODEL/lantai kelas",
+            }
+        )
+    out.sort(key=lambda x: -x["priority"])
+    return out
+
+
+def _parse_cards(target: str) -> dict[str, str]:
+    """Kembalikan {FEAT-id: blok teks kartu} dari FEATURE-CARD.md."""
+    path = os.path.join(target, "FEATURE-CARD.md")
+    if not os.path.isfile(path):
+        return {}
+    cards: dict[str, list[str]] = {}
+    cur = ""
+    for line in read(path).splitlines():
+        m = CARD_START.match(line.strip())
+        if m:
+            cur = m.group(1).upper()
+            cards.setdefault(cur, [])
+        if cur:
+            cards[cur].append(line)
+    return {k: "\n".join(v) for k, v in cards.items()}
+
+
+def scan_feature_cards(target: str) -> list[dict]:
+    """Fitur high-interest yang belum dikartu / slot HAPPY+BATAS belum ber-evidence."""
+    features = parse_features(target)
+    if not features:
+        return []
+    cards = _parse_cards(target)
+    evidence = load_evidence(target)
+    out = []
+    for f in features:
+        if f["interest"] != "high" or f["kind"] in ("nav", "link"):
+            continue
+        if f["status"] in FEAT_EXEMPT:
+            continue
+        card = cards.get(f["id"].upper(), "")
+        if not card:
+            out.append(
+                {
+                    "file": "FEATURES.md",
+                    "line": f["line"],
+                    "kind": "FEATURE-CARD",
+                    "priority": 74,
+                    "text": f"FEATURE-CARD {f['id']} {f['label']} ({f['host']} {f['target']}): "
+                            "belum ada kartu (HAPPY + BATAS) di FEATURE-CARD.md",
                 }
             )
             continue
-        done, planned = mut
-        if planned < min_mut:
+        missing = []
+        for slot in FEAT_CARD_REQUIRED:
+            slot_text = ""
+            for line in card.splitlines():
+                sm = CARD_SLOT.match(line)
+                if sm and sm.group(1).upper() == slot:
+                    slot_text = line
+                    break
+                if line.strip().startswith("|"):
+                    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                    if cells and cells[0].upper() == slot:
+                        slot_text = " | ".join(cells)
+                        break
+            if not slot_text:
+                missing.append(f"{slot} tidak ada")
+                continue
+            upper = slot_text.upper()
+            if any(tok in upper for tok in ("OPEN", "PARTIAL", "TODO", "NOT TESTED")):
+                missing.append(f"{slot} belum ditutup")
+                continue
+            if not _slot_ok(slot_text, f, evidence):
+                missing.append(f"{slot} tanpa E-<n> yang cocok")
+        if missing:
             out.append(
                 {
-                    "file": "PROBES.md",
-                    "line": i,
-                    "text": text[:240],
-                    "reason": f"target sweep {planned} < minimum {min_mut}",
+                    "file": "FEATURE-CARD.md",
+                    "line": 0,
+                    "kind": "FEATURE-CARD",
+                    "priority": 74,
+                    "text": f"FEATURE-CARD {f['id']} {f['label']}: " + "; ".join(missing),
                 }
             )
-        elif done < planned:
+    return out
+
+
+def feature_queue(target: str) -> list[dict]:
+    """Antrean fitur: high-interest belum dikartu, lalu medium belum diuji."""
+    features = parse_features(target)
+    cards = _parse_cards(target)
+    out = []
+    for f in features:
+        if f["status"] in FEAT_EXEMPT or f["kind"] in ("nav",):
+            continue
+        if f["interest"] == "high" and f["id"].upper() not in cards:
             out.append(
                 {
-                    "file": "PROBES.md",
-                    "line": i,
-                    "text": text[:240],
-                    "reason": f"sweep belum selesai: {done}/{planned}",
+                    "file": "FEATURES.md",
+                    "line": f["line"],
+                    "kind": "FEATURE-QUEUE",
+                    "priority": 70,
+                    "text": f"KARTU {f['id']} {f['label']} ({f['host']} {f['target']}) — "
+                            "HAPPY + BATAS dalam satu batch",
                 }
             )
-    novelty = re.search(r"NOVELTY:\s*(\d+)\s*/\s*(\d+)\s+seed=([0-9a-fA-F]{4,})", body)
-    nov_rows = len(re.findall(r"^\s*[-*]\s*\[NOV-", body, re.M))
-    ok = bool(novelty) and int(novelty.group(1)) >= 20 and int(novelty.group(2)) >= 20
-    reason = ""
-    if not ok:
-        reason = (
-            "open-set pass §0D-2 belum ada (tulis NOVELTY: 20/20 seed=<4hex>)"
-            if not novelty
-            else f"NOVELTY {novelty.group(1)}/{novelty.group(2)} < 20/20"
-        )
-    elif nov_rows < 20:
-        reason = f"baris [NOV-xx] baru {nov_rows}/20"
-    if reason:
-        out.append(
-            {
-                "file": "PROBES.md",
-                "line": 1,
-                "text": "NOVELTY: 20/20 seed=<4hex> + 20 baris [NOV-xx]",
-                "reason": reason,
-            }
-        )
+        elif f["interest"] == "medium" and f["status"] == "NEW":
+            out.append(
+                {
+                    "file": "FEATURES.md",
+                    "line": f["line"],
+                    "kind": "FEATURE-QUEUE",
+                    "priority": 50,
+                    "text": f"UJI {f['id']} {f['label']} ({f['host']} {f['target']})",
+                }
+            )
     return out
 
 
@@ -843,18 +1192,19 @@ def main() -> int:
     p.add_argument("--json", action="store_true", dest="as_json")
     p.add_argument("--max", type=int, default=20, dest="max_items")
     p.add_argument("--coverage", action="store_true", help="ikut audit surface.txt (M17)")
-    p.add_argument("--depth", action="store_true", help="audit kedalaman sweep MUT (401/403)")
-    p.add_argument("--min-mut", type=int, default=40, help="minimum varian MUT untuk route terlarang")
+    p.add_argument("--depth", action="store_true", help="audit batas: disposisi [BATAS-xx] + klaim MUT")
+    p.add_argument("--min-mut", type=int, default=40, help="(kompatibilitas) tidak lagi menjadi minimum wajib")
     p.add_argument("--strict", action="store_true", help="AUTH-BLOCKED dihitung sebagai blocker (lama)")
     p.add_argument("--hosts", action="store_true", help="gate host: hosts.tsv (host_sweep.py) + host LIVE unik disentuh")
     p.add_argument("--understand", action="store_true", help="gate explore-first: host P1/P2 tersentuh wajib MODEL + ≥N HYP")
     p.add_argument("--min-hyp", type=int, default=3, help="minimum HYP berasal-observasi per host P1/P2")
     p.add_argument("--primitives", action="store_true", help="gate PRIMITIVE/ESCALATE: HIT/ANOM → P-xx + tangga eskalasi berstatus")
-    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts --understand --primitives")
+    p.add_argument("--features", action="store_true", help="gate FEATURE-GAP + kartu HAPPY/BATAS (FEATURES.md)")
+    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts --understand --primitives --features")
     p.add_argument("--next", type=int, default=0, metavar="N", help="cetak N item antrean kerja berikutnya (urut prioritas)")
     args = p.parse_args()
     if args.all:
-        args.coverage = args.depth = args.hosts = args.understand = args.primitives = True
+        args.coverage = args.depth = args.hosts = args.understand = args.primitives = args.features = True
 
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
@@ -880,6 +1230,7 @@ def main() -> int:
         if not x.get("conditional") and not CONDITIONAL.search(x.get("text", ""))
     ]
     depth_items = scan_depth(target, args.min_mut) if args.depth else []
+    batas_items = scan_batas(target) if args.depth else []
 
     coverage_items: list[dict] = []
     if args.coverage:
@@ -894,16 +1245,20 @@ def main() -> int:
     understand_items = scan_understanding(target, args.min_hyp) if args.understand else []
     primitive_items = scan_primitives(target) if args.primitives else []
     escalate_items = scan_escalation(target) if args.primitives else []
+    feature_items = (scan_feature_gap(target) + scan_feature_cards(target)) if args.features else []
+    fqueue = feature_queue(target) if args.features else []
+    novelty = novelty_signal(target)
     origin = hit_origin(target)
     gaps = (
         len(open_items) + len(depth_items) + len(coverage_items) + len(host_items)
         + len(understand_items) + len(primitive_items) + len(escalate_items)
+        + len(batas_items) + len(feature_items)
     )
     starved = scan_queue_starved(next_items, gaps)
 
     work = (
         open_items or depth_items or coverage_items or host_items or understand_items
-        or primitive_items or escalate_items or starved or runnable_next
+        or primitive_items or escalate_items or batas_items or feature_items or starved or runnable_next
     )
     verdict = "blocked" if work else ("residual" if blocked_items else "clean")
     if args.strict and blocked_items:
@@ -911,6 +1266,9 @@ def main() -> int:
 
     queue: list[dict] = []
     if args.next:
+        queue += batas_items
+        queue += feature_items
+        queue += fqueue
         queue += [dict(it, kind="QUEUE") for it in starved]
         queue += [dict(it, kind="PROBE-OPEN") for it in open_items]
         queue += [dict(it, kind="PROBE-NEXT") for it in runnable_next]
@@ -934,8 +1292,12 @@ def main() -> int:
         "primitive_count": len(primitive_items),
         "escalate_count": len(escalate_items),
         "hit_origin": origin,
+        "novelty": novelty,
         "starved": bool(starved),
         "depth_count": len(depth_items),
+        "batas_count": len(batas_items),
+        "feature_count": len(feature_items),
+        "feature_queue_count": len(fqueue),
         "next_count": len(next_items),
         "next_runnable": len(runnable_next),
         "open_items": open_items[: args.max_items],
@@ -946,6 +1308,8 @@ def main() -> int:
         "primitive_items": primitive_items[: args.max_items],
         "escalate_items": escalate_items[: args.max_items],
         "depth_items": depth_items[: args.max_items],
+        "batas_items": batas_items[: args.max_items],
+        "feature_items": feature_items[: args.max_items],
         "next_items": next_items[: args.max_items],
         "queue": queue,
     }
@@ -958,7 +1322,8 @@ def main() -> int:
             f"OPEN: {len(open_items)} | BLOCKED-AUTH: {len(blocked_items)} | "
             f"COVERAGE-GAP: {len(coverage_items)} | HOST: {len(host_items)} | UNDERSTAND: {len(understand_items)} | "
             f"PRIMITIVE: {len(primitive_items)} | ESCALATE: {len(escalate_items)} | "
-            f"DEPTH: {len(depth_items)} | NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
+            f"DEPTH: {len(depth_items)} | BATAS: {len(batas_items)} | FEATURE: {len(feature_items)} | "
+            f"NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
         )
         total_hit = sum(origin.values())
         if total_hit:
@@ -967,6 +1332,10 @@ def main() -> int:
                 f"HIT-ORIGIN: HYP {origin['hyp']} · ANOM {origin['anom']} · NOV {origin['nov']} · lantai {origin['floor']}"
                 + ("  ⚠ semua HIT dari lantai kelas — hunt mungkin terlalu kaku, kembali ke OBSERVE" if not explore else "")
             )
+        print(
+            f"NOVELTY: {novelty['declared']}/{novelty['total']} baris={novelty['rows']}"
+            + ("" if novelty["ok"] else "  (sinyal: open-set pass belum 20/20 — bukan syarat PASS)")
+        )
         for it in starved:
             print(f"  {it['text']}")
         for it in understand_items[: args.max_items]:
@@ -974,6 +1343,10 @@ def main() -> int:
         for it in primitive_items[: args.max_items]:
             print(f"  {it['text']}")
         for it in escalate_items[: args.max_items]:
+            print(f"  {it['text']}")
+        for it in batas_items[: args.max_items]:
+            print(f"  BATAS [{it['file']}:{it['line']}] {it['reason']}: {it['text']}")
+        for it in feature_items[: args.max_items]:
             print(f"  {it['text']}")
         for it in open_items[: args.max_items]:
             print(f"  [{it['file']}:{it['line']}] {it['text']}")

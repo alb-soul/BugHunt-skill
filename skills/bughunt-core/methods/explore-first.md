@@ -6,15 +6,18 @@ HIT/ANOM mengubah pemahaman. Dijalankan **sebelum** baris kelas apa pun.
 **Langkah.** Siklus inline (bukan fase):
 `OBSERVE → MODEL → HYP (≥3, dari observasi) → TEST → ANOM? → RE-MODEL → lantai kelas`.
 
-1. **OBSERVE** — kumpulkan fakta mentah target ini (tabel sumber di bawah). Tujuannya
-   pertanyaan, bukan centang.
+1. **OBSERVE** — kumpulkan fakta mentah target ini (tabel sumber di bawah). Urutan lensa:
+   **DOM ter-render dulu** (kontrol yang dilihat manusia), baru view-source/JS/spec. Tujuannya
+   pertanyaan, bukan centang. Hasil harvest kontrol masuk `FEATURES.md` (`feature-map.md`);
+   halaman yang hanya dianalisis dari bundle belum dianggap dipahami.
 2. **MODEL** — tulis 1 baris di `PROBES.md`, ≥80 karakter, tanpa `|`:
    `MODEL: app.acme.com — SPA React; aktor guest/user/merchant/admin (role dari JWT claim r);
    data: invoice, payout; trust: merchant_id dari body, harga dihitung client;
    state: draft→submitted→paid via webhook; output: email + PDF;
    asumsi dev: admin route cukup disembunyikan di bundle.`
    Isi minimum: fungsi, aktor/role, data sensitif, **nilai yang dikontrol client tapi
-   dipercaya server**, state & transisi, konsumen output, asumsi developer.
+   dipercaya server**, state & transisi, konsumen output, asumsi developer, dan **≥1
+   fitur/kontrol ter-render** (atau alasan eksplisit halaman tidak punya kontrol).
 3. **HYP** — turunkan ≥3 hipotesis **spesifik target**, sebutkan asal observasi:
    `- [HYP-01] app.acme.com POST /api/v2/payouts menerima merchant_id dari body → payout ke
    merchant lain (dari: main.8f2.js fetch payout + MODEL trust) | OPEN | <tanggal>`
@@ -35,6 +38,7 @@ daftar mana pun.
 
 | Sumber | Pertanyaan yang dikejar |
 |---|---|
+| **DOM ter-render** (`feature_harvest.py`, dump aksesibilitas/HTML setelah JS) | Kontrol yang dilihat manusia: tombol, nav, form, input file, menu, modal, pagination, settings. Apa yang bisa dilakukan aktor sekarang? mana yang mengubah state? mana yang membawa ID/objek? mana yang menabrak login (`AUTH-GATED`)? |
 | View-source HTML | Komentar dev? hidden input? config inline (`__INITIAL_STATE__`, `__NEXT_DATA__`, `apiBase`)? data-attribute ID/role? CSP/host lain? template engine? |
 | JS bundle (`jsluice`, `js-beautify`, `synchrony`) | Tabel route (termasuk yang disembunyikan UI)? cek role/flag di client? API base/versi/host internal? GraphQL/WS? listener `postMessage`? sink DOM? key/token? fitur beta? |
 | Source map (`sourcemapper`) | Source asli → `source-audit`: middleware auth, validator, field model, endpoint admin, TODO/hack. |
@@ -50,16 +54,19 @@ daftar mana pun.
 
 **Anti-pola.** Baris lantai sebelum ada `MODEL:` · HYP generik tanpa nama route/field/flag/
 role · menutup respons aneh tanpa `ANOM-xx` · "sudah lihat JS" tanpa artefak (route/flag/sink
-masuk `surface.txt`/`INJECTION-MAP.md`/HYP) · membaca source/JS hanya untuk mencari secret.
+masuk `surface.txt`/`INJECTION-MAP.md`/HYP) · membaca source/JS hanya untuk mencari secret ·
+menyimpulkan daftar fitur dari bundle tanpa pernah mengharvest kontrol ter-render.
 
-**Yang dicatat di ledger.** `MODEL:` + `[HYP-xx]`/`[ANOM-xx]` di `PROBES.md`;
-`sink` di `INJECTION-MAP.md`; host/endpoint baru di `surface.txt` + provenance.
+**Yang dicatat di ledger.** `MODEL:` + `[HYP-xx]`/`[ANOM-xx]` di `PROBES.md`; kontrol
+ter-render + endpoint tanpa cookie di `FEATURES.md`; `sink` di `INJECTION-MAP.md`;
+host/endpoint baru di `surface.txt` + provenance.
 
 **Gate yang memeriksa.** `probe_audit.py --understand` (bagian `--all`): tiap host LIVE
 representatif P1/P2 yang tersentuh wajib punya `MODEL:` ≥80 karakter dan ≥3 HYP yang
-menyebut host itu + `(dari: …)`; HYP tanpa `dari:` dihitung generik. `[ANOM-xx]`/`[HYP-xx]`
-`OPEN` sudah menahan gate sebagai baris `OPEN`. Laporan audit mencetak `HIT-ORIGIN`
-(HIT dari HYP/ANOM/NOV vs baris lantai) sebagai sinyal kekakuan.
+menyebut host itu + `(dari: …)`; HYP tanpa `dari:` dihitung generik. `--features` menandai
+`FEATURE-GAP` bila app P1/P2 tersentuh tidak punya satu pun baris lensa `rendered`.
+`[ANOM-xx]`/`[HYP-xx]` `OPEN` sudah menahan gate sebagai baris `OPEN`. Laporan audit mencetak
+`HIT-ORIGIN` (HIT dari HYP/ANOM/NOV vs baris lantai) sebagai sinyal kekakuan.
 
 **Rujukan skill.** `floor-matrix.md` · `surface.md` · `resources/tech-playbooks.md` ·
 skill `hunt-spa-api` / `hunt-source-leak` / `source-audit` (analisis JS mendalam).
