@@ -7,6 +7,11 @@ ada (kecuali `--force` untuk file template kosong).
 Pemakaian:
   python3 skills/bughunt-core/scripts/hunt_init.py <target-dir> [target.com]
   python3 skills/bughunt-core/scripts/hunt_init.py <target-dir> --force
+  python3 skills/bughunt-core/scripts/hunt_init.py <target-dir> --upgrade
+
+`--upgrade` untuk ledger lama: hanya membuat file/folder v2 yang BELUM ada
+(PRIMITIVES.md, FEATURES.md, FEATURE-CARD.md, RESIDUALS.md, findings/, file wajib
+gate lain) dari template; file yang sudah ada tidak disentuh sama sekali.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ FILES = [
     "PRIMITIVES.md",
     "INJECTION-MAP.md",
     "FEATURES.md",
+    "FEATURE-CARD.md",
     "NEXT.md",
     "DEADENDS.md",
     "HUNT_LOG.md",
@@ -30,6 +36,7 @@ FILES = [
     "PHASE0-INVENTORY.md",
     "RADAR.md",
     "RECON-NOTES.md",
+    "RESIDUALS.md",
 ]
 
 POINTER = """<!-- BugHunt-skill: hunt context -->
@@ -54,7 +61,7 @@ sebelum probe pertama.
 - **Preflight**: `python3 <skills>/bughunt-core/scripts/hunt_policy.py . --require-automation`.
 - **Gate + antrean**: `python3 <skills>/bughunt-core/scripts/hunt_gate.py .` dan
   `probe_audit.py . --all --next 15`.
-- **Batas**: tiap 401/403/405/406/429 punya `[BATAS-xx]` ber-`E-<n>`; uji bounded dulu,
+- **Tembok akses**: tiap 401/403/405/406/429 punya `[WALL-xx]` ber-`E-<n>`; uji bounded dulu,
   `MUT 40` hanya untuk sweep dalam (route bernilai tinggi/diferensial), bukan default.
 - **Fitur**: harvest DOM ter-render → `FEATURES.md`; `AUTH-GATED` dicatat, bukan alasan registrasi.
 - **Open-set**: `NOVELTY: 20/20 seed=<hex>` adalah sinyal kekakuan, bukan syarat PASS.
@@ -88,6 +95,7 @@ def is_pristine(path: str, template: str) -> bool:
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     force = "--force" in sys.argv[1:]
+    upgrade = "--upgrade" in sys.argv[1:]
     if not args:
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 2
@@ -103,6 +111,9 @@ def main() -> int:
             skipped.append(f"{name} (template hilang)")
             continue
         if os.path.exists(dst):
+            if upgrade:
+                skipped.append(name)  # upgrade tidak pernah menimpa file yang ada
+                continue
             if not force:
                 skipped.append(name)
                 continue
@@ -145,6 +156,9 @@ def main() -> int:
     for name in (".hermes.md", "AGENTS.md"):
         path = os.path.join(target_dir, name)
         if os.path.exists(path):
+            if upgrade:
+                skipped.append(name)  # jangan sentuh instruksi yang sudah ada
+                continue
             text = open(path, encoding="utf-8").read()
             if "BugHunt-skill" not in text:
                 with open(path, "a", encoding="utf-8") as fh:
@@ -157,6 +171,7 @@ def main() -> int:
             created.append(name)
 
     print(f"target : {target_dir}")
+    print(f"mode   : {'upgrade' if upgrade else 'scaffold'}")
     print(f"created: {', '.join(created) if created else '-'}")
     print(f"skipped: {', '.join(skipped) if skipped else '-'}")
     print("\nLangkah berikut:")
