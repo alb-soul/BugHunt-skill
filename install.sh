@@ -488,7 +488,7 @@ else
   if [ "$INSTALL_MCP" -eq 1 ]; then
     echo "  1) MCP: daftarkan snippet di $MCP_DIR (lihat di atas). Diagnosa Burp: node \"$MCP_DIR/burp-bridge/server.mjs\" --doctor"
   else
-    echo "  1) (opsional) MCP: lihat mcp/README.md dan mcp.*.json / mcp.hermes.yaml."
+    echo "  1) (opsional) MCP: lihat mcp/README.md dan mcp/examples/."
   fi
   echo "  2) Mulai sesi baru supaya skill terbaca."
   echo "  3) Entry: /hunt-full, /hunt-init, /hunt-gate (pi) atau rujuk skills/<nama>/SKILL.md."

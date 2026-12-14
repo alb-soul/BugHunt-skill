@@ -13,6 +13,11 @@ Installer menulis snippet config siap-tempel (`mcp.generated.json` / `.yaml`)
 dengan path ter-resolve. Untuk Claude Code ia juga mencetak perintah
 `claude mcp add --scope user ...`.
 
+Untuk instalasi manual atau lewat prompt AI, contoh format per harness ada di
+[`examples/`](examples/) (`pi.json`, `claude.json`, `opencode.json`, `hermes.yaml`);
+ganti `{{HOME}}` dengan path home yang nyata. Contoh ini referensi format, bukan
+config yang dipakai runtime.
+
 ---
 
 ## captcha-bridge

@@ -43,6 +43,13 @@ class InstallLayoutTests(unittest.TestCase):
             self.assertTrue(os.path.isdir(path), f"install.sh menunjuk adapter hilang: {path}")
             self.assertTrue(os.listdir(path), f"adapter kosong: {path}")
 
+    def test_mcp_examples_live_under_mcp_examples(self):
+        examples = os.path.join(ROOT, "mcp", "examples")
+        for name in ("pi.json", "claude.json", "opencode.json", "hermes.yaml"):
+            self.assertTrue(os.path.isfile(os.path.join(examples, name)), f"contoh hilang: {name}")
+        for stale in ("mcp.example.json", "mcp.claude.json", "mcp.opencode.json", "mcp.hermes.yaml"):
+            self.assertFalse(os.path.exists(os.path.join(ROOT, stale)), f"sisa contoh di root: {stale}")
+
 
 if __name__ == "__main__":
     unittest.main()

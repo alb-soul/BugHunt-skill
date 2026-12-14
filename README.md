@@ -1,6 +1,6 @@
 # BugHunt-skill
 
-**Status: v2.2.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v2.2.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
 
@@ -8,16 +8,13 @@
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
 ├── INSTALL.md             prompt installer universal (cara utama, berbasis AI)
-├── VERSION               2.2.0
+├── VERSION               2.2.1
 ├── install.sh            installer skrip (fallback/legacy + CI)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
 │   ├── burp-bridge/      MCP ke Burp: Windows/Linux/macOS/WSL, /mcp + SSE, reconnect, burp_status
-│   └── captcha-bridge/   MCP solver token (reCAPTCHA/hCaptcha/Turnstile/image) + solver Cloudflare
-├── mcp.example.json      contoh MCP pi (mcpServers)
-├── mcp.opencode.json     contoh MCP OpenCode (mcp + type local/remote)
-├── mcp.claude.json       contoh MCP Claude Code (mcpServers)
-├── mcp.hermes.yaml       snippet mcp_servers untuk ~/.hermes/config.yaml
+│   ├── captcha-bridge/   MCP solver token (reCAPTCHA/hCaptcha/Turnstile/image) + solver Cloudflare
+│   └── examples/         contoh format config per harness (pi, claude, opencode, hermes)
 ├── scripts/
 │   ├── hunt_runner.py    loop otonom: ledger → harness → audit → ulangi
 │   ├── measure_pack.py   ukur boot/kernel/metode/duplikasi frasa
@@ -216,7 +213,7 @@ juga dicetak perintah `claude mcp add`). Butuh Node.js ≥ 18.17. Lewati dengan 
   URL di luar `scope.json`. Tanpa API key tetap jalan untuk Cloudflare + status provider.
 
 Detail, env, dan matriks platform: [`mcp/README.md`](mcp/README.md). Contoh manual per harness:
-`mcp.example.json` (pi), `mcp.opencode.json`, `mcp.claude.json`, `mcp.hermes.yaml`.
+[`mcp/examples/`](mcp/examples/) (`pi.json`, `claude.json`, `opencode.json`, `hermes.yaml`).
 `solver Cloudflare` bukan MCP.
 
 ## Cara pakai

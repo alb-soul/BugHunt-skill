@@ -125,8 +125,10 @@ mekanisme hook/plugin dan user tidak keberatan.
 
 Tanya user: *"Pasang 3 MCP server bawaan (email-bridge, burp-bridge,
 captcha-bridge)? Butuh Node.js ≥ 18.17."* Bila ya, salin `mcp/` ke folder MCP
-harness dan gabungkan snippet config sesuai format harness (lihat `mcp/README.md`
-serta file `mcp.*` di root repo). Bila tidak, lewati tanpa mengubah config user.
+harness dan gabungkan snippet config sesuai format harness (lihat `mcp/README.md`;
+contoh format per harness ada di `mcp/examples/pi.json`, `claude.json`,
+`opencode.json`, `hermes.yaml` — ganti `{{HOME}}` dengan path nyata). Bila tidak,
+lewati tanpa mengubah config user.
 
 ## Langkah 7 — verifikasi dan laporan
 

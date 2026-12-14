@@ -4,6 +4,11 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.2.1 — contoh MCP pindah ke `mcp/examples/`
+
+- Empat file `mcp.*` di root (`mcp.example.json`, `mcp.claude.json`, `mcp.opencode.json`, `mcp.hermes.yaml`) dipindah ke `mcp/examples/` (`pi.json`, `claude.json`, `opencode.json`, `hermes.yaml`); root kini hanya berisi entry point repo.
+- Rujukan diperbarui di README, `INSTALL.md`, `mcp/README.md`, dan hint `install.sh`; tes struktur instalasi memastikan contoh tidak kembali ke root.
+
 ## v2.2.0 — instalasi universal berbasis prompt + adapters
 
 - **`INSTALL.md`**: installer berbasis prompt AI. AI mendeteksi harness/path yang benar-benar ada, menyalin `skills/` + `prompts/`, menyisipkan pointer kontrak tanpa menimpa isi lain, lalu memasang adapter/MCP hanya bila relevan. Tidak ada `case` daftar harness yang kaku.
