@@ -29,8 +29,8 @@ Semantik status:
   HIT / DEAD / N-A                   -> tertutup
 
 Exit code:
-  0 = bersih/residual (tidak ada baris OPEN/DEPTH/BATAS/FEATURE yang bisa dikerjakan)
-  1 = masih ada baris OPEN / NOT TESTED / PARTIAL / DEPTH / BATAS / FEATURE-GAP
+  0 = bersih/residual (tidak ada baris OPEN/DEPTH/WALL/FEATURE yang bisa dikerjakan)
+  1 = masih ada baris OPEN / NOT TESTED / PARTIAL / DEPTH / WALL / FEATURE-GAP
   2 = argumen salah
   3 = tidak ada ledger hunt di direktori itu (bukan sesi hunt; jangan diblokir)
 """
@@ -84,11 +84,23 @@ TAG_ROW = re.compile(r"^\s*[-*]\s*\[([A-Za-z0-9][A-Za-z0-9 _/.\-]{0,48})\]\s*(.*
 CHECK_ROW = re.compile(r"^\s*[-*]\s*\[( |x|X)\]\s*(.*)$")
 # Anotasi sweep mutasi: "MUT 24/40" / "MUT: 24/40" / "MUT 24/40 seed=123".
 MUT_RE = re.compile(r"\bMUT\s*[:=]?\s*(\d+)\s*/\s*(\d+)\b", re.I)
-# Baris yang menyiratkan route terlarang / uji auth bypass.
-RESTRICTED_HINT = re.compile(
-    r"\b(401|403|auth|otorisasi|authoriz|bypass|protected|terlarang|restricted|login|token)\b",
+# Kode status yang menandakan tembok akses. Kata kunci saja (token/login/auth/
+# bypass) TIDAK cukup: hipotesis biasa yang DEAD dengan 400/404/500 sering
+# menyebut kata itu tanpa pernah menyentuh 401/403.
+WALL_STATUS_RE = re.compile(r"(?<![A-Za-z0-9-])(?:401|403|405|406|429)(?![A-Za-z0-9-])")
+# Tag eksplisit tembok akses: disposisi WALL (baru) / BATAS (alias 1 versi),
+# BYPASS-401/403, M12 (gate bypass 401/403), RESTRICTED-*.
+WALL_TAG_RE = re.compile(
+    r"\[(?:WALL|BATAS|RESTRICTED)-[A-Za-z0-9]+\]|\[BYPASS-(?:401|403)\]|\[M12\]",
     re.I,
 )
+
+
+def is_access_wall(text: str) -> bool:
+    """True hanya bila baris benar-benar tembok akses (status 401/403/… atau tag eksplisit)."""
+    return bool(WALL_STATUS_RE.search(text) or WALL_TAG_RE.search(text))
+
+
 # Header tabel yang tidak boleh dianggap sebagai probe.
 HEADER_HINTS = (
     "asset/endpoint",
@@ -672,21 +684,38 @@ def _esc_rows(target: str) -> list[dict]:
 
 
 def scan_primitives(target: str) -> list[dict]:
-    """HIT/ANOM di PROBES yang belum dirujuk baris P-xx mana pun."""
-    if not os.path.isfile(os.path.join(target, "PRIMITIVES.md")):
-        return []
-    prims = _prim_rows(target)
-    ev_covered = {e for p in prims for e in p["ev"]}
-    prim_text = " \n ".join(p["text"].lower() for p in prims)
-    out = []
+    """HIT/ANOM di PROBES yang belum dirujuk baris P-xx mana pun.
+
+    Ledger lama tanpa `PRIMITIVES.md` dulu langsung `return []` sehingga gate
+    hanya bilang INCOMPLETE-LEDGER tanpa antrean. Sekarang satu item PRIMITIVE
+    prioritas tinggi menunjuk `hunt_init.py <dir> --upgrade`.
+    """
     body = strip_fences(read(os.path.join(target, "PROBES.md")))
+    hit_rows: list[tuple[int, str]] = []
     for i, line in enumerate(body.splitlines(), 1):
         s = line.strip()
         if not (s.startswith("|") or re.match(r"^-\s*\[", s)):
             continue
-        row = s
-        if not re.search(r"\b(HIT|ANOM)\b", row, re.I):
-            continue
+        if re.search(r"\b(HIT|ANOM)\b", s, re.I):
+            hit_rows.append((i, s))
+    if not os.path.isfile(os.path.join(target, "PRIMITIVES.md")):
+        if not hit_rows:
+            return []
+        return [
+            {
+                "file": "PRIMITIVES.md",
+                "line": 0,
+                "kind": "PRIMITIVE",
+                "priority": 85,
+                "text": "PRIMITIVES.md belum ada — jalankan `hunt_init.py <dir> --upgrade` "
+                        f"lalu catat {len(hit_rows)} baris HIT/ANOM sebagai P-xx",
+            }
+        ]
+    prims = _prim_rows(target)
+    ev_covered = {e for p in prims for e in p["ev"]}
+    prim_text = " \n ".join(p["text"].lower() for p in prims)
+    out = []
+    for i, row in hit_rows:
         evs = [f"E-{n}" for n in EV_ID_RE.findall(row)]
         if evs and any(e in ev_covered for e in evs):
             continue
@@ -819,16 +848,28 @@ def _refs_match(text: str, evidence: dict[str, dict]) -> bool:
     return False
 
 
-BATAS_RE = re.compile(r"\[BATAS-[A-Za-z0-9]+\]", re.I)
-BATAS_STATUS = ("BYPASSED", "FAILED", "WAF-WALL", "AUTH-BLOCKED")
+WALL_ALIAS_RE = re.compile(r"\[BATAS-[A-Za-z0-9]+\]", re.I)
+WALL_DISPO_RE = re.compile(r"^\s*[-*]\s*\[(?:WALL|BATAS)-[A-Za-z0-9]+\]", re.I)
+WALL_STATUS = ("BYPASSED", "FAILED", "WAF-WALL", "AUTH-BLOCKED")
+
+
+def deprecated_wall_tags(target: str) -> list[int]:
+    """Baris yang masih memakai tag lama `[BATAS-xx]` (alias WALL 1 versi)."""
+    body = strip_fences(read(os.path.join(target, "PROBES.md")))
+    return [i for i, line in enumerate(body.splitlines(), 1) if WALL_ALIAS_RE.search(line)]
 
 
 def scan_batas(target: str) -> list[dict]:
-    """Setiap batas 401/403/405/406/429 wajib `[BATAS-xx]` ber-evidence.
+    """Setiap tembok akses 401/403/405/406/429 wajib disposisi `[WALL-xx]` ber-evidence.
 
-    - Baris `[BATAS-…]` tanpa status jelas / tanpa `E-<n>` / E tidak cocok
+    Tembok akses dikenali dari (a) kode status 401/403/405/406/429 di teks
+    hasil/status, ATAU (b) tag eksplisit: `[WALL-xx]`/`[BATAS-xx]` (alias),
+    `[BYPASS-401/403]`, `[M12]`, `[RESTRICTED-xx]`. Kata kunci seperti
+    "token"/"login"/"auth" TIDAK cukup.
+
+    - Baris `[WALL-…]` tanpa status jelas / tanpa `E-<n>` / E tidak cocok
       host-path / klaim `MUT n/N` melebihi jumlah record → item.
-    - Baris DEAD/FAILED pada surface terlarang tanpa rujukan BATAS → item.
+    - Baris DEAD/FAILED pada tembok akses tanpa rujukan WALL → item.
     """
     path = os.path.join(target, "PROBES.md")
     body = strip_fences(read(path))
@@ -838,30 +879,30 @@ def scan_batas(target: str) -> list[dict]:
         s = line.strip()
         if not s:
             continue
-        has_batas = bool(BATAS_RE.search(s))
+        has_batas = bool(WALL_DISPO_RE.search(s))
         if has_batas:
             upper = s.upper()
-            if "OPEN" in upper and not any(st in upper for st in BATAS_STATUS):
+            if "OPEN" in upper and not any(st in upper for st in WALL_STATUS):
                 out.append(
                     {
                         "file": "PROBES.md",
                         "line": i,
-                        "kind": "BATAS",
+                        "kind": "WALL",
                         "priority": 78,
                         "text": s[:240],
-                        "reason": "batas belum berdisposisi (OPEN)",
+                        "reason": "WALL belum berdisposisi (OPEN)",
                     }
                 )
                 continue
-            if not any(st in upper for st in BATAS_STATUS):
+            if not any(st in upper for st in WALL_STATUS):
                 out.append(
                     {
                         "file": "PROBES.md",
                         "line": i,
-                        "kind": "BATAS",
+                        "kind": "WALL",
                         "priority": 78,
                         "text": s[:240],
-                        "reason": "status BATAS tidak dikenal (BYPASSED/FAILED/WAF-WALL/AUTH-BLOCKED)",
+                        "reason": "status WALL tidak dikenal (BYPASSED/FAILED/WAF-WALL/AUTH-BLOCKED)",
                     }
                 )
                 continue
@@ -871,10 +912,10 @@ def scan_batas(target: str) -> list[dict]:
                     {
                         "file": "PROBES.md",
                         "line": i,
-                        "kind": "BATAS",
+                        "kind": "WALL",
                         "priority": 78,
                         "text": s[:240],
-                        "reason": "BATAS tanpa E-<n> (evidence tidak bisa diaudit)",
+                        "reason": "WALL tanpa E-<n> (evidence tidak bisa diaudit)",
                     }
                 )
                 continue
@@ -883,10 +924,10 @@ def scan_batas(target: str) -> list[dict]:
                     {
                         "file": "PROBES.md",
                         "line": i,
-                        "kind": "BATAS",
+                        "kind": "WALL",
                         "priority": 78,
                         "text": s[:240],
-                        "reason": "E-<n> tidak ada / host-path record tidak cocok dengan baris BATAS",
+                        "reason": "E-<n> tidak ada / host-path record tidak cocok dengan baris WALL",
                     }
                 )
                 continue
@@ -896,7 +937,7 @@ def scan_batas(target: str) -> list[dict]:
                     {
                         "file": "PROBES.md",
                         "line": i,
-                        "kind": "BATAS",
+                        "kind": "WALL",
                         "priority": 78,
                         "text": s[:240],
                         "reason": f"klaim MUT {mut[0]}/{mut[1]} tetapi record evidence hanya {len(set(refs))}",
@@ -907,31 +948,37 @@ def scan_batas(target: str) -> list[dict]:
         status, text = classify_line(line)
         if status != "closed":
             continue
-        if not RESTRICTED_HINT.search(text):
+        if not is_access_wall(text):
             continue
         if not re.search(r"\b(DEAD|FAILED)\b", text, re.I):
             continue
         if _mut_annotation(text):
             continue  # legacy sweep: diperiksa scan_depth
-        # baris yang merujuk disposisi BATAS (bukan baris disposisi itu sendiri) sah
-        if re.search(r"lihat\s+\[?BATAS-|→\s*\[?BATAS-|BATAS-\d+\s*\|", text, re.I):
+        # baris yang merujuk disposisi WALL (bukan baris disposisi itu sendiri) sah
+        if re.search(r"lihat\s+\[?(?:WALL|BATAS)-|→\s*\[?(?:WALL|BATAS)-|(?:WALL|BATAS)-\d+\s*\|", text, re.I):
             continue
         out.append(
             {
                 "file": "PROBES.md",
                 "line": i,
-                "kind": "BATAS",
+                "kind": "WALL",
                 "priority": 72,
                 "text": text[:240],
-                "reason": "batas ditutup tanpa disposisi [BATAS-xx] ber-E-<n>",
+                "reason": "tembok akses ditutup tanpa disposisi [WALL-xx] ber-E-<n>",
             }
         )
     return out
 
 
-def scan_depth(target: str, min_mut: int = 40) -> list[dict]:
-    """Validasi klaim sweep MUT: selesai, target wajar, evidence cukup.
+# Alias 1 versi: pemanggil lama tetap jalan.
+scan_walls = scan_batas
 
+
+def scan_depth(target: str, min_mut: int = 40) -> list[dict]:
+    """Validasi klaim sweep MUT pada tembok akses: selesai, target wajar, evidence cukup.
+
+    Hanya baris yang benar-benar tembok akses (401/403/405/406/429 atau tag
+    eksplisit) yang diperiksa — sweep MUT tidak berlaku untuk baris 400/404/500.
     `MUT` bukan default; fungsi ini hanya memeriksa klaim yang sudah ditulis.
     `min_mut` dipertahankan untuk kompatibilitas CLI; nilai kecil sah selama
     record evidence mencukupi.
@@ -943,6 +990,8 @@ def scan_depth(target: str, min_mut: int = 40) -> list[dict]:
     for i, line in enumerate(body.splitlines(), 1):
         status, text = classify_line(line)
         if status != "closed":
+            continue
+        if not is_access_wall(text):
             continue
         mut = _mut_annotation(text)
         if mut is None:
@@ -1192,7 +1241,7 @@ def main() -> int:
     p.add_argument("--json", action="store_true", dest="as_json")
     p.add_argument("--max", type=int, default=20, dest="max_items")
     p.add_argument("--coverage", action="store_true", help="ikut audit surface.txt (M17)")
-    p.add_argument("--depth", action="store_true", help="audit batas: disposisi [BATAS-xx] + klaim MUT")
+    p.add_argument("--depth", action="store_true", help="audit tembok akses: disposisi [WALL-xx] + klaim MUT")
     p.add_argument("--min-mut", type=int, default=40, help="(kompatibilitas) tidak lagi menjadi minimum wajib")
     p.add_argument("--strict", action="store_true", help="AUTH-BLOCKED dihitung sebagai blocker (lama)")
     p.add_argument("--hosts", action="store_true", help="gate host: hosts.tsv (host_sweep.py) + host LIVE unik disentuh")
@@ -1230,7 +1279,8 @@ def main() -> int:
         if not x.get("conditional") and not CONDITIONAL.search(x.get("text", ""))
     ]
     depth_items = scan_depth(target, args.min_mut) if args.depth else []
-    batas_items = scan_batas(target) if args.depth else []
+    wall_items = scan_batas(target) if args.depth else []
+    deprecations = deprecated_wall_tags(target) if args.depth else []
 
     coverage_items: list[dict] = []
     if args.coverage:
@@ -1252,13 +1302,13 @@ def main() -> int:
     gaps = (
         len(open_items) + len(depth_items) + len(coverage_items) + len(host_items)
         + len(understand_items) + len(primitive_items) + len(escalate_items)
-        + len(batas_items) + len(feature_items)
+        + len(wall_items) + len(feature_items)
     )
     starved = scan_queue_starved(next_items, gaps)
 
     work = (
         open_items or depth_items or coverage_items or host_items or understand_items
-        or primitive_items or escalate_items or batas_items or feature_items or starved or runnable_next
+        or primitive_items or escalate_items or wall_items or feature_items or starved or runnable_next
     )
     verdict = "blocked" if work else ("residual" if blocked_items else "clean")
     if args.strict and blocked_items:
@@ -1266,7 +1316,7 @@ def main() -> int:
 
     queue: list[dict] = []
     if args.next:
-        queue += batas_items
+        queue += wall_items
         queue += feature_items
         queue += fqueue
         queue += [dict(it, kind="QUEUE") for it in starved]
@@ -1295,7 +1345,8 @@ def main() -> int:
         "novelty": novelty,
         "starved": bool(starved),
         "depth_count": len(depth_items),
-        "batas_count": len(batas_items),
+        "wall_count": len(wall_items),
+        "deprecations": deprecations,
         "feature_count": len(feature_items),
         "feature_queue_count": len(fqueue),
         "next_count": len(next_items),
@@ -1308,7 +1359,7 @@ def main() -> int:
         "primitive_items": primitive_items[: args.max_items],
         "escalate_items": escalate_items[: args.max_items],
         "depth_items": depth_items[: args.max_items],
-        "batas_items": batas_items[: args.max_items],
+        "wall_items": wall_items[: args.max_items],
         "feature_items": feature_items[: args.max_items],
         "next_items": next_items[: args.max_items],
         "queue": queue,
@@ -1322,7 +1373,7 @@ def main() -> int:
             f"OPEN: {len(open_items)} | BLOCKED-AUTH: {len(blocked_items)} | "
             f"COVERAGE-GAP: {len(coverage_items)} | HOST: {len(host_items)} | UNDERSTAND: {len(understand_items)} | "
             f"PRIMITIVE: {len(primitive_items)} | ESCALATE: {len(escalate_items)} | "
-            f"DEPTH: {len(depth_items)} | BATAS: {len(batas_items)} | FEATURE: {len(feature_items)} | "
+            f"DEPTH: {len(depth_items)} | WALL: {len(wall_items)} | FEATURE: {len(feature_items)} | "
             f"NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
         )
         total_hit = sum(origin.values())
@@ -1344,8 +1395,15 @@ def main() -> int:
             print(f"  {it['text']}")
         for it in escalate_items[: args.max_items]:
             print(f"  {it['text']}")
-        for it in batas_items[: args.max_items]:
-            print(f"  BATAS [{it['file']}:{it['line']}] {it['reason']}: {it['text']}")
+        for it in wall_items[: args.max_items]:
+            print(f"  WALL [{it['file']}:{it['line']}] {it['reason']}: {it['text']}")
+        if deprecations:
+            locs = ", ".join(f"PROBES.md:{n}" for n in deprecations[:8])
+            more = " …" if len(deprecations) > 8 else ""
+            print(
+                f"  CATATAN: {locs}{more} memakai tag lama [BATAS-xx] — masih diterima sebagai "
+                "alias WALL (deprecated v2.1.1); ganti ke [WALL-xx]"
+            )
         for it in feature_items[: args.max_items]:
             print(f"  {it['text']}")
         for it in open_items[: args.max_items]:

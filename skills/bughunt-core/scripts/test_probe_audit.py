@@ -93,7 +93,55 @@ class ProbeAuditTests(unittest.TestCase):
     def test_batas_flags_dead_without_disposition(self):
         d = self._ledger("- [M12] /api/ws/kunden | DEAD (403 konsisten) | 2026-12-01\n")
         items = probe_audit.scan_batas(d)
-        self.assertTrue(any("BATAS" in x["reason"] for x in items))
+        self.assertTrue(any("WALL" in x["reason"] for x in items))
+        self.assertEqual(items[0]["kind"], "WALL")
+
+    # ---- v2.1.1: tembok akses = status 401/403/405/406/429 atau tag eksplisit ----
+
+    def test_wall_ignores_dead_400_with_keyword_only(self):
+        # Pola nyata Route: hipotesis DEAD 400 yang menyebut "token" bukan tembok akses.
+        d = self._ledger(
+            "- [NOV-01] BFF dashboard gate dipengaruhi Origin route.com lain/evil | "
+            "DEAD (400 seragam untuk semua Origin tanpa token) | 2026-12-12\n"
+        )
+        self.assertEqual(probe_audit.scan_batas(d), [])
+        self.assertEqual(probe_audit.scan_depth(d), [])
+        r = self._cli(d, "--all", "--next", "5")
+        self.assertNotIn("WALL [", r.stdout)
+        self.assertNotIn("DEPTH [", r.stdout)
+        self.assertNotIn("CATATAN:", r.stdout)
+
+    def test_wall_flags_dead_403_without_disposition(self):
+        d = self._ledger("- [X] /admin | DEAD (403 konsisten) | 2026-12-12\n")
+        items = probe_audit.scan_batas(d)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["kind"], "WALL")
+
+    def test_wall_disposition_with_evidence_is_clean(self):
+        d = self._ledger(
+            "- [WALL-01] api.example.com /api | FAILED | families: path, method | E-1 | 2026-12-12\n"
+            "- [X] api.example.com /api | DEAD (401; MUT 1/1 seed=abcd; lihat [WALL-01] E-1) | 2026-12-12\n"
+        )
+        with open(os.path.join(d, "evidence.jsonl"), "w", encoding="utf-8") as fh:
+            fh.write('{"id":"E-1","cmd":"curl https://api.example.com/api","out_head":"401"}\n')
+        self.assertEqual(probe_audit.scan_batas(d), [])
+        self.assertEqual(probe_audit.scan_depth(d), [])
+
+    def test_legacy_batas_alias_accepted_with_deprecation(self):
+        d = self._ledger(
+            "- [BATAS-01] api.example.com /api | FAILED | families: path | E-1 | 2026-12-12\n"
+        )
+        with open(os.path.join(d, "evidence.jsonl"), "w", encoding="utf-8") as fh:
+            fh.write('{"id":"E-1","cmd":"curl https://api.example.com/api","out_head":"403"}\n')
+        self.assertEqual(probe_audit.scan_batas(d), [])
+        self.assertEqual(probe_audit.deprecated_wall_tags(d), [1])
+        r = self._cli(d, "--depth")
+        self.assertEqual(r.stdout.count("CATATAN:"), 1)
+        self.assertIn("[WALL-xx]", r.stdout)
+
+    def test_depth_ignores_mut_on_non_wall_row(self):
+        d = self._ledger("- [X] /checkout | DEAD (400; MUT 40/40 seed=abcd) | 2026-12-12\n")
+        self.assertEqual(probe_audit.scan_depth(d), [])
 
     def test_depth_rejects_mut_claim_without_evidence(self):
         d = self._ledger("- [M12] /api/ws/kunden | DEAD (403; MUT 40/40 seed=abcd) | 2026-12-01\n")
@@ -225,7 +273,7 @@ class ProbeAuditTests(unittest.TestCase):
 
     def test_cluster_member_and_dead_dns_covered(self):
         probes = (
-            "- [M12] admin.example.com / | DEAD (403; lihat [BATAS-01]) | 2026-12-10\n"
+            "- [M12] admin.example.com / | DEAD (403; lihat [WALL-01]) | 2026-12-10\n"
             "- [RADAR] www.example.com landing | DEAD (statis) | 2026-12-10\n"
         )
         d = self._hosts(probes, self.HOSTS_TSV)
@@ -265,7 +313,7 @@ class ProbeAuditTests(unittest.TestCase):
     # ---- v1.8: explore-first (MODEL + HYP berasal-observasi), HIT-ORIGIN ----
 
     FLOOR_ONLY = (
-        "- [M12] admin.example.com / | DEAD (403; lihat [BATAS-01]) | 2026-12-12\n"
+        "- [M12] admin.example.com / | DEAD (403; lihat [WALL-01]) | 2026-12-12\n"
         "- [INJ-CLIENT] admin.example.com XSS | DEAD (2 family) | 2026-12-12\n"
     )
     MODEL_LINE = (
