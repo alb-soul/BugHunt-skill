@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v2.1.0 — kontrak (kernel).
+<!-- BugHunt-skill v2.1.1 — kontrak (kernel).
      Canonical: AGENTS.md di root repo. Salinan terpasang: skills/bughunt-core/contract.md
      (hasil `python3 scripts/sync_contract.py`; jangan edit manual).
      Path relatif terhadap direktori skill (<skills-dir>/bughunt-core/...).
@@ -55,7 +55,7 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 |---|---|---|
 | `hunt_policy.py` | scope + policy preflight; izin automation/DoS/multi-akun | blokir/izin (exit ≠ 0 = stop) |
 | `host_sweep.py` | semua sumber host → `hosts.tsv` | `LIVE/NO-DNS/NO-HTTP/OUT-OF-SCOPE`, tech, blok, cluster, prioritas P1–P3 |
-| `probe_audit.py --all` | status ledger | `OPEN`, `DEPTH` (MUT), `BATAS` (evidence), `HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED`, `COVERAGE-GAP`, `FEATURE-GAP`, `UNDERSTAND`, `QUEUE-STARVED`, `PRIMITIVE`, `ESCALATE` + antrean `--next` |
+| `probe_audit.py --all` | status ledger | `OPEN`, `DEPTH` (MUT), `WALL` (evidence), `HOST-SWEEP/HOST-UNSWEPT/HOST-UNTOUCHED`, `COVERAGE-GAP`, `FEATURE-GAP`, `UNDERSTAND`, `QUEUE-STARVED`, `PRIMITIVE`, `ESCALATE` + antrean `--next` |
 | `hunt_gate.py` | semua item di atas; menulis `AUDIT.json` | `GATE: PASS token=<…>` hanya bila 0 item terbuka; selain itu verdict + alasan |
 | `hunt_verify.py` | HIT (evidence ber-ID, host/path cocok), semua `findings/F-xx.md` (skema), sampel DEAD; `--replay` hanya file `# READ-ONLY` | `VERIFY.md` (`VERIFIED`/`WEAK`/`FAIL`); WEAK/FAIL = butuh bukti, bukan temuan |
 

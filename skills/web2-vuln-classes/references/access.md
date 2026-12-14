@@ -54,7 +54,7 @@ def get_order(order_id):
 > against the same paths hit anonymously.
 
 > **401/403 gate:** setiap 401/403/404 mencurigakan diuji batasnya pada batch yang sama
-> (`methods/restricted-bypass.md`): bounded, kontrol negatif, disposisi `[BATAS-xx]`
+> (`methods/restricted-bypass.md`): bounded, kontrol negatif, disposisi `[WALL-xx]`
 > ber-`E-<n>`. `401→404/405` = peta, bukan HIT. `MUT 40` bukan default.
 
 ### Parser-differential auth bypass (2026)

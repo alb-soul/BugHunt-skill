@@ -8,7 +8,7 @@
  *
  * Perilaku:
  *  - hanya aktif bila direktori kerja punya PROBES.md / INJECTION-MAP.md / NEXT.md
- *  - baris OPEN / BATAS / FEATURE-GAP / sweep depth → sisipkan ringkasan + minta lanjut
+ *  - baris OPEN / WALL / FEATURE-GAP / sweep depth → sisipkan ringkasan + minta lanjut
  *  - AUTH-BLOCKED adalah residual (butuh akun yang tidak diizinkan) → TIDAK memaksa loop
  *  - tidak ada batas continuation: selama ada gap, loop berlanjut (anti-berhenti)
  *  - `/hunt-gate` untuk audit on-demand
@@ -53,12 +53,14 @@ type AuditResult = {
   blocked_count?: number;
   coverage_count?: number;
   depth_count?: number;
+  wall_count?: number;
   batas_count?: number;
   feature_count?: number;
   next_count?: number;
   open_items?: Item[];
   blocked_items?: Item[];
   depth_items?: DepthItem[];
+  wall_items?: DepthItem[];
   batas_items?: DepthItem[];
   feature_items?: Item[];
   next_items?: Item[];
@@ -93,22 +95,22 @@ export default function huntGate(pi: any) {
   function render(r: AuditResult, max = 10): string {
     const open = r.open_items || [];
     const depth = r.depth_items || [];
-    const batas = r.batas_items || [];
+    const wall = r.wall_items || r.batas_items || [];
     const feature = r.feature_items || [];
     const blocked = r.blocked_items || [];
     const next = r.next_items || [];
     const lines: string[] = [];
     lines.push(
-      `hunt-gate: ${r.open_count ?? 0} OPEN, ${batas.length} BATAS, ${feature.length} FEATURE, ` +
+      `hunt-gate: ${r.open_count ?? 0} OPEN, ${wall.length} WALL, ${feature.length} FEATURE, ` +
         `${depth.length} sweep depth, ${blocked.length} AUTH-BLOCKED (residual), ` +
         `${r.coverage_count ?? 0} coverage-gap, ${r.next_count ?? 0} NEXT.`,
     );
     for (const it of open.slice(0, max)) lines.push(`- OPEN ${it.file}:${it.line} ${it.text}`);
-    for (const it of batas.slice(0, max)) lines.push(`- BATAS ${it.file}:${it.line} ${it.reason}`);
+    for (const it of wall.slice(0, max)) lines.push(`- WALL ${it.file}:${it.line} ${it.reason}`);
     for (const it of feature.slice(0, max)) lines.push(`- FEATURE ${it.text}`);
     for (const it of depth.slice(0, max)) lines.push(`- DEPTH ${it.file}:${it.line} ${it.reason}`);
     for (const it of blocked.slice(0, 3)) lines.push(`- BLOCKED ${it.file}:${it.line} ${it.text}`);
-    if (open.length + batas.length + feature.length > max) {
+    if (open.length + wall.length + feature.length > max) {
       lines.push(`- ... item lain (jalankan /hunt-gate)`);
     }
     for (const it of next.slice(0, 5)) lines.push(`- NEXT ${it.text}`);
@@ -124,7 +126,7 @@ export default function huntGate(pi: any) {
     const actionable =
       (r.open_count ?? 0) > 0 ||
       (r.depth_items?.length ?? 0) > 0 ||
-      (r.batas_items?.length ?? 0) > 0 ||
+      (r.wall_items?.length ?? r.batas_items?.length ?? 0) > 0 ||
       (r.feature_items?.length ?? 0) > 0 ||
       (r.coverage_count ?? 0) > 0;
     if (!actionable) return;
@@ -133,7 +135,7 @@ export default function huntGate(pi: any) {
       "[hunt-gate] BELUM SELESAI. Ledger menunjukkan pekerjaan yang masih bisa dikerjakan:",
       render(r),
       "",
-      "Lanjutkan sekarang: satu kartu fitur (HAPPY + BATAS) atau satu disposisi [BATAS-xx] ber-E-<n>.",
+      "Lanjutkan sekarang: satu kartu fitur (HAPPY + BATAS) atau satu disposisi [WALL-xx] ber-E-<n>.",
       "Jangan tutup 401/403 dengan 'catat dan lanjut'. MUT 40 bukan default.",
       "AUTH-BLOCKED bukan alasan memutar loop; catat sebagai residual bila akun tidak diizinkan.",
     ].join("\n");
@@ -145,7 +147,7 @@ export default function huntGate(pi: any) {
   });
 
   pi.registerCommand("hunt-gate", {
-    description: "Audit ledger hunt: probe OPEN, batas, fitur, dan residual AUTH-BLOCKED",
+    description: "Audit ledger hunt: probe OPEN, tembok akses (WALL), fitur, dan residual AUTH-BLOCKED",
     handler: async (_args: string, ctx: any) => {
       const r = await audit(ctx.cwd);
       if (!r) {
@@ -159,7 +161,7 @@ export default function huntGate(pi: any) {
       const actionable =
         (r.open_count ?? 0) > 0 ||
         (r.depth_items?.length ?? 0) > 0 ||
-        (r.batas_items?.length ?? 0) > 0 ||
+        (r.wall_items?.length ?? r.batas_items?.length ?? 0) > 0 ||
         (r.feature_items?.length ?? 0) > 0;
       if (!actionable) {
         const residual = r.blocked_count ?? 0;
@@ -173,7 +175,7 @@ export default function huntGate(pi: any) {
       }
       const content = render(r, 20);
       ctx.ui.notify(
-        `hunt-gate: ${r.open_count ?? 0} OPEN, ${r.batas_items?.length ?? 0} batas, ${r.feature_items?.length ?? 0} fitur`,
+        `hunt-gate: ${r.open_count ?? 0} OPEN, ${r.wall_items?.length ?? r.batas_items?.length ?? 0} WALL, ${r.feature_items?.length ?? 0} fitur`,
         "warning",
       );
       pi.sendMessage({ customType: "hunt-gate", content, display: true });

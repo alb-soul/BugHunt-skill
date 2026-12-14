@@ -13,7 +13,7 @@ Route terbatas adalah surface, bukan tembok.
 - Route bernilai tinggi (`admin`, `api`, `internal`, `export`, `debug`, `actuator`, `auth`,
   `graphql`) menyela antrean fitur untuk diperiksa lebih dalam; route statis/render biasa
   cukup disposisi cepat lalu lanjut fitur berikutnya.
-- Jangan menutup batas dengan "catat dan lanjut" tanpa `[BATAS-xx]` ber-evidence.
+- Jangan menutup tembok akses dengan "catat dan lanjut" tanpa `[WALL-xx]` ber-evidence.
 
 **Langkah.**
 
@@ -40,8 +40,8 @@ Route terbatas adalah surface, bukan tembok.
    `mutate_path.py` dijalankan sebagai **sweep MUT**; tulis `MUT n/N seed=<seed>` dan
    pastikan `n` = jumlah record evidence yang benar-benar ada. Tanpa itu, anotasi `MUT`
    dianggap klaim kosong oleh gate.
-6. **Disposisi per batas** (wajib + evidence):
-   `[BATAS-xx] <host><path> | BYPASSED|FAILED|WAF-WALL|AUTH-BLOCKED | families: <...> | E-<n> | <tanggal>`
+6. **Disposisi per tembok akses** (wajib + evidence):
+   `[WALL-xx] <host><path> | BYPASSED|FAILED|WAF-WALL|AUTH-BLOCKED | families: <...> | E-<n> | <tanggal>`
    - `BYPASSED` → jalankan uji lanjutan pada data yang terbuka (IDOR/leak/action).
    - `FAILED` → batas tertutup untuk keluarga yang diuji; bukan DEAD seluruh host.
    - `WAF-WALL` → sebut vendor + gejalanya; lanjut `hunt-antibot`/`hunt-parser-bypass`.
@@ -49,12 +49,14 @@ Route terbatas adalah surface, bukan tembok.
 7. **Safety.** `OPTIONS`/`HEAD` dulu; jangan kirim `DELETE`/`PUT`/`PATCH` ke route yang
    belum dipahami; write hanya objek/akun sendiri + marker `poc-`.
 
-**Yang dicatat di ledger.** Satu baris `[BATAS-xx]` per route batas di `PROBES.md`
+**Yang dicatat di ledger.** Satu baris `[WALL-xx]` per tembok akses di `PROBES.md`
 (status + families + `E-<n>`); `MUT n/N` hanya sebagai detail sweep dalam. Host-level
 "blocked" tidak sah hanya dari satu path — lihat klasifikasi per path di `surface.md`.
+Tag lama `[BATAS-xx]` masih diterima sebagai alias WALL satu versi (audit mencetak catatan
+deprecation), tetapi tulis `[WALL-xx]`.
 
-**Gate yang memeriksa.** `probe_audit.py --all` → item `BATAS` bila baris batas tidak punya
-`E-<n>` yang cocok host/path, atau `MUT n/N` tanpa record evidence cukup; item `DEPTH`
+**Gate yang memeriksa.** `probe_audit.py --all` → item `WALL` bila baris tembok akses tidak
+punya `E-<n>` yang cocok host/path, atau `MUT n/N` tanpa record evidence cukup; item `DEPTH`
 hanya untuk sweep dalam yang diklaim. `hunt_gate.py` menolak PASS selama ada item terbuka.
 
 **Rujukan skill.** `mutate_path.py` + `diff_probe.py` · `hunt-parser-bypass` §1b ·

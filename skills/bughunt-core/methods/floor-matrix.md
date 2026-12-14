@@ -27,7 +27,7 @@ berstatus; matriks penuh tanpa HYP/ANOM = hunt kaku.
 | **Per app client** (M9) | postMessage origin/replay; DOM XSS sink; open redirect client; CSP bypass; CORS (credentialed); CSRF (state GET/SameSite/token); clickjacking/tabnabbing; request signing/anti-bot | `hunt-dom` · `web2-vuln-classes` · `argus` · `client-reverse` |
 | **Per host** (M10) | header injection (Host/XFH/X-Original-URL); cache poison/deception; cloud (S3/takeover/origin/debug/.git/backup/version/EXIF); WAF bypass header; Transfer-Encoding case oracle; CMS/Jira | `web2-vuln-classes` · `web2-recon` · `argus` · `hunt-antibot` |
 | **Kondisional** (M11) | secret di JS/docs (uji relevansi); mobile APK/IPA → decompile/deeplink/pinning; LLM prompt injection/system leak/generated-file XSS; kredensial via pipeline breach-check | `web2-recon` · `mobile-pentest` · `argus` · `credential-attack` |
-| **Restricted route** (M12) | uji batas inline, bounded, `[BATAS-xx]` ber-`E-<n>`; sweep 40 hanya bila diferensial | `restricted-bypass.md` |
+| **Restricted route** (M12) | uji batas inline, bounded, `[WALL-xx]` ber-`E-<n>`; sweep 40 hanya bila diferensial | `restricted-bypass.md` |
 | **Error/flag/hidden** (M13) | paksa error, bandingkan auth/unauth, cari flag/beta/debug | `radar.md` |
 | **App-layer DoS** (M14) | ReDoS/width/depth/type/decompress/queue — bounded, policy | `input-and-dos.md` |
 | **Source/SAST** (M15) | Semgrep + gitleaks/trufflehog; sink→source→endpoint→PoC | `source-sast.md` |

@@ -83,7 +83,7 @@ Sweep verb minimum: `GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD`. Jalankan oto
 
 > **Mandatory gate (`methods/restricted-bypass.md`):** setiap 401/403/404 mencurigakan
 > diuji batasnya pada batch yang sama, bounded, dengan kontrol negatif. Sweep 40 varian
-> hanya untuk route bernilai tinggi atau yang menunjukkan diferensial. Catat `[BATAS-xx]`
+> hanya untuk route bernilai tinggi atau yang menunjukkan diferensial. Catat `[WALL-xx]`
 > dengan `BYPASSED`/`FAILED`/`WAF-WALL`/`AUTH-BLOCKED` + `E-<n>`. `401→404/405` adalah
 > peta, bukan HIT; `200+data` berbeda baseline adalah HIT.
 

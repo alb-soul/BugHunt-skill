@@ -366,7 +366,7 @@ def main() -> int:
     counts = {
         "open": len(data.get("open_items") or []),
         "depth": len(data.get("depth_items") or []),
-        "batas": len(data.get("batas_items") or []),
+        "wall": len(data.get("wall_items") or []),
         "feature": len(data.get("feature_items") or []),
         "coverage": len(data.get("coverage_items") or []),
         "host": len(data.get("host_items") or []),
@@ -381,7 +381,7 @@ def main() -> int:
     work = (
         counts["open"]
         + counts["depth"]
-        + counts["batas"]
+        + counts["wall"]
         + counts["feature"]
         + counts["coverage"]
         + counts["host"]
@@ -404,7 +404,7 @@ def main() -> int:
     if work:
         failures.append(
             f"work tersisa: OPEN={counts['open']} DEPTH={counts['depth']} "
-            f"BATAS={counts['batas']} FEATURE={counts['feature']} "
+            f"WALL={counts['wall']} FEATURE={counts['feature']} "
             f"COVERAGE={counts['coverage']} HOST={counts['host']} UNDERSTAND={counts['understand']} "
             f"PRIMITIVE={counts['primitive']} ESCALATE={counts['escalate']} "
             f"NEXT={counts['next_runnable']} STARVED={counts['starved']}"

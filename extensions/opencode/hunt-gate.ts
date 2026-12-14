@@ -81,13 +81,13 @@ function runGate(dir: string): Promise<GateReport | null> {
 function render(report: GateReport): string {
   const c = report.counts || {}
   const lines = [
-    `hunt-gate: OPEN=${c.open ?? 0} BATAS=${c.batas ?? 0} FEATURE=${c.feature ?? 0} ` +
+    `hunt-gate: OPEN=${c.open ?? 0} WALL=${c.wall ?? c.batas ?? 0} FEATURE=${c.feature ?? 0} ` +
       `DEPTH=${c.depth ?? 0} COVERAGE=${c.coverage ?? 0} HOST=${c.host ?? 0} ` +
       `AUTH-BLOCKED=${c.blocked ?? 0} (residual).`,
   ]
   for (const f of (report.failures || []).slice(0, 8)) lines.push(`- ${f}`)
   lines.push("")
-  lines.push("Lanjutkan: satu kartu fitur (HAPPY + BATAS) atau satu [BATAS-xx] ber-E-<n>. Jangan tutup 401/403 dengan 'catat dan lanjut'. Jangan akhiri turn dengan ringkasan.")
+  lines.push("Lanjutkan: satu kartu fitur (HAPPY + BATAS) atau satu [WALL-xx] ber-E-<n>. Jangan tutup 401/403 dengan 'catat dan lanjut'. Jangan akhiri turn dengan ringkasan.")
   return lines.join("\n")
 }
 

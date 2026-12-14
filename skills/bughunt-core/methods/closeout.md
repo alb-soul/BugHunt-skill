@@ -20,7 +20,7 @@ konteks penuh/interupsi (handoff).
 2. **Surface Completion Gate** — klaim exhausted hanya bila **semua**:
    - `hunt_gate.py .` → `GATE: PASS token=<…>` + `AUDIT.json`: 0 `HOST-SWEEP`/
      `HOST-UNSWEPT`/`HOST-UNTOUCHED`, 0 `COVERAGE-GAP`, 0 `QUEUE-STARVED`, 0 `OPEN`
-     (termasuk HYP/ANOM), 0 `DEPTH`, 0 `BATAS`, 0 `FEATURE-GAP`, 0 `UNDERSTAND`,
+     (termasuk HYP/ANOM), 0 `DEPTH`, 0 `WALL`, 0 `FEATURE-GAP`, 0 `UNDERSTAND`,
      0 `PRIMITIVE`/`ESCALATE`; residual `AUTH-BLOCKED` ber-bukti.
    - `hosts.tsv` mutakhir (re-sweep setelah ≥10 host baru); tiap host LIVE unik punya status
      tertutup + playbook tech dijalankan.
@@ -34,7 +34,7 @@ konteks penuh/interupsi (handoff).
    - Tiap flow ber-state punya `BTF x/12` (minimum tiga mutasi inti + 1 negative space; flow
      uang/identitas/role 12/12); 0 baris `INJECTION-MAP` `UNTESTED` untuk sanitizer
      `TIDAK`/`TAK-YAKIN`.
-   - Setiap 401/403/404 mencurigakan punya disposisi `[BATAS-xx]` dengan `E-<n>` yang
+   - Setiap 401/403/405/406/429 (atau route bertag tembok) punya disposisi `[WALL-xx]` dengan `E-<n>` yang
      host/path-nya cocok (`BYPASSED`/`FAILED`/`WAF-WALL`/`AUTH-BLOCKED`), bukan `NOT TESTED`
      dan bukan "catat dan lanjut". Anotasi sweep hanya sah bila record evidence mencukupi.
    - **Open-set pass dijalankan sebagai sinyal:** `20/20 seed=<4hex>` + 20 baris
@@ -51,8 +51,8 @@ konteks penuh/interupsi (handoff).
    - Setiap kontrol yang ter-render di halaman publik ada di `FEATURES.md` dengan lensa
      `rendered`, atau sudah `AUTH-GATED` karena menabrak login sungguhan.
    - Setiap endpoint JS/spec/route tersembunyi sudah diprobe **sekali tanpa cookie**:
-     `200 + data` menjadi kartu fitur anonim; `401/403` menjadi `[BATAS-xx]`.
-   - Setiap batas di surface itu punya `[BATAS-xx]` ber-`E-<n>` (bounded, bukan `MUT 40/40`
+     `200 + data` menjadi kartu fitur anonim; `401/403` menjadi `[WALL-xx]`.
+   - Setiap tembok akses di surface itu punya `[WALL-xx]` ber-`E-<n>` (bounded, bukan `MUT 40/40`
      untuk semua route) atau `AUTH-BLOCKED` ber-bukti.
    - Fitur anonim yang mengubah state atau membawa ID sudah dikartu (`FEATURE-CARD.md`);
      navigasi murni cukup `nav-only`.
@@ -95,7 +95,7 @@ konteks penuh/interupsi (handoff).
 `RESIDUALS.md`.
 
 **Gate yang memeriksa.** `hunt_gate.py` (penentu PASS; menulis `AUDIT.json`), `probe_audit.py
---all` (item di atas, termasuk `BATAS` dan `FEATURE-GAP`), `hunt_verify.py` (sebelum lapor).
+--all` (item di atas, termasuk `WALL` dan `FEATURE-GAP`), `hunt_verify.py` (sebelum lapor).
 
 **Rujukan.** `validation.md` (klaim/verify) · `surface.md` (sweep/baseline) · `flow-abuse.md`
 (BTF/INJECTION-MAP) · `resources/tech-playbooks.md`.

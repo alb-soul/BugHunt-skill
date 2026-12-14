@@ -186,6 +186,25 @@ class HuntGateTests(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertTrue(any("PREFLIGHT" in f for f in json.loads(r.stdout)["failures"]))
 
+    def test_wall_row_blocks_gate_with_wall_count(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        append_probe(d, "- [X] example.com /admin | DEAD (403 konsisten) | 2026-12-01")
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        data = json.loads(r.stdout)
+        self.assertEqual(data["counts"]["wall"], 1)
+        self.assertTrue(any("WALL=1" in f for f in data["failures"]))
+
+    def test_keyword_only_dead_400_does_not_block_gate(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        append_probe(
+            d,
+            "- [NOV-01] BFF dashboard gate dipengaruhi Origin lain | "
+            "DEAD (400 seragam untuk semua Origin tanpa token) | 2026-12-01",
+        )
+        r = run_gate(d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

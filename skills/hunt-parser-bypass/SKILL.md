@@ -125,7 +125,7 @@ hash body, dan jumlah indikator PII. `401→404/405` = `MAP` (peta), bukan HIT.
 - `AUTH-BYPASS?` + data/PII berbeda dari control → **HIT**, replay manual,
   lalu nilai dampak (read? write? cross-tenant?).
 - `MAP`/404 → route tidak ada; jangan paksa.
-- Semua ditolak → `[BATAS-xx] FAILED` + `E-<n>`; sweep 40 varian hanya bila ada diferensial.
+- Semua ditolak → `[WALL-xx] FAILED` + `E-<n>`; sweep 40 varian hanya bila ada diferensial.
   Tanpa disposisi ber-evidence statusnya tetap OPEN.
 - `AUTH-BLOCKED` = residual, bukan "sudah diuji".
 

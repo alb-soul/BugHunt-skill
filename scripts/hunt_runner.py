@@ -146,6 +146,7 @@ KIND_MAP = {
     "PROBE-OPEN": "probe",
     "PROBE-NEXT": "next",
     "DEPTH": "depth",
+    "WALL": "wall",
     "HOST-SWEEP": "sweep",
     "HOST-UNSWEPT": "sweep",
     "HOST-UNTOUCHED": "host",
@@ -349,6 +350,15 @@ def build_prompt(target: str, item: dict) -> str:
             "varian, lalu tulis `MUT <n>/<N>` pada baris PROBES.md. "
             "Divergence (bukan hanya 200) wajib direplay dan dinilai dampaknya. "
             "Setelah selesai, lanjut ke baris depth berikutnya bila ada."
+        )
+    if item.get("kind") == "wall":
+        return common + (
+            "DISPOSISI TEMBOK AKSES (401/403/405/406/429):\n"
+            f"- lokasi: {where}\n- alasan: {item.get('reason')}\n- baris: {text}\n\n"
+            "Uji ≥2 keluarga relevan bounded + kontrol negatif (methods/restricted-bypass.md), "
+            "lalu tulis satu baris disposisi di PROBES.md: "
+            "`- [WALL-xx] <host><path> | BYPASSED|FAILED|WAF-WALL|AUTH-BLOCKED | families: <...> | E-<n> | <tanggal>`. "
+            "Tag lama `[BATAS-xx]` masih diterima sebagai alias, tetapi tulis `[WALL-xx]`."
         )
     return common + (
         "Kerjakan SATU probe berikut, dengan bukti request/response nyata:\n"
