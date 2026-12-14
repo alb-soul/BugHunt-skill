@@ -83,7 +83,7 @@ jobs:
           node-version: "22"
 
       - name: Extension syntax (Command Code Stop hook)
-        run: node --check extensions/commandcode/hunt-gate.mjs
+        run: node --check adapters/commandcode/hunt-gate.mjs
 
       - name: MCP email-bridge (unit test offline)
         working-directory: mcp/email-bridge
@@ -101,6 +101,7 @@ jobs:
           ./install.sh "$RUNNER_TEMP/pi-real" --check
           test -f "$RUNNER_TEMP/pi-real/mcp/mcp.generated.json"
           test -f "$RUNNER_TEMP/pi-real/skills/bughunt-core/scripts/scope_check.py"
+          test -f "$RUNNER_TEMP/pi-real/extensions/hunt-gate.ts"
           node "$RUNNER_TEMP/pi-real/mcp/burp-bridge/server.mjs" --doctor || true
 
       - name: Installer Command Code (hook + snippet)

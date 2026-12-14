@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Test perekam evidence Claude Code (extensions/claude/hunt-evidence.py).
+"""Test perekam evidence Claude Code (adapters/claude/hunt-evidence.py).
 
-Berada di level repo (`scripts/tests/`) karena perekam ada di `extensions/`
+Berada di level repo (`scripts/tests/`) karena perekam ada di `adapters/`
 root repo, bukan di dalam `skills/` yang terpasang.
 """
 
@@ -14,7 +14,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RECORDER = os.path.abspath(
-    os.path.join(HERE, "..", "..", "extensions", "claude", "hunt-evidence.py")
+    os.path.join(HERE, "..", "..", "adapters", "claude", "hunt-evidence.py")
 )
 
 

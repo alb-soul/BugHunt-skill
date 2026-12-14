@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # BugHunt-skill installer (versi mengikuti file VERSION)
+# CATATAN: ini installer SKRIP (fallback/legacy + dipakai CI). Cara utama yang
+# direkomendasikan: minta AI membaca INSTALL.md dan memasang sesuai harness.
 # Pemakaian:
 #   ./install.sh pi|opencode|claude|hermes|<path-agent-dir> [--force] [--dry-run] [--check] [--no-instructions] [--no-mcp]
 #
@@ -19,6 +21,10 @@ INSTALL_MCP=1
 usage() {
   cat >&2 <<'USAGE'
 Gunakan: ./install.sh <target> [opsi]
+
+  INSTALLER SKRIP (fallback/legacy). Cara utama: beri AI prompt "install dan
+  pasang skill dari repo ini" — AI membaca INSTALL.md dan menyesuaikan harness.
+  Skrip ini dipertahankan untuk CI dan instalasi non-AI yang deterministik.
 
   pi         DeepAI Code / pi  -> $PI_CODING_AGENT_DIR atau ~/.pi/agent
   opencode   -> ${XDG_CONFIG_HOME:-$HOME/.config}/opencode
@@ -187,7 +193,7 @@ if [ "$CHECK" -eq 1 ]; then
     done
   fi
   if [ -n "$PLUGINS_DIR" ]; then
-    for f in "$SRC"/extensions/opencode/*; do
+    for f in "$SRC"/adapters/opencode/*; do
       [ -f "$f" ] || continue
       b="$(basename "$f")"
       if [ ! -f "$PLUGINS_DIR/$b" ]; then
@@ -198,7 +204,7 @@ if [ "$CHECK" -eq 1 ]; then
     done
   fi
   if [ -n "$HOOKS_DIR" ]; then
-    for f in "$SRC"/extensions/commandcode/*.mjs; do
+    for f in "$SRC"/adapters/commandcode/*.mjs; do
       [ -f "$f" ] || continue
       b="$(basename "$f")"
       if [ ! -f "$HOOKS_DIR/$b" ]; then
@@ -254,7 +260,7 @@ if [ "$FORCE" -eq 1 ] && [ "$DRY" -eq 0 ]; then
     done
   fi
   if [ -n "$HOOKS_DIR" ]; then
-    for f in "$SRC"/extensions/commandcode/*.mjs; do
+    for f in "$SRC"/adapters/commandcode/*.mjs; do
       [ -f "$f" ] && rm -f "${HOOKS_DIR:?}/$(basename "$f")"
     done
   fi
@@ -280,17 +286,17 @@ fi
 
 if [ -n "$EXT_DIR" ]; then
   run mkdir -p "$EXT_DIR"
-  for f in "$SRC"/extensions/*.ts; do
+  for f in "$SRC"/adapters/pi/*.ts; do
     [ -f "$f" ] && run cp "$f" "$EXT_DIR/"
   done
 fi
 if [ -n "$PLUGINS_DIR" ]; then
   run mkdir -p "$PLUGINS_DIR"
-  run cp -R "$SRC/extensions/opencode/." "$PLUGINS_DIR/"
+  run cp -R "$SRC/adapters/opencode/." "$PLUGINS_DIR/"
 fi
 if [ -n "$HOOKS_DIR" ]; then
   run mkdir -p "$HOOKS_DIR"
-  for f in "$SRC"/extensions/commandcode/*.mjs; do
+  for f in "$SRC"/adapters/commandcode/*.mjs; do
     [ -f "$f" ] && run cp "$f" "$HOOKS_DIR/"
   done
 fi

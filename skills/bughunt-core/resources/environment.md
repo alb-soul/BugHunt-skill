@@ -64,6 +64,6 @@ Belum tentu terpasang: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`
 - Pilih satu lokasi konsisten per sesi (mis. `/tmp/<tool>/bughunting/`), simpan
   `<target>-notes.md` (temuan, endpoint, artefak).
 - Jangan simpan cookie/kredensial mentah di notes; redact (`evidence-hygiene`).
-- Perekam evidence: plugin OpenCode `extensions/opencode/hunt-evidence.ts`; Claude Code
-  `extensions/claude/hunt-evidence.py` (hook `PostToolUse`) — keduanya menulis
+- Perekam evidence: plugin OpenCode `adapters/opencode/hunt-evidence.ts`; Claude Code
+  `adapters/claude/hunt-evidence.py` (hook `PostToolUse`) — keduanya menulis
   `evidence.jsonl` di direktori hunt yang punya `scope.json`. Cara pasang: `README.md`.
