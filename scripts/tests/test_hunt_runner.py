@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Regression test untuk hunt_runner.py (preflight, PAUSED, lock)."""
+"""Regression test untuk hunt_runner.py (preflight, PAUSED, lock, prompt WALL).
+
+Tes ini sengaja berada di level repo (`scripts/tests/`) karena `hunt_runner.py`
+hanya ada di repo, bukan di instalasi skill. Dulu file ini ada di
+`skills/bughunt-core/scripts/` sehingga setiap instalasi mendapat 5 tes gagal
+("can't open file .../scripts/hunt_runner.py").
+"""
 
 import os
 import subprocess
@@ -8,10 +14,15 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+REPO_SCRIPTS = os.path.normpath(os.path.join(HERE, ".."))
+SKILL_SCRIPTS = os.path.normpath(os.path.join(HERE, "..", "..", "skills", "bughunt-core", "scripts"))
+sys.path.insert(0, REPO_SCRIPTS)
+sys.path.insert(0, SKILL_SCRIPTS)
+
+import hunt_runner  # noqa: E402
 from test_helpers import append_probe, make_valid_target  # noqa: E402
 
-RUNNER = os.path.normpath(os.path.join(HERE, "..", "..", "..", "scripts", "hunt_runner.py"))
+RUNNER = os.path.join(REPO_SCRIPTS, "hunt_runner.py")
 
 
 def run_runner(directory: str, *args: str):
@@ -65,6 +76,25 @@ class HuntRunnerTests(unittest.TestCase):
         r = run_runner(d, "--dry-run")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("LOCK-GAGAL", r.stderr)
+
+
+class RunnerPromptTests(unittest.TestCase):
+    def test_wall_kind_maps_to_wall(self):
+        self.assertEqual(hunt_runner.KIND_MAP["WALL"], "wall")
+
+    def test_wall_prompt_uses_wall_disposition(self):
+        prompt = hunt_runner.build_prompt(
+            "/tmp/hunt",
+            {
+                "kind": "wall",
+                "file": "PROBES.md",
+                "line": 7,
+                "reason": "tembok akses tanpa disposisi",
+                "text": "- [X] /admin | DEAD (403 konsisten)",
+            },
+        )
+        self.assertIn("[WALL-xx]", prompt)
+        self.assertIn("BYPASSED|FAILED|WAF-WALL|AUTH-BLOCKED", prompt)
 
 
 if __name__ == "__main__":

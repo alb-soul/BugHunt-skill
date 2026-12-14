@@ -24,8 +24,17 @@ jobs:
       - name: Pack structure, links, contract sync
         run: python3 scripts/validate_pack.py
 
-      - name: Unit tests (audit, scope, mutate, diff)
+      - name: Unit tests (skills)
         run: python3 -m unittest discover -s skills/bughunt-core/scripts -p "test_*.py" -v
+
+      - name: Unit tests (repo-level: runner + evidence recorder)
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+
+      - name: Unit tests (skills saja, simulasi instalasi)
+        run: |
+          mkdir -p "$RUNNER_TEMP/install"
+          cp -R skills "$RUNNER_TEMP/install/skills"
+          python3 -m unittest discover -s "$RUNNER_TEMP/install/skills/bughunt-core/scripts" -p "test_*.py"
 
       - name: Python syntax
         run: python3 -m compileall -q scripts skills/bughunt-core/scripts
@@ -72,6 +81,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Extension syntax (Command Code Stop hook)
+        run: node --check extensions/commandcode/hunt-gate.mjs
 
       - name: MCP email-bridge (unit test offline)
         working-directory: mcp/email-bridge

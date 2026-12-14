@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Test perekam evidence Claude Code (extensions/claude/hunt-evidence.py)."""
+"""Test perekam evidence Claude Code (extensions/claude/hunt-evidence.py).
+
+Berada di level repo (`scripts/tests/`) karena perekam ada di `extensions/`
+root repo, bukan di dalam `skills/` yang terpasang.
+"""
 
 import json
 import os
@@ -9,7 +13,9 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RECORDER = os.path.abspath(os.path.join(HERE, "..", "..", "..", "extensions", "claude", "hunt-evidence.py"))
+RECORDER = os.path.abspath(
+    os.path.join(HERE, "..", "..", "extensions", "claude", "hunt-evidence.py")
+)
 
 
 def run(payload: dict, cwd: str):
