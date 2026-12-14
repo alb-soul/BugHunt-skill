@@ -4,6 +4,13 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.2.0 — instalasi universal berbasis prompt + adapters
+
+- **`INSTALL.md`**: installer berbasis prompt AI. AI mendeteksi harness/path yang benar-benar ada, menyalin `skills/` + `prompts/`, menyisipkan pointer kontrak tanpa menimpa isi lain, lalu memasang adapter/MCP hanya bila relevan. Tidak ada `case` daftar harness yang kaku.
+- **`extensions/` → `adapters/`**: `pi/`, `opencode/`, `commandcode/`, `claude/` berisi hook/plugin opsional; core (`skills/`, `prompts/`, `scripts/`, `mcp/`) tidak lagi memuat kode khas harness. `adapters/README.md` mendefinisikan kontrak adapter (gate JSON → continue/block, fail-closed).
+- **`install.sh`**: tetap ada sebagai fallback/legacy untuk CI dan instalasi non-AI; path sumber adapter diperbarui. README kini menempatkan instalasi prompt sebagai cara utama, menambah baris DeepSeek Harness, dan memperbarui path perekam evidence.
+- **Tes struktur instalasi:** `scripts/tests/test_install_layout.py` menjaga agar adapter tetap di `adapters/`, `INSTALL.md` ada, dan `install.sh` tidak menunjuk path adapter yang hilang. Tes: 128 (115 skills + 13 repo).
+
 ## v2.1.1 — tembok akses sempit, WALL, upgrade ledger, tes runner
 
 - **Deteksi tembok akses.** `probe_audit.py` hanya menganggap baris tembok akses bila memuat kode status `401/403/405/406/429` atau tag eksplisit (`[WALL-xx]`/`[BATAS-xx]`, `[BYPASS-401/403]`, `[M12]`, `[RESTRICTED-xx]`). Kata kunci (`token`/`login`/`auth`/`bypass`) saja tidak cukup. Aturan yang sama berlaku di `scan_depth` (syarat MUT). Regresi salinan ledger Route (`--all --next 15`): item BATAS 6 → WALL 2 (sisa keduanya memuat 401); DEPTH 0 → 0; PRIMITIVE 0 → 1 (PRIMITIVES.md belum ada → item `--upgrade`).

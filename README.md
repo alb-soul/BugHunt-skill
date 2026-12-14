@@ -1,14 +1,15 @@
 # BugHunt-skill
 
-**Status: v2.1.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v2.2.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + extension/hook + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, atau harness lain yang mendukung `SKILL.md` (Agent Skills).
+45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
-├── VERSION               2.1.1
-├── install.sh            pemasang multi-harness (aman, --check, --force, --no-mcp)
+├── INSTALL.md             prompt installer universal (cara utama, berbasis AI)
+├── VERSION               2.2.0
+├── install.sh            installer skrip (fallback/legacy + CI)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
 │   ├── burp-bridge/      MCP ke Burp: Windows/Linux/macOS/WSL, /mcp + SSE, reconnect, burp_status
@@ -31,12 +32,13 @@ BugHunt-skill/
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
 │                         bughunting, account, mapping, update-bughunting-skills
+├── adapters/             pembungkus hook/plugin per harness (opsional, tidak masuk skills/)
+│   ├── pi/ · opencode/ · commandcode/ · claude/
+│   └── README.md         kontrak adapter (gate JSON → continue/block)
 ├── archive/
 │   └── legacy-commands/  38 command toolkit lama — tidak terpasang (v2.0.0)
-└── extensions/
-    ├── hunt-gate.ts          penegak "jangan berhenti" (pi)
-    └── commandcode/hunt-gate.mjs  Stop hook Command Code (gate penuh, fail-closed)
 ```
+
 
 ## Stack (45 skill + resource bersama)
 
@@ -65,6 +67,7 @@ sejak v2.0.0 dan tidak terpasang.
 
 ## Kenapa isinya disusun begini
 
+- **Instalasi universal berbasis prompt (v2.2.0).** Inti (`skills/`, `prompts/`, `scripts/`, `mcp/`) tidak bergantung harness; yang khas harness hanya `adapters/` (pi, OpenCode, Command Code, Claude — opsional). Instalasi utama lewat [`INSTALL.md`](INSTALL.md): AI mendeteksi harness, menyalin paket, menyisipkan pointer kontrak, lalu memasang adapter/MCP bila relevan. `install.sh` menjadi fallback/legacy untuk CI.
 - **Struktur v2 (v2.0.0).** Satu pemilik per aturan: kernel `AGENTS.md` (≤5k tok) →
   `methods/` (12 file, ≤2.5k tok) → skill spesialis → `resources/`. Boot `/hunt-full`
   turun dari ~58k ke ~4k tok karena detail hanya dimuat saat dipicu. Path lama
@@ -84,7 +87,20 @@ sejak v2.0.0 dan tidak terpasang.
 - **Field-proven 2026-12.** `hunt-python-web` (Django template context → RCE, Flask signed cookie → pickle RCE, XML importer XXE) + URL-parser XSS→ATO, payload splitting, RSC DoS, n8n PP, h3 TE di `field-tips-2026-12.md`.
 - **Portabel.** Rujukan relatif terhadap skill (`../bughunt-core/...`). Contoh path environment boleh ada di dokumentasi, tetapi logika tidak bergantung pada path mesin.
 
-## Instalasi
+## Instalasi (prompt AI — cara utama)
+
+Clone atau tunjukkan repo ini ke AI, lalu beri perintah natural:
+
+> **install dan pasang skill dari repo ini**
+
+AI membaca [`INSTALL.md`](INSTALL.md), mendeteksi harness yang dipakai, menyalin
+`skills/` + `prompts/`, menyisipkan pointer kontrak ke file instruksi, dan bila
+relevan memasang adapter/MCP. Bila harness atau path ambigu, AI akan bertanya.
+Tidak ada skrip yang harus dijalankan manual.
+
+### Instalasi skrip (fallback/legacy)
+
+`install.sh` dipertahankan untuk CI dan instalasi deterministik tanpa AI:
 
 ```bash
 git clone https://github.com/alb-soul/BugHunt-skill.git
@@ -126,23 +142,24 @@ ke `settings.json` (jangan timpa hook lain).
 
 ### Pemetaan per harness
 
-| Harness | skills | prompts/commands | instruksi global | extension |
+| Harness | skills | prompts/commands | instruksi global | adapter (opsional) |
 |---|---|---|---|---|
-| DeepAI Code / pi | `<agent-dir>/skills/` | `<agent-dir>/prompts/` | `<agent-dir>/AGENTS.md` | `<agent-dir>/extensions/` |
-| OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/AGENTS.md` | — |
-| Claude Code | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/CLAUDE.md` | — |
+| DeepAI Code / pi | `<agent-dir>/skills/` | `<agent-dir>/prompts/` | `<agent-dir>/AGENTS.md` | `adapters/pi/` → `<agent-dir>/extensions/` |
+| OpenCode | `~/.config/opencode/skills/` | `~/.config/opencode/commands/` | `~/.config/opencode/AGENTS.md` | `adapters/opencode/` → `<opencode>/plugins/` |
+| Claude Code | `~/.claude/skills/` | `~/.claude/commands/` | `~/.claude/CLAUDE.md` | `adapters/claude/` (evidence) |
 | Hermes Agent | `~/.hermes/skills/` | di-generate sebagai skill wrapper | `<target>/.hermes.md` (via `/hunt-init`) | — |
-| Command Code | `~/.commandcode/skills/` | `~/.commandcode/commands/` | `~/.commandcode/AGENTS.md` | `~/.commandcode/hooks/hunt-gate.mjs` |
-| Harness lain | `<skills-dir>/<nama>/SKILL.md` | sesuai mekanisme prompt-nya | sesuai kontrak instruksinya | — |
+| Command Code | `~/.commandcode/skills/` | `~/.commandcode/commands/` | `~/.commandcode/AGENTS.md` | `adapters/commandcode/` → `<commandcode>/hooks/` |
+| DeepSeek Harness (DSH) | `~/.dsh/skills/` | `~/.dsh/command/` atau `~/.dsh/prompts/` | `~/.dsh/AGENTS.md` | verifikasi API extension DSH |
+| Harness lain | `<skills-dir>/<nama>/SKILL.md` | sesuai mekanisme prompt-nya | sesuai kontrak instruksinya | — (lewati bila tidak yakin) |
 
 > `install.sh <path>` juga menyalin `prompts/*.md` ke folder slash command **hanya bila
 > folder itu sudah ada** — `command/` (DeepAI Code global: `~/.dsh/command/`) atau
 > `commands/` (opencode/Claude). Dengan begitu `/hunt-full`, `/bughunting`, dll. tetap
 > tersedia; bila tidak ada folder command, prompt tetap terpasang di `<path>/prompts/`.
 
-**Catatan Claude Code.** `CLAUDE.md` global user tidak memuat kontrak ini. Setelah
-`./install.sh claude`, tambahkan patch berikut di `~/.claude/CLAUDE.md` (atau
-`.claude/CLAUDE.md` project):
+**Catatan Claude Code.** `CLAUDE.md` global user tidak memuat kontrak ini. Instalasi
+prompt menyisipkan pointer kontrak; bila memakai `./install.sh claude`, tambahkan
+patch berikut di `~/.claude/CLAUDE.md` (atau `.claude/CLAUDE.md` project):
 
 ```text
 Untuk sesi hunt: muat ~/.claude/skills/bughunt-core/contract.md (kernel) lebih dulu,
@@ -234,11 +251,11 @@ Mulai dari kernel otomatis: `bughunt-core` → BOOT → ledger. Variasi: `intera
 `out_sha256`, dan `out_head` yang diredaksi. Baris `HIT` wajib mengutip ID ini
 (gate memeriksa ID ada + host/path cocok).
 
-- **OpenCode:** plugin `extensions/opencode/hunt-evidence.ts` menulis otomatis
+- **OpenCode:** plugin `adapters/opencode/hunt-evidence.ts` menulis otomatis
   (shell/webfetch) ke direktori hunt.
-- **Claude Code:** salin `extensions/claude/hunt-evidence.py` ke
+- **Claude Code:** salin `adapters/claude/hunt-evidence.py` ke
   `<project>/.claude/hunt-evidence.py`, lalu tambahkan hook `PostToolUse` dari
-  `extensions/claude/hunt-evidence.settings.json`:
+  `adapters/claude/hunt-evidence.settings.json`:
 
   ```json
   {
@@ -264,6 +281,11 @@ echo '{"cwd":".","tool_name":"Bash","tool_input":{"command":"echo hi"},"tool_res
 ```
 
 ## Update & sinkron
+
+Cara utama: minta AI lagi *"update/pasang ulang skill dari repo ini"* — AI
+mengikuti bagian **Upgrade** di [`INSTALL.md`](INSTALL.md).
+
+Fallback skrip (legacy/CI):
 
 ```bash
 # OpenCode di VPS ini: satu perintah (pull + install + cek + reload)
