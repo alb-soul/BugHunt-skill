@@ -4,6 +4,14 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.1.1 — tembok akses sempit, WALL, upgrade ledger, tes runner
+
+- **Deteksi tembok akses.** `probe_audit.py` hanya menganggap baris tembok akses bila memuat kode status `401/403/405/406/429` atau tag eksplisit (`[WALL-xx]`/`[BATAS-xx]`, `[BYPASS-401/403]`, `[M12]`, `[RESTRICTED-xx]`). Kata kunci (`token`/`login`/`auth`/`bypass`) saja tidak cukup. Aturan yang sama berlaku di `scan_depth` (syarat MUT). Regresi salinan ledger Route (`--all --next 15`): item BATAS 6 → WALL 2 (sisa keduanya memuat 401); DEPTH 0 → 0; PRIMITIVE 0 → 1 (PRIMITIVES.md belum ada → item `--upgrade`).
+- **BATAS → WALL.** Disposisi tembok akses kini `[WALL-xx]` + item audit `WALL` (`hunt_gate`, runner, extensions, templates, kernel). Parser menerima `[BATAS-xx]` lama sebagai alias 1 versi dengan catatan deprecation satu baris di audit. "BATAS" di `methods/validation.md` tetap pertanyaan klaim; slot `BATAS` di FEATURE-CARD tetap batas klaim fitur.
+- **Ledger lama tanpa PRIMITIVES.md.** `scan_primitives` kini mengeluarkan satu item `PRIMITIVE` prioritas tinggi yang menunjuk `hunt_init.py <dir> --upgrade`. Flag `--upgrade` membuat file/folder v2 yang belum ada (termasuk `FEATURE-CARD.md` + `RESIDUALS.md`) tanpa menimpa state yang ada. `prompts/hunt-resume.md` memuat langkah upgrade.
+- **Tes repo-only tidak lagi ikut terpasang.** `test_hunt_runner.py` dan `test_evidence_recorder.py` (bergantung pada `scripts/` dan `extensions/` di root repo) dipindah ke `scripts/tests/`; CI menjalankan dua suite + simulasi instalasi (`skills/` saja). Tes: 113 → 125 (115 skills + 10 repo); simulasi instalasi 0 FAIL/ERROR.
+- **Temuan sampingan:** `extensions/commandcode/hunt-gate.mjs` berisi literal `\n` di array sehingga gagal parse (`node --check`); diperbaiki dan CI kini menjalankan cek sintaks hook tersebut. Tidak ada perubahan perilaku lain pada hook selain rename `WALL`.
+
 ## v2.1.0 — fitur ter-render, uji batas inline, diet retrieval
 
 - `methods/feature-map.md` + `templates/FEATURES.md` + `scripts/feature_harvest.py`: kontrol yang dilihat manusia menjadi unit kerja, bukan hanya URL/JS.
