@@ -1,6 +1,6 @@
 # MCP servers bawaan paket
 
-Tiga server MCP (stdio, Node.js ≥ 18.17) yang dipasang otomatis oleh `install.sh`
+Empat server MCP (stdio): tiga Node.js ≥ 18.17 + satu Python stdlib (`hackerone`), dipasang otomatis oleh `install.sh`
 ke `<agent-dir>/mcp/` (nonaktifkan dengan `--no-mcp`):
 
 | Server | Nama MCP | Fungsi | Dependency |
@@ -8,6 +8,11 @@ ke `<agent-dir>/mcp/` (nonaktifkan dengan `--no-mcp`):
 | `email-bridge/` | `email-bridge` | Alamat email test + baca verifikasi/OTP, **fallback multi-provider** | `npm ci --omit=dev` |
 | `burp-bridge/` | `burp` | Jembatan ke ekstensi **MCP Server** Burp Suite, deteksi platform + reconnect otomatis | tidak ada |
 | `captcha-bridge/` | `captcha-bridge` | Solver token reCAPTCHA/hCaptcha/Turnstile/image (multi-provider) + Cloudflare via FlareSolverr | tidak ada (Node `fetch`) |
+| `hackerone/` | `hackerone` | Data HackerOne read-only: Hacktivity (dedupe), program, scope, report; tool akun opsional via token | Python ≥ 3.9 stdlib (lihat [`hackerone/README.md`](hackerone/README.md)) |
+
+> `hackerone` adalah server **Python** (diadopsi dari Claude-BugHunter, MIT) dan bergantung pada
+> `skills/offensive-osint/scripts/h1_reference.py` — salin `mcp/` dan `skills/` ke folder
+> bersaudara (mis. `~/.claude/mcp` + `~/.claude/skills`).
 
 Installer menulis snippet config siap-tempel (`mcp.generated.json` / `.yaml`)
 dengan path ter-resolve. Untuk Claude Code ia juga mencetak perintah

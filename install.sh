@@ -40,7 +40,7 @@ Opsi:
   --dry-run           lihat rencana
   --check             bandingkan instalasi dengan repo (tidak menulis)
   --no-instructions   jangan sentuh AGENTS.md/CLAUDE.md global
-  --no-mcp            jangan pasang MCP server (email-bridge, burp-bridge)
+  --no-mcp            jangan pasang MCP server (email-bridge, burp-bridge, captcha-bridge, hackerone)
 USAGE
 }
 
@@ -105,7 +105,7 @@ case "$TARGET_MODE" in
     elif [ -d "$AGENT/commands" ]; then COMMANDS_DIR="$AGENT/commands"; fi
     ;;
 esac
-MCP_SERVERS="email-bridge burp-bridge captcha-bridge"
+MCP_SERVERS="email-bridge burp-bridge captcha-bridge hackerone"
 [ -d "$SRC/mcp" ] || INSTALL_MCP=0
 
 hint() { printf '  %s\n' "$1"; }
@@ -313,10 +313,11 @@ native_path() {
 json_esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
 
 write_mcp_snippet() {
-  local eb bb cb out
+  local eb bb cb hb out
   eb="$(json_esc "$(native_path "$MCP_DIR/email-bridge/server.mjs")")"
   bb="$(json_esc "$(native_path "$MCP_DIR/burp-bridge/server.mjs")")"
   cb="$(json_esc "$(native_path "$MCP_DIR/captcha-bridge/server.mjs")")"
+  hb="$(json_esc "$(native_path "$MCP_DIR/hackerone/server.py")")"
   case "$MCP_FORMAT" in
     opencode)
       out="$MCP_DIR/mcp.generated.json"
@@ -327,7 +328,8 @@ write_mcp_snippet() {
     "servers": {
       "email-bridge": { "type": "local", "command": ["node", "$eb"] },
       "burp": { "type": "local", "command": ["node", "$bb"] },
-      "captcha-bridge": { "type": "local", "command": ["node", "$cb"] }
+      "captcha-bridge": { "type": "local", "command": ["node", "$cb"] },
+      "hackerone": { "type": "local", "command": ["python3", "$hb"] }
     }
   }
 }
@@ -350,6 +352,10 @@ mcp_servers:
     command: "node"
     args: ["$cb"]
     timeout: 300
+  hackerone:
+    command: "python3"
+    args: ["$hb"]
+    timeout: 120
 EOF
       ;;
     *)
@@ -359,7 +365,8 @@ EOF
   "mcpServers": {
     "email-bridge": { "command": "node", "args": ["$eb"] },
     "burp": { "command": "node", "args": ["$bb"] },
-    "captcha-bridge": { "command": "node", "args": ["$cb"] }
+    "captcha-bridge": { "command": "node", "args": ["$cb"] },
+    "hackerone": { "command": "python3", "args": ["$hb"] }
   }
 }
 EOF
@@ -371,6 +378,7 @@ EOF
     echo "    claude mcp add --scope user email-bridge -- node \"$(native_path "$MCP_DIR/email-bridge/server.mjs")\""
     echo "    claude mcp add --scope user burp -- node \"$(native_path "$MCP_DIR/burp-bridge/server.mjs")\""
     echo "    claude mcp add --scope user captcha-bridge -- node \"$(native_path "$MCP_DIR/captcha-bridge/server.mjs")\""
+    echo "    claude mcp add --scope user hackerone -- python3 \"$(native_path "$MCP_DIR/hackerone/server.py")\"   # Windows: path python.exe lengkap"
   fi
 }
 

@@ -15,3 +15,7 @@ mcp_servers:
     command: "node"
     args: ["{{HOME}}/.hermes/mcp/captcha-bridge/server.mjs"]
     timeout: 300
+  hackerone:
+    command: "python3"
+    args: ["{{HOME}}/.hermes/mcp/hackerone/server.py"]
+    timeout: 120

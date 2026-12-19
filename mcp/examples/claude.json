@@ -17,6 +17,12 @@
       "args": [
         "{{HOME}}/.claude/mcp/captcha-bridge/server.mjs"
       ]
+    },
+    "hackerone": {
+      "command": "python3",
+      "args": [
+        "{{HOME}}/.claude/mcp/hackerone/server.py"
+      ]
     }
   }
 }
