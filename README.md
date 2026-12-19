@@ -1,19 +1,23 @@
 # BugHunt-skill
 
-**Status: v2.2.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v2.3.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-47 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
+47 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 4 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare, hackerone read-only) + eval harness + plugin manifest Claude Code. Sejak v2.3.0 mengadopsi konten & alat [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (atribusi: `skills/bughunt-core/THIRD-PARTY-NOTICE.md`). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
 
 ```
 BugHunt-skill/
 ├── AGENTS.md              kontrak canonical (tanpa path absolut mesin)
 ├── INSTALL.md             prompt installer universal (cara utama, berbasis AI)
-├── VERSION               2.2.1
+├── VERSION               2.3.0
+├── .claude-plugin/       plugin.json + marketplace.json (pasang sebagai plugin Claude Code)
+├── .githooks/pre-commit  leak guard identifier klien (`git config core.hooksPath .githooks`)
+├── eval/                 ablation skills-on/off + benchmark false-positive (tidak terpasang)
 ├── install.sh            installer skrip (fallback/legacy + CI)
 ├── mcp/
 │   ├── email-bridge/     MCP akun test: fallback 13 provider otomatis + 10 manual, cooldown, blocked-domain
 │   ├── burp-bridge/      MCP ke Burp: Windows/Linux/macOS/WSL, /mcp + SSE, reconnect, burp_status
 │   ├── captcha-bridge/   MCP solver token (reCAPTCHA/hCaptcha/Turnstile/image) + solver Cloudflare
+│   ├── hackerone/        MCP Python read-only: Hacktivity (dedupe), program, scope, report
 │   └── examples/         contoh format config per harness (pi, claude, opencode, hermes)
 ├── scripts/
 │   ├── hunt_runner.py    loop otonom: ledger → harness → audit → ulangi
@@ -22,12 +26,17 @@ BugHunt-skill/
 │   ├── scope_check.py    shim → skills/bughunt-core/scripts/scope_check.py (gate scope, ikut terpasang)
 │   ├── make_hermes_skills.py  wrapper prompt → skill Hermes
 │   ├── sync_contract.py  sinkron AGENTS.md ↔ bughunt-core/contract.md
+│   ├── lint_skills.py    lint skill (fence, control char, secret, denylist)
+│   ├── scan_identifiers.py  leak guard identifier klien (hashed denylist, fail-closed)
+│   ├── refresh_cve_index.py  cakupan CISA KEV vs pack
 │   └── validate_pack.py  CI statis (frontmatter, link, kontrak, anggaran/duplikasi)
 ├── skills/
-│   ├── bughunt-core/     kernel (contract.md) + methods/ (12) + resources/ + templates/ + scripts/
+│   ├── bughunt-core/     kernel (contract.md) + methods/ (14) + resources/ + templates/ + scripts/
 │   └── <47 skill>/SKILL.md   (+ references/, scripts/ bila ada)
-├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
+├── prompts/              18 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
+│                         hunt-intake, hunt-scope-import, hunt-chain, hunt-report,
+│                         hunt-intel, hunt-diff, hunt-pickup,
 │                         bughunting, account, mapping, update-bughunting-skills
 ├── adapters/             pembungkus hook/plugin per harness (opsional, tidak masuk skills/)
 │   ├── pi/ · opencode/ · commandcode/ · claude/
@@ -54,6 +63,8 @@ BugHunt-skill/
   `okta-attack`
 - **cloud/infra/klien:** `cloud-iam-deep` · `cicd-security` · `client-reverse` ·
   `mobile-pentest`
+- **OSINT & red team (v2.3.0):** `offensive-osint` · `redteam-enterprise` (hanya dengan RoE
+  tertulis: `REDTEAM_ALLOWED` + `hunt_policy.py --require-redteam`)
 - **source code:** `source-audit` · **crypto:** `web3-audit` · `meme-coin-audit`
 
 Agent harness = opsional, tidak di-bundle: `autopilot`, `chain-builder`,
@@ -64,9 +75,10 @@ sejak v2.0.0 dan tidak terpasang.
 
 ## Kenapa isinya disusun begini
 
+- **Adopsi Claude-BugHunter (v2.3.0).** Kelas tanpa skill dedicated kini punya playbook per-kelas (41) + pustaka pola laporan publik (49) di `web2-vuln-classes/references/` — tetap satu skill, jadi deskripsi yang dimuat di setiap sesi tidak bertambah 58 entri. Red team enterprise jadi satu skill ber-gerbang RoE. Alat deterministik baru: `scope_import.py` (fail-closed), `surface_map.py`, `hunt_diff.py`, `hunt_verify.py --corroborate`, `hunt_memory.py` (opt-in); `scope_check.py` diperkeras terhadap bypass parser-differential. Command baru: `/hunt-intake`, `/hunt-scope-import`, `/hunt-chain`, `/hunt-report`, `/hunt-intel`, `/hunt-diff`, `/hunt-pickup`.
 - **Instalasi universal berbasis prompt (v2.2.0).** Inti (`skills/`, `prompts/`, `scripts/`, `mcp/`) tidak bergantung harness; yang khas harness hanya `adapters/` (pi, OpenCode, Command Code, Claude — opsional). Instalasi utama lewat [`INSTALL.md`](INSTALL.md): AI mendeteksi harness, menyalin paket, menyisipkan pointer kontrak, lalu memasang adapter/MCP bila relevan. `install.sh` menjadi fallback/legacy untuk CI.
 - **Struktur v2 (v2.0.0).** Satu pemilik per aturan: kernel `AGENTS.md` (≤5k tok) →
-  `methods/` (12 file, ≤2.5k tok) → skill spesialis → `resources/`. Boot `/hunt-full`
+  `methods/` (12 file saat itu, ≤2.5k tok) → skill spesialis → `resources/`. Boot `/hunt-full`
   turun dari ~58k ke ~4k tok karena detail hanya dimuat saat dipicu. Path lama
   (`resources/hunt-core.md`, `principal-engineer.md`, dll.) menjadi stub 1 versi.
   Command legacy 38 file diarsipkan di `archive/legacy-commands/`.

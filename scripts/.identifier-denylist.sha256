@@ -1,0 +1,5 @@
+# sha256 dari nama klien/engagement yang tidak boleh masuk repo (1–2 kata, huruf kecil,
+# dipisah spasi). Tambah nama plaintext lokal di scripts/.identifier-denylist.local
+# (gitignored) — scanner meng-hash-nya saat runtime. Baris pertama = sentinel agar
+# file tidak kosong (scanner menolak denylist kosong).
+c7d424b44f5436ede6135da9b7b267e05071270a8da4b84c0037e4e072c94c13

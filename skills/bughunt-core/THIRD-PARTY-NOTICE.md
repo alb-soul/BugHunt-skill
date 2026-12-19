@@ -45,6 +45,37 @@ identik), lalu disesuaikan dengan kontrak lokal. Atribusi ini berlaku surut:
 `security-arsenal` · `triage-validation` · `report-writing` ·
 `meme-coin-audit` · `web3-audit`
 
+### 1c. Adopsi v2.3.0 (commit upstream `54a615a`)
+
+Konten `.md` = **CC BY 4.0** (Sachin Sharma / elementalsouls); kode = **MIT**. Setiap file
+konten yang diadopsi membawa header `> Diadopsi dari Claude-BugHunter …` yang menyebut sumber
+dan bahwa rujukan skill/command disesuaikan. Perubahan: rujukan nama skill/command diganti ke
+padanan pack ini, header kontrak/atribusi ditambahkan, path layout disesuaikan; isi teknis
+tidak diubah kecuali disebut.
+
+| Lokal | Upstream |
+|---|---|
+| `web2-vuln-classes/references/classes/<kelas>.md` (41) | `skills/hunt-<kelas>/SKILL.md` |
+| `web2-vuln-classes/references/patterns/<kelas>.md` (49) | `docs/disclosed-reports/*.md` |
+| `redteam-enterprise/references/*.md` (12) + `SKILL.md` router (baru, ditulis lokal) | `redteam-mindset`, `mid-engagement-ir-detection`, `enterprise-vpn-attack`, `vmware-vcenter-attack`, `hunt-sharepoint`, `hunt-ntlm-info`, `apk-redteam-pipeline`, `ios-redteam-pipeline`, `supply-chain-attack-recon`, `exploit-research`, `redteam-report-template`, `hunt-dispatch` |
+| `offensive-osint/` (+ `references/osint-methodology.md`, `references/scope-triage.md`; skrip MIT) | `skills/offensive-osint/`, `osint-methodology`, `recon-scope-triage` |
+| `report-writing/references/bugcrowd.md` | `bugcrowd-reporting` |
+| `bug-bounty/references/local-toolkit.md` | `bb-local-toolkit` |
+| `bughunt-core/resources/{exploit-completion,intake-grill,regression-hunting}.md` | `exploit-completion`, `grill-me`, `regression-hunting` |
+| `bughunt-core/scripts/scope_check.py` (hardening, ditulis ulang) | `engine/scope.py` |
+| `bughunt-core/scripts/scope_import.py` | `cbh/scope_import.py` (parser apa adanya; output → `scope.json`) |
+| `bughunt-core/scripts/surface_map.py` | `engine/recon.py` (classify) + `engine/skill_map.py` |
+| `bughunt-core/scripts/hunt_diff.py` | `engine/diff.py` |
+| `bughunt-core/scripts/corroborate.py` | `engine/verifier.py` |
+| `bughunt-core/scripts/hunt_memory.py` (ditulis ulang, konsep) | `engine/memory.py`, `engine/attack_metrics.py` |
+| `mcp/hackerone/server.py` | `mcp/hackerone/server.py` |
+| `eval/` | `eval/` |
+| `scripts/lint_skills.py`, `scripts/scan_identifiers.py`, `scripts/refresh_cve_index.py`, `.githooks/pre-commit`, `scripts/tests/test_{hackerone_mcp,h1_reference,dashboard_h1,scan_identifiers}.py` | file sejenis di `scripts/`, `.githooks/`, `tests/` |
+
+Tidak diadopsi (alasan): engine agent `engine/agent.py`/`engine.py` (pack ini memakai harness
+agent sendiri + gate), installer & workflow publish/star-history/sponsor, `research/`,
+verification lab docs, `docs/` situs, dan 26 skill sefondasi yang versi lokalnya lebih baru.
+
 ## 2. BugBountySkills
 
 - Repo: https://github.com/0xN0RMXL/BugBountySkills (MIT)
@@ -65,7 +96,8 @@ tidak terpasang. Contoh: `hunt-session` ada di lokal, jadi tetap
 
 | Disebut upstream | Padanan lokal |
 |---|---|
-| `hunt-idor`, `hunt-auth-bypass`, `hunt-ato`, `hunt-mfa-bypass` | `web2-vuln-classes` (§IDOR, §Broken Auth/Access Control, §ATO, §MFA) |
+| **Sejak v2.3.0:** `hunt-<kelas>` apa pun yang tidak ada sebagai skill lokal | `web2-vuln-classes:<kelas>` = `web2-vuln-classes/references/classes/<kelas>.md` (indeks `references/classes-index.md`); red team → `redteam-enterprise:<ref>`. Baris di bawah = padanan lama, tetap berlaku sebagai pelengkap. |
+| `hunt-idor`, `hunt-auth-bypass`, `hunt-ato`, `hunt-mfa-bypass` | `hunt-idor-bac`; `web2-vuln-classes` (§IDOR, §Broken Auth/Access Control, §ATO, §MFA) |
 | `hunt-session` | `hunt-session` (lokal); fallback `web2-vuln-classes` §Broken Auth/Access Control |
 | `hunt-xss`, `hunt-html-injection`, `hunt-clickjacking`, `hunt-csrf`, `hunt-cors`, `hunt-open-redirect` | `web2-vuln-classes`, `security-arsenal` |
 | `hunt-dom` | `hunt-dom` (lokal); fallback `web2-vuln-classes` §3 (XSS) / §22 (CSS) |

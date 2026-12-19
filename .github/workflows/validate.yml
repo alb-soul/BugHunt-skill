@@ -24,6 +24,15 @@ jobs:
       - name: Pack structure, links, contract sync
         run: python3 scripts/validate_pack.py
 
+      - name: Skill lint (struktur, fence, control char, secret, denylist)
+        run: python3 scripts/lint_skills.py
+
+      - name: Leak guard identifier klien (hashed denylist, fail-closed)
+        run: python3 scripts/scan_identifiers.py
+
+      - name: Eval harness sanity (offline)
+        run: python3 eval/test_harness.py
+
       - name: Unit tests (skills)
         run: python3 -m unittest discover -s skills/bughunt-core/scripts -p "test_*.py" -v
 
@@ -37,7 +46,21 @@ jobs:
           python3 -m unittest discover -s "$RUNNER_TEMP/install/skills/bughunt-core/scripts" -p "test_*.py"
 
       - name: Python syntax
-        run: python3 -m compileall -q scripts skills/bughunt-core/scripts
+        run: python3 -m compileall -q scripts skills/bughunt-core/scripts skills/offensive-osint/scripts mcp/hackerone eval
+
+      - name: Alat adopsi (offline): surface_map + hunt_diff + scope_import --data
+        run: |
+          python3 skills/bughunt-core/scripts/hunt_init.py "$RUNNER_TEMP/adopt" example.com >/dev/null
+          printf '%s\n' '{"program":"t","policy_url":"https://example.com/p","authorization_note":"ci","in_scope":["app.example.com"],"out_of_scope":[]}' > "$RUNNER_TEMP/adopt/scope.json"
+          printf 'endpoint\thttps://app.example.com/api/v1/users?id=1\tci\t2026-01-01\tnew\n' >> "$RUNNER_TEMP/adopt/surface.txt"
+          python3 skills/bughunt-core/scripts/surface_map.py "$RUNNER_TEMP/adopt"
+          python3 skills/bughunt-core/scripts/hunt_diff.py "$RUNNER_TEMP/adopt" >/dev/null
+          test -f "$RUNNER_TEMP/adopt/REGRESSION.md"
+          ! python3 skills/bughunt-core/scripts/hunt_policy.py "$RUNNER_TEMP/adopt" --require-redteam >/dev/null
+
+      - name: Plugin manifest valid JSON
+        run: |
+          python3 -c 'import json; json.load(open(".claude-plugin/plugin.json")); json.load(open(".claude-plugin/marketplace.json"))'
 
       - name: Shell syntax
         run: bash -n install.sh

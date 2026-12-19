@@ -14,7 +14,7 @@ $ARGUMENTS
 
 1. Tech stack dari `hosts.tsv` (kolom tech) / `surface_map.json` — jangan recon ulang.
 2. CVE & advisory per produk+versi: NVD, GitHub Advisory, CISA KEV
-   (`resources/kev-index.json` bila ada; segarkan dengan `scripts/refresh_cve_index.py`), dan
+   (`resources/kev-coverage.md` bila ada; segarkan dengan `scripts/refresh_cve_index.py` di repo pack), dan
    `../skills/bughunt-core/resources/tech-playbooks.md`. Versi tidak pasti → tandai "perlu konfirmasi versi".
 3. Laporan publik: MCP `hackerone` bila terpasang (`search_disclosed_reports`, `get_program`,
    `get_program_scope`) + `web2-vuln-classes/references/patterns/<kelas>.md`.

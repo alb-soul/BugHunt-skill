@@ -1,0 +1,25 @@
+{
+  "name": "alb-soul",
+  "owner": {
+    "name": "alb-soul",
+    "url": "https://github.com/alb-soul"
+  },
+  "metadata": {
+    "description": "BugHunt-skill — skill pack bug hunting untuk Claude Code.",
+    "version": "2.3.0"
+  },
+  "plugins": [
+    {
+      "name": "bughunt-skill",
+      "source": "./",
+      "description": "Kernel kontrak on-demand (/hunt-full), 47 skill bug hunting, gate mesin fail-closed, MCP HackerOne read-only.",
+      "version": "2.3.0",
+      "author": {
+        "name": "alb-soul",
+        "url": "https://github.com/alb-soul"
+      },
+      "category": "security",
+      "tags": ["security", "bug-bounty", "pentest", "red-team", "recon", "osint"]
+    }
+  ]
+}

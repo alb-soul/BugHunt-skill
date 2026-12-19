@@ -4,6 +4,46 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.3.0 — adopsi Claude-BugHunter (konten, alat, MCP, eval, tooling)
+
+Sumber: https://github.com/elementalsouls/Claude-BugHunter @ `54a615a` (konten CC BY 4.0, kode
+MIT — atribusi di `skills/bughunt-core/THIRD-PARTY-NOTICE.md` §1c). Desain: konten masuk sebagai
+`references/` di skill yang ada (bukan 58 skill baru) supaya deskripsi skill yang dimuat di setiap
+sesi tidak membengkak dan kontrak tetap on-demand.
+
+- **Scope hardening.** `scope_check.py` ditulis ulang dari `engine/scope.py`: menolak authority
+  ambigu (backslash, userinfo, curl-glob, `%` di host, control char), kanonisasi IP/IDN (IDNA2008),
+  deny URL berlaku lintas skema/port, deny path case-insensitive + `;param` + double-encode, aturan
+  CIDR dan `re:`, scope rusak = fail-closed. Uji serang 31 kasus: 16 gagal → 0. `hunt_policy.py`
+  menolak `scope.json` berisi aturan tidak valid.
+- **Konten.** `web2-vuln-classes`: 41 playbook per-kelas + 49 pustaka pola laporan publik +
+  `classes-index.md`. Skill baru `redteam-enterprise` (12 referensi, gerbang `REDTEAM_ALLOWED` +
+  `--require-redteam`) dan `offensive-osint`. `report-writing/references/bugcrowd.md`,
+  `bug-bounty/references/local-toolkit.md`. Metode baru `exploit-completion.md` dan `regression.md`
+  (+ resource versi lengkap, + `intake-grill.md`).
+- **Command baru (7):** `/hunt-intake`, `/hunt-scope-import`, `/hunt-chain`, `/hunt-report`,
+  `/hunt-intel`, `/hunt-diff`, `/hunt-pickup`.
+- **Alat deterministik:** `scope_import.py` (bounty-targets-data / ekspor MCP / teks program →
+  `scope.json`; review/other tidak jadi aturan; `authorization_note` tidak pernah dikarang),
+  `surface_map.py` (offline: endpoint/param → kelas → skill → probe awal shell-safe),
+  `hunt_diff.py` (snapshot + `REGRESSION.md`: host/endpoint baru, flip 403→200, tech drift,
+  secret dirotasi — nilai secret tidak pernah disimpan), `corroborate.py` +
+  `hunt_verify.py --corroborate` (replay GET read-only, fakta lfi/sqli/open-redirect/xss sebagai
+  evidence, bukan promosi), `hunt_memory.py` (ingatan lintas engagement opt-in + metrik tanpa host).
+  Template `finding.md` menambah kunci opsional `corroborate`; `PROGRAM-RULES.md` menambah
+  `REDTEAM_ALLOWED` (opsional, default `tidak`).
+- **MCP `hackerone`** (Python stdlib, read-only) + entri di `install.sh` dan `mcp/examples/`.
+- **Eval** `eval/`: ablation skills-on/off (Juice Shop, PortSwigger) + benchmark false-positive;
+  `eval/test_harness.py` offline di CI.
+- **Tooling:** `scripts/lint_skills.py`, `scripts/scan_identifiers.py` + denylist ber-hash +
+  `.githooks/pre-commit`, `scripts/refresh_cve_index.py` (CISA KEV), `.claude-plugin/`
+  (plugin + marketplace), CI menjalankan lint, leak guard, eval sanity, dan smoke alat baru.
+  `gen_map.py` kini menghitung skill/metode secara dinamis.
+- **Tidak diadopsi:** engine agent CBH (pack ini memakai harness + gate sendiri), installer &
+  workflow publish/star-history/sponsor, `research/`, docs situs/verification lab, dan skill
+  sefondasi yang versi lokalnya lebih baru.
+- Tes: 125 → 148 (skills) dan 14 → 58 (repo); `validate_pack` OK; lint 0 error.
+
 ## v2.2.1 — contoh MCP pindah ke `mcp/examples/`
 
 - Empat file `mcp.*` di root (`mcp.example.json`, `mcp.claude.json`, `mcp.opencode.json`, `mcp.hermes.yaml`) dipindah ke `mcp/examples/` (`pi.json`, `claude.json`, `opencode.json`, `hermes.yaml`); root kini hanya berisi entry point repo.
