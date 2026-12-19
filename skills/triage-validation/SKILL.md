@@ -233,7 +233,7 @@ Sebelum tulis report:
 | **R1 Reach** | bisa dijangkau dari keadaan penyerang? | bukan finding |
 | **R2 Primitive** | mekanisme rentan bekerja di target hidup? | bukan finding |
 | **R3 Impact** | dampak konkret terbukti (data/uang/akun/eksekusi)? | NA atau CANDIDATE |
-| **R4 Delivery** | prasyarat (ID/token/state) **bisa diperoleh** penyerang tanpa akun korban? | **CANDIDATE**, bukan DIG |
+| **R4 Delivery** | prasyarat (ID/token/state) **bisa diperoleh** penyerang tanpa akun korban? | **CANDIDATE**, bukan REPORTABLE |
 
 **Owned-test-account trap (paling sering menggugurkan IDOR).** Punya akun A dan B
 membuktikan R2 saja. Itu **test harness**, bukan kapabilitas penyerang. R4 wajib
@@ -245,7 +245,7 @@ Membaca ID korban dari akun uji milik sendiri **bukan** bukti R4.
 menunjukkan hasil akhir: kredensial/OTP benar-benar ditebak, akun benar-benar
 diambil, atau oracle enumerasi bekerja atas populasi nyata. Pengecualian: rahasia
 low-entropy yang nilainya melekat (gift-card/coupon/OTP panjang-tanpa-expiry) +
-jalur tak ter-throttle + target valid → boleh DIG dengan hit nyata atau hitungan
+jalur tak ter-throttle + target valid → boleh REPORTABLE dengan hit nyata atau hitungan
 ruang + laju.
 
 **SSRF** eksternal-only (tanpa reach internal/link-local/RFC1918/IMDS/file-read
@@ -261,7 +261,8 @@ bukan dari judul.
 
 ## BUCKET VERDICT (dipetakan ke level klaim v2)
 
-Level klaim resmi ada di `../bughunt-core/methods/validation.md` §4. Istilah lama:
+Level klaim resmi ada di `../bughunt-core/methods/validation.md` §4. Tabel ini hanya
+penerjemah istilah lama (ledger v1); tulis level v2 di ledger baru:
 
 | Bucket | Level klaim v2 | Aturan |
 |---|---|---|
@@ -272,8 +273,9 @@ Level klaim resmi ada di `../bughunt-core/methods/validation.md` §4. Istilah la
 
 Aturan: CANDIDATE wajib menuliskan prasyarat persis + tes berikutnya + kondisi
 berhenti (bukti apa yang menyatakan prasyarat tak terjangkau). Jangan pernah
-menghapus temuan; pindahkan ke `NA-DISPROVED/` dengan alasan berkategori.
-Bucket ini masuk `PROBES.md` / laporan internal, bukan diklaim di judul submit.
+menghapus temuan; set status `NA` di `findings/F-xx.md` dengan alasan berkategori
+(bila digabung: `MERGED → F-xx`). Level ini masuk `findings/F-xx.md` / `PRIMITIVES.md`,
+bukan diklaim di judul submit.
 
 ## SECOND-ORDER IMPACT & CHAIN GATE (WAJIB — `methods/validation.md`)
 

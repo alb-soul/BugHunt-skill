@@ -9,8 +9,10 @@ description: Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — re
 
 Impact-first. Human tone. No theoretical language. Triagers are people.
 
-> **Toolkit paths:** `tools/validate.py` dan path `tools/...` lain relatif ke
-> root toolkit `~/Tools/Agentic-Bug-Hunter`.
+> **Prasyarat (v2).** Laporan hanya ditulis untuk catatan `findings/F-xx.md` berstatus
+> `TRIAGED` yang sudah lolos `/hunt-verify` (`hunt_verify.py` → `VERIFIED`). Alur validasi:
+> `../bughunt-core/methods/validation.md`; gate klaim: skill `triage-validation`; redaksi
+> bukti: skill `evidence-hygiene`. Setelah submit, ubah status catatan ke `REPORTED`.
 
 ---
 
@@ -31,9 +33,9 @@ GOOD: "An attacker can access any user's order history by changing the user_id
 
 Dua artefak berbeda, jangan dicampur:
 
-- **Living report (internal, per target):** `PHASE0-INVENTORY.md` + `PROBES.md`
-  — coverage matrix (✅/🔄/⏳/🔥/⚠️), residual risk, chain notes, surface baru.
-  Diatur oleh overlay `../bughunt-core/contract.md` Phase 5.
+- **Living report (internal, per target):** `PROBES.md` + `PRIMITIVES.md` +
+  `RESIDUALS.md` (+ `PHASE0-INVENTORY.md` bila ada) — coverage, residual risk, chain
+  notes, surface baru. Diatur oleh `../bughunt-core/methods/closeout.md`.
 - **Submitted report:** template platform (H1/Bugcrowd/Intigriti/Immunefi) saja.
   Jangan tempel coverage matrix internal kecuali benar-benar membantu triager
   memahami scope. Fokus: impact terbukti + langkah reproduksi.
@@ -43,38 +45,43 @@ Dua artefak berbeda, jangan dicampur:
 > Sumber: `../bughunt-core/resources/mdpsec-field-lessons.md` §6 (field practice mdp_sec).
 
 1. **Cek dulu, tulis kemudian.** Sebelum membuat laporan baru, cari di seluruh
-disposisi — termasuk yang sudah `NA-DISPROVED/` — apakah root cause + operasi
+`findings/F-xx.md` — termasuk yang berstatus `NA`/`INGREDIENT` — apakah root cause + operasi
 sama sudah pernah dilaporkan. Jangan ciptakan artefak kedua hanya karena log
 fase lupa menyebutkan pointer.
 2. **Satu root cause = satu laporan.** Dua temuan dengan mekanisme sama di
 endpoint berbeda = MERGED (sebutkan kanoniknya), bukan dua submission.
 3. **Material contribution**: merge hanya sah kalau laporan kedua menyumbang
 bukti baru (prasyarat yang sebelumnya belum terbukti, dampak lebih tinggi,
-varian yang membuktikan skala). Merge **tidak** boleh menaikkan CANDIDATE → DIG
+varian yang membuktikan skala). Merge **tidak** boleh menaikkan CANDIDATE → REPORTABLE
 kecuali bukti gabungan benar-benar membuktikan prasyaratnya.
 4. **Jangan hapus riwayat.** Yang digabung tetap ada, ditandai `MERGED` + pointer
-ke kanonik; yang gugur dipindah ke `NA-DISPROVED/` dengan alasan berkategori.
+ke kanonik; yang gugur tetap di `findings/F-xx.md` dengan status `NA` + alasan
+berkategori di body (bila digabung: `MERGED → F-xx`). Tidak ada file yang dihapus.
 5. **Severity bukan dari judul.** Kalau angka severity di draf tidak didukung
 bukti di lampiran, turunkan — jangan sebaliknya.
 
 ## PERSISTENCE RULE
 
-Every report-writing session must leave a complete finding folder on disk. Save
-the report draft, pre-submit checklist, references, downgrade counters, and final
-submission note under `findings/<target-or-program>-<bug-class>/`. Never rely on
-terminal or tmux scrollback for content the hunter needs later.
+Every report-writing session must leave a complete finding folder on disk, next to
+the claim record it reports. Save the report draft, pre-submit checklist,
+references, downgrade counters, and final submission note under `findings/F-xx/`
+(same ID as `findings/F-xx.md`). Never rely on terminal or tmux scrollback for
+content the hunter needs later.
 
 Minimum files:
 
 ```text
-findings/<target-or-program>-<bug-class>/
-├── hackerone-report.md       # or bugcrowd-report.md / intigriti-report.md / immunefi-report.md
-├── submission-notes.md       # final checklist, references, caveats, next action
-└── evidence/                 # screenshots, curl output, response bodies when available
+findings/
+├── F-01.md                   # catatan klaim (front-matter v2) — dibaca hunt_gate/hunt_verify
+└── F-01/                     # artefak laporan untuk F-01
+    ├── hackerone-report.md   # or bugcrowd-report.md / intigriti-report.md / immunefi-report.md / csirt-email.md
+    ├── submission-notes.md   # final checklist, references, caveats, next action
+    └── evidence/             # redacted screenshots, curl output, response bodies (rujuk ID E-<n>)
 ```
 
-If `tools/validate.py` already wrote `submission-notes.md`, append/update it
-instead of creating a duplicate.
+`F-xx.md` tetap sumber kebenaran klaim (status, rung, kontrol, evidence); draf laporan
+tidak boleh mengklaim lebih dari isinya. If `submission-notes.md` already exists,
+append/update it instead of creating a duplicate.
 
 ---
 

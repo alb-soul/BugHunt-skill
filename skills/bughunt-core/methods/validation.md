@@ -146,7 +146,8 @@ yang tidak lolos: stack trace + "bisa jadi ada CVE", cookie tanpa HttpOnly tanpa
 introspection tanpa eksfil, "bisa ATO jika digabung CSRF" tanpa CSRF terbukti.
 
 **Dedupe.** Satu root cause + operasi sama = satu temuan (MERGED ke kanonik); merge tidak
-menaikkan level klaim. Cek `NA-DISPROVED/` sebelum membuat artefak baru.
+menaikkan level klaim. Cek `findings/F-xx.md` berstatus `NA`/`INGREDIENT` sebelum membuat
+artefak baru. Draf laporan platform disimpan di `findings/F-xx/` (skill `report-writing`).
 
 **Yang dicatat di ledger.** `PRIMITIVES.md` (P-xx + ESC-xx-n), `findings/F-xx.md`,
 `PROBES.md`/`HUNT_LOG.md` (Q5 intent + Q8 identitas), evidence `E-<n>`.
