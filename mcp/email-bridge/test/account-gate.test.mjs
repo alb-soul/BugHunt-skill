@@ -9,7 +9,7 @@ const POLICY = [
   "- `AUTOMATION_ALLOWED`: `ya`",
   "- `MULTI_ACCOUNT_ALLOWED`: `ya`",
   "- `DOS_ALLOWED`: `tidak`",
-  "- `WAF_BYPASS_ALLOWED`: `tidak`",
+  "- `WAF_BYPASS_ALLOWED`: `ya`",
   "- `CREDENTIAL_ATTACK_ALLOWED`: `tidak`",
 ].join("\n");
 
