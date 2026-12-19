@@ -51,8 +51,9 @@ Belum tentu terpasang: `feroxbuster`, `sqlmap`, `hydra`, `waybackurls`, `pandoc`
   Bila tidak terjangkau: validasi/replay dengan `curl` + script Python. Jangan menunggu Burp.
   Bridge ada di `<agent-dir>/mcp/burp-bridge/` (detail `mcp/README.md`).
 - **email-bridge** — akun test **last resort**: hanya setelah gate akses anonim lulus
-  (`methods/access.md`, `email-bridge.md`). Butuh `targetDir`, scope, policy lengkap, dan
-  `MULTI_ACCOUNT_ALLOWED: ya`. Read-only INBOX (tanpa send/delete).
+  (`methods/access.md`, `email-bridge.md`). Butuh `targetDir`, scope, dan policy lengkap;
+  default ≤3 peran per target, satu akun hanya bila `MULTI_ACCOUNT_ALLOWED: tidak`.
+  Read-only INBOX (tanpa send/delete).
 - **captcha-bridge** — solver token (reCAPTCHA v2/v3, hCaptcha, Turnstile, image; Cloudflare
   via `type:"cloudflare"`). Selalu cek `captcha_ready`; tanpa API key hanya Cloudflare siap.
 - **jsmon** — opsional; alternatif lokal: `jsluice`, `sourcemapper`, `synchrony`, `js-beautify`.

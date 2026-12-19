@@ -47,8 +47,9 @@ Tanpa langkah eskalasi, primitif pertama tampak "by design" dan hilang.
 
 ## 3. Batas bukti non-destruktif
 
-Patuhi `PROGRAM-RULES.md` + write-guard kernel. Objek/akun milik sendiri bertanda `poc-`;
-akses data pihak lain **minimal** (1 record, diredaksi); eksekusi = perintah benign/OOB;
+Patuhi `PROGRAM-RULES.md` + write-guard kernel. **Penanda write** = string bermakna
+ber-timestamp (`poc-<handle>-<ts>`, `hunter-test-<ts>`) di field, nama file, dan bukti;
+dicatat di `PROBES.md`. Akses data pihak lain **minimal** (1 record, diredaksi); eksekusi = perintah benign/OOB;
 **berhenti di bukti** — mis. buktikan `client_secret` terkirim ke host penyerang tanpa
 menangkap nilainya. Tanpa DoS/volumetrik.
 

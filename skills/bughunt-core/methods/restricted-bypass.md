@@ -44,10 +44,15 @@ Route terbatas adalah surface, bukan tembok.
    `[WALL-xx] <host><path> | BYPASSED|FAILED|WAF-WALL|AUTH-BLOCKED | families: <...> | E-<n> | <tanggal>`
    - `BYPASSED` → jalankan uji lanjutan pada data yang terbuka (IDOR/leak/action).
    - `FAILED` → batas tertutup untuk keluarga yang diuji; bukan DEAD seluruh host.
-   - `WAF-WALL` → sebut vendor + gejalanya; lanjut `hunt-antibot`/`hunt-parser-bypass`.
+   - `WAF-WALL` → sebut vendor + gejalanya; lanjut `hunt-antibot`/`hunt-parser-bypass` +
+     **origin bypass** (teknik, bukan aksi berisiko): kandidat IP origin dari riwayat DNS/
+     cert/favicon (`RECON-NOTES.md`) → `curl --resolve host:443:<ip>`, Host = IP origin +
+     `X-Forwarded-Host: <host>`, varian SNI/Host; IP terbukti melayani host in-scope
+     (konten/cert cocok) = aset host itu.
    - `AUTH-BLOCKED` → residual, sah hanya dengan `AUTH-EXHAUSTED:` atau `POLICY:`.
 7. **Safety.** `OPTIONS`/`HEAD` dulu; jangan kirim `DELETE`/`PUT`/`PATCH` ke route yang
-   belum dipahami; write hanya objek/akun sendiri + marker `poc-`.
+   belum dipahami; write mengikuti write-guard kernel (milik sendiri, atau data baru yang
+   tidak menimpa milik pihak lain) + penanda `poc-`.
 
 **Yang dicatat di ledger.** Satu baris `[WALL-xx]` per tembok akses di `PROBES.md`
 (status + families + `E-<n>`); `MUT n/N` hanya sebagai detail sweep dalam. Host-level

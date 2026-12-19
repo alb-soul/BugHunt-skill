@@ -1,6 +1,7 @@
 # PROGRAM-RULES — <program> — <tanggal>
 
-> Dibaca **sebelum** aksi otomatis. Jika ragu, anggap TIDAK diizinkan.
+> Dibaca **sebelum** aksi otomatis. Yang tidak dilarang program = boleh (dalam batas keras
+> kernel); default-tolak saat policy diam hanya untuk aksi berisiko (lihat §Aturan).
 > Sumber: `<policy URL>` (diakses `<tanggal>`).
 
 ## Ringkasan policy
@@ -20,11 +21,12 @@
 
 ## Keputusan operasional
 
-- `DOS_ALLOWED`: `<ya|tidak>`
-- `MULTI_ACCOUNT_ALLOWED`: `<ya|tidak>`
+- `DOS_ALLOWED`: `tidak`
+- `MULTI_ACCOUNT_ALLOWED`: `ya`
+- `MAX_TEST_ACCOUNTS`: `3`
 - `AUTOMATION_ALLOWED`: `<ya|tidak>`
 - `WAF_BYPASS_ALLOWED`: `ya`
-- `CREDENTIAL_ATTACK_ALLOWED`: `<ya|tidak>`
+- `CREDENTIAL_ATTACK_ALLOWED`: `tidak`
 - `REDTEAM_ALLOWED`: `tidak`
 - `MAX_REQ_PER_SEC`: `<n>`
 - `USER_AGENT`: `<UA wajib program, mis. berakhiran handle/gbf — kosongkan bila tidak diatur>`
@@ -40,6 +42,19 @@
 
 ## Aturan
 
-1. Jika policy tidak menyebut → **jangan** lakukan; catat `N-A (policy silent)`.
-2. Jika policy melarang → **jangan** lakukan; catat di `DEADENDS.md`.
-3. Perubahan policy di tengah hunt → update file ini + `HUNT_LOG.md`.
+1. **Policy melarang** → jangan lakukan; isi keputusan `tidak` + kutipan, catat di `DEADENDS.md`.
+2. **Policy diam** → isi keputusan menurut tabel ini, bukan menurut tebakan:
+
+   | Keputusan | Bila policy diam | Alasan |
+   |---|---|---|
+   | `AUTOMATION_ALLOWED` | `ya` (rate rendah, `MAX_REQ_PER_SEC` konservatif) | teknik standar |
+   | `MULTI_ACCOUNT_ALLOWED` | `ya`, `MAX_TEST_ACCOUNTS: 3` | 2 akun IDOR + 1 akun RBAC/privilege |
+   | `WAF_BYPASS_ALLOWED` | `ya` | teknik (origin IP, Host↔XFH, encoding), bukan aksi berisiko |
+   | `DOS_ALLOWED` | `tidak` | aksi berisiko |
+   | `CREDENTIAL_ATTACK_ALLOWED` | `tidak` | aksi berisiko |
+   | `REDTEAM_ALLOWED` | `tidak` | butuh RoE tertulis |
+
+3. Aksi lain yang tidak disebut di file ini dan tidak dilarang program → **boleh**, dalam batas
+   keras kernel (scope, write-guard, tanpa destruktif). Jangan mencatat `N-A (policy silent)`
+   untuk teknik biasa; pembatasan wajib punya kutipan `POLICY: …`.
+4. Perubahan policy di tengah hunt → update file ini + `HUNT_LOG.md`.

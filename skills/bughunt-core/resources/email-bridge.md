@@ -46,10 +46,12 @@ config, dan env: `mcp/README.md` di root repo.
   daftarkan dengan `email_manual_add`, baca inbox di browser, lalu `email_extract` pada teksnya.
 
 ### Multi-akun (untuk IDOR / Broken Access Control)
-- `email_new_address` secara teknis bisa dipanggil berkali-kali, **tetapi** hanya
-  gunakan multi-akun jika `PROGRAM-RULES.md` menyatakan `MULTI_ACCOUNT_ALLOWED: ya`.
-  Banyak program membatasi jumlah akun. Bridge menolak tanpa `targetDir`, scope
-  yang mencakup `target`, policy lengkap, dan marker `gate akses anonim` di ledger.
+- Multi-akun boleh selama program tidak melarang: default sampai **3 peran** per target
+  (2 untuk IDOR, ke-3 untuk RBAC/privilege; naikkan dengan `MAX_TEST_ACCOUNTS`). Akun
+  pertama selalu boleh setelah gate; peran ke-2 dst. ditolak hanya bila
+  `MULTI_ACCOUNT_ALLOWED: tidak` (larangan eksplisit program). Yang dihitung peran
+  (`label`), bukan alamat. Bridge menolak tanpa `targetDir`, scope yang mencakup
+  `target`, policy lengkap, dan marker `gate akses anonim` di ledger.
 - **Selalu isi `label`** peran akun: `attacker` / `victim` / `user-a` / `user-b` / `admin`,
   `target` (dipakai juga untuk daftar domain yang diblokir per target), dan
   `targetDir` (direktori hunt).

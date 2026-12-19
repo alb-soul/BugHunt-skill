@@ -62,7 +62,7 @@ server.tool(
     preferPrivate: z.boolean().optional().describe("Lewati inbox publik (default true; false hanya bila policy/user mengizinkan)"),
   },
   safe((a) => {
-    const gate = checkAccountGate(a);
+    const gate = checkAccountGate({ ...a, existing: reg.list() });
     if (!gate.ok) return { ok: false, gate: "UNAUTH_EXHAUSTED", error: gate.error };
     return reg.newAddress({ ...a, preferPrivate: a.preferPrivate !== false });
   }),

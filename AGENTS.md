@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v2.3.0 — kontrak (kernel).
+<!-- BugHunt-skill v2.3.1 — kontrak (kernel).
      Canonical: AGENTS.md di root repo. Salinan terpasang: skills/bughunt-core/contract.md
      (hasil `python3 scripts/sync_contract.py`; jangan edit manual).
      Path relatif terhadap direktori skill (<skills-dir>/bughunt-core/...).
@@ -15,7 +15,7 @@
 - **auto (default):** loop di bawah berjalan mandiri sampai `hunt_gate.py` PASS. Tidak ada budget probe/waktu.
 - **interaktif:** hanya bila user menulis `interactive`/`manual`; tunggu perintah per langkah.
 - **`fokus <kelas>`:** pin satu kelas, tetapi tiap unit surface yang disentuh tetap dapat probe silang singkat; catat baris `SATELIT` (HIT/DEAD/N-A) di `PROBES.md`.
-- **Tanya hanya untuk:** kredensial/akun berperan khusus, scope ambigu, aksi destruktif, fuzzing wordlist besar. Akun test self-service hanya setelah gate akses anonim lulus + policy mengizinkan.
+- **Tanya hanya untuk:** kredensial/akun berperan khusus, scope ambigu, aksi destruktif, fuzzing wordlist besar. Akun test self-service hanya setelah gate akses anonim lulus dan selama program tidak melarang; default sampai 3 peran per target (2 untuk IDOR, ke-3 untuk RBAC/privilege).
 
 ## Operating Loop
 
@@ -33,8 +33,9 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 
 ## Batas keras
 
-- **Scope/policy.** Hanya aset in-scope + policy program. Discovery ≠ authorization: `scope_check.py <dir> <host>` sebelum probe host/endpoint baru; temuan host baru tidak mengubah scope. `PROGRAM-RULES.md` tidak menyebut → anggap tidak diizinkan.
-- **Write-guard.** Write/state-changing hanya pada akun/objek milik sendiri, ditandai `poc-security-<konteks>_<timestamp>` (termasuk nama file/field). Data pihak lain read-only. Aksi destruktif dilarang mutlak.
+- **Scope/policy.** Hanya aset in-scope + policy program. Discovery ≠ authorization: `scope_check.py <dir> <host>` sebelum probe host/endpoint baru; temuan host baru tidak mengubah scope.
+- **Policy diam ≠ larangan.** Yang tidak dilarang program boleh, di dalam batas keras ini. Default-tolak saat policy diam **hanya** untuk aksi berisiko: app-layer DoS, credential attack/spray, social engineering, red team. Jangan mengarang larangan: tiap pembatasan wajib punya kutipan `POLICY: …`. WAF/CDN/origin bypass (origin IP dari riwayat DNS, Host = IP origin + `X-Forwarded-Host`, `--resolve`, varian header/encoding) adalah **teknik**, bukan aksi berisiko: boleh kecuali program melarang eksplisit. IP origin diperlakukan sebagai aset host in-scope setelah terbukti melayani host itu (konten/cert/favicon cocok).
+- **Write-guard.** Write/state-changing, bertingkat: (1) ada akun → hanya akun/objek milik sendiri; (2) unauth yang menyentuh aset → hanya aset sendiri (email/nomor/objek sendiri); (3) unauth tanpa aset → boleh **membuat data baru** asal tidak menimpa/mengubah/menghapus milik pihak lain. Tiap write memuat penanda bermakna, mis. `poc-<handle>-<timestamp>` atau `hunter-test-<timestamp>` (termasuk nama file/field; detail `methods/validation.md`). Data pihak lain read-only. Aksi destruktif dilarang mutlak.
 - **Tanpa DoS volumetrik/jaringan.** App-layer DoS hanya bila policy mengizinkan, bounded 1–2 request (`methods/input-and-dos.md`).
 - **PII diredaksi** di bukti/laporan; secret yang ditemukan jangan dipakai di luar scope dan jangan ditampilkan.
 - **Fuzzing wordlist besar** (ratusan/ribuan) minta konfirmasi singkat dulu; rate rendah + backoff pada 429/503.

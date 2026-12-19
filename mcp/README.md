@@ -113,8 +113,10 @@ Detail alur & aturan pemakaian (gate `UNAUTH_EXHAUSTED`, multi-akun, dsb.) ada d
 
 Sejak v1.7.0 `email_new_address` mewajibkan `targetDir` + `target`. Bridge menolak
 membuat akun bila `scope.json` tidak mencakup target, `PROGRAM-RULES.md` belum
-mengeksplisitkan semua keputusan, `MULTI_ACCOUNT_ALLOWED` bukan `ya`, atau marker
-`UNAUTH_EXHAUSTED` tidak ditemukan di ledger. `preferPrivate` default `true`;
+mengeksplisitkan semua keputusan, atau marker `UNAUTH_EXHAUSTED` tidak ditemukan di
+ledger. Akun pertama selalu boleh; peran ke-2 dst. ditolak hanya bila
+`MULTI_ACCOUNT_ALLOWED: tidak`, dan jumlah peran per target dibatasi
+`MAX_TEST_ACCOUNTS` (default 3). `preferPrivate` default `true`;
 isi `false` hanya untuk opt-in inbox publik.
 
 ### Provider

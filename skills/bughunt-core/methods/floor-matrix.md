@@ -7,7 +7,7 @@ temuan bernilai biasanya spesifik target dan tidak ada di baris mana pun.
 **Pre-probe gates (berlaku semua baris).**
 `ACCESS_MODE` tercatat · gate akses anonim (`access.md`) · baseline + pemetaan route
 (`surface.md`) · scope check per host · severity medium+ (low hanya impact nyata/chain) ·
-write hanya akun sendiri + marker `poc-` · tiap kandidat HIT butuh PoC + `validation.md`.
+write mengikuti write-guard kernel (3 tingkat + penanda `poc-`/`hunter-test-`) · tiap kandidat HIT butuh PoC + `validation.md`.
 Header program (mis. `X-Bug-Bounty`) dan UA/IP mengikuti `PROGRAM-RULES.md`.
 
 **Cara pakai.** Pilih unit → salin baris applicable ke `PROBES.md` → eksekusi (muat skill di

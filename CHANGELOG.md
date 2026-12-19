@@ -4,6 +4,30 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.3.1 — policy diam ≠ larangan, akun uji ≤3 peran, write-guard bertingkat
+
+Masalah lapangan: agen membatasi diri ke 1 akun uji dan mengarang larangan untuk hal yang tidak
+dilarang program. Akar: refactor v2 (`7254314`) meringkas "sebelum aksi berisiko (DoS, multi-akun,
+WAF/origin bypass, automation) … policy tidak menyebut → anggap tidak diizinkan" menjadi aturan
+umum tanpa daftar aksi; template `PROGRAM-RULES.md` juga menyuruh "policy tidak menyebut →
+jangan". Ditambah gate email-bridge (`083ceba`) yang menolak akun **pertama** bila
+`MULTI_ACCOUNT_ALLOWED` bukan `ya`, dan write-guard v2 yang menghapus kasus unauth tanpa aset.
+
+- Kernel: yang tidak dilarang program = boleh; default-tolak saat policy diam hanya untuk
+  app-layer DoS, credential attack/spray, social engineering, red team. Pembatasan wajib kutipan
+  `POLICY:`.
+- WAF/CDN/origin bypass (IP origin dari riwayat DNS, Host = IP + `X-Forwarded-Host`, `--resolve`)
+  = teknik, bukan aksi berisiko; IP origin yang terbukti melayani host in-scope = aset host itu.
+  Jalur origin bypass ditambahkan ke disposisi `WAF-WALL` (`restricted-bypass.md`).
+- Akun uji: default sampai 3 peran per target (2 IDOR + 1 RBAC/privilege), `MAX_TEST_ACCOUNTS`
+  bisa menaikkan; satu akun hanya bila program melarang eksplisit. Gate email-bridge menghitung
+  peran (label) per target, akun pertama selalu boleh; 5 tes baru.
+- Write-guard 3 tingkat: akun sendiri → aset sendiri → unauth tanpa aset boleh membuat data
+  baru yang tidak menimpa milik pihak lain. Penanda bermakna fleksibel (`poc-<handle>-<ts>`,
+  `hunter-test-<ts>`), detail di `methods/validation.md`.
+- Template `PROGRAM-RULES.md`: tabel keputusan saat policy diam; default `MULTI_ACCOUNT_ALLOWED: ya`,
+  `MAX_TEST_ACCOUNTS: 3`, `DOS_ALLOWED`/`CREDENTIAL_ATTACK_ALLOWED: tidak`.
+
 ## v2.3.0 — adopsi Claude-BugHunter (konten, alat, MCP, eval, tooling)
 
 Sumber: https://github.com/elementalsouls/Claude-BugHunter @ `54a615a` (konten CC BY 4.0, kode

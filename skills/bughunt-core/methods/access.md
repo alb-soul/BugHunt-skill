@@ -25,7 +25,7 @@ registrasi/akun test. Akun adalah alat bantu **terakhir**, bukan langkah setup.
    | U3 | Batas surface | tiap `401/403/405/406/429` di surface anonim diuji batasnya **pada batch yang sama** (`restricted-bypass.md`): ≥2 kategori relevan bounded + kontrol negatif, lalu disposisi `[WALL-xx]` ber-`E-<n>`; sweep 40 varian bukan default |
    | U4 | Misconfig | object storage, debug/actuator/console/`.git`/`.env`/backup, CORS credentialed, cache poison/deception, SSRF/redirect, takeover |
    | U5 | Leak & PII | endpoint/response/error/docs/GraphQL yang mengembalikan data tanpa auth; over-fetching; objek ID tanpa auth |
-   | U6 | Unauth action | apply/subscribe/contact/report/upload/reset/enum diuji sebatas write-guard: non-destruktif, data sendiri, marker `poc-` bila mungkin |
+   | U6 | Unauth action | apply/subscribe/contact/report/upload/reset/enum diuji sebatas write-guard: aset sendiri bila ada; tanpa aset → boleh membuat data baru yang tidak menimpa milik pihak lain; non-destruktif; penanda `poc-`/`hunter-test-` |
    | U7 | Infra/network | DNS/CNAME/takeover, port non-web, CI/CD, mobile/extension statis |
    | U8 | Konvergensi | 2 round ekspansi 0 host/halaman/endpoint publik baru; tiap kontrol publik tercatat di `FEATURES.md` atau `AUTH-GATED`; tiap tembok akses anonim punya disposisi `[WALL-xx]` ber-evidence; open-set pass selesai; 0 lead anonim OPEN; baris khusus auth = `AUTH-BLOCKED` |
 
@@ -54,8 +54,8 @@ registrasi/akun test. Akun adalah alat bantu **terakhir**, bukan langkah setup.
       `NEXT.md`. Gate ini **tidak** mensyaratkan `MUT 40/40` pada setiap 403.
    2. Ada kelas yang **struktural mustahil** tanpa sesi → tulis
       `AKUN_DIBUTUHKAN_KARENA: <alasan>`.
-   3. `PROGRAM-RULES.md` mengizinkan akun test/multi-akun (atau tidak melarang); bila
-      melarang → jangan registrasi, catat `needs-auth-manual`.
+   3. Program tidak melarang akun test (policy diam = boleh); bila melarang eksplisit →
+      jangan registrasi, catat `needs-auth-manual` + kutipan `POLICY:`.
    4. Tidak ada blokir keras (SMS/KYC/undangan/admin-only) yang membuat registrasi sia-sia.
    5. Hanya akun self-service (email/password); akun berbayar/admin butuh izin user.
 5. **Larangan.** Registrasi di fase setup/Phase 0 atau "supaya bisa crawl" · mengulang
@@ -66,7 +66,8 @@ registrasi/akun test. Akun adalah alat bantu **terakhir**, bukan langkah setup.
 6. **Provisioning akun** (last resort, setelah gate): `email_list` (reuse) →
    `email_new_address({label,target,targetDir})` → registrasi → isi nama/field dengan
    marker `poc` → `email_wait` (filter; default 120s) → `email_extract` (link + OTP) →
-   verifikasi → sesi. Multi-akun (`attacker`/`victim`) hanya bila policy mengizinkan.
+   verifikasi → sesi. Multi-akun default sampai 3 peran (`attacker`/`victim` untuk IDOR, peran
+   ke-3 untuk RBAC/privilege); dibatasi satu akun hanya bila program melarang eksplisit.
    Timeout → kirim ulang **sekali**; gagal → `needs-auth-manual`, pivot. INBOX read-only
    (tanpa send/delete); jangan spam registrasi/resend; patuhi rate-limit.
 7. **AUTH-BLOCKED = residual**, bukan "closed" dan bukan blocker sesi. Sah hanya dengan

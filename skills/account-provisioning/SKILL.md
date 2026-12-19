@@ -40,9 +40,12 @@ email_new_address({label, target, targetDir})  -> hanya kalau belum ada yang coc
   `user-b`, `admin`, `tester`.
 - **Selalu isi `target`** dengan domain dan **`targetDir`** dengan direktori hunt
   (berisi `scope.json`, `PROGRAM-RULES.md`, dan marker `gate akses anonim`).
-- `email_new_address` boleh berkali-kali (multi-akun) **hanya jika
-  `PROGRAM-RULES.md` menyatakan `MULTI_ACCOUNT_ALLOWED: ya`**; jika tidak, gunakan
-  satu akun.
+- Multi-akun **boleh** selama program tidak melarang: default sampai 3 peran per
+  target (`attacker` + `victim` untuk IDOR, peran ke-3 untuk RBAC/privilege;
+  `MAX_TEST_ACCOUNTS` di `PROGRAM-RULES.md` bisa menaikkan). Hanya
+  `MULTI_ACCOUNT_ALLOWED: tidak` yang berasal dari **larangan eksplisit** program
+  membatasi ke satu akun. Gate `email_new_address` menghitung peran (label), bukan
+  alamat: alamat pengganti untuk peran yang sama tidak menambah hitungan.
 
 ## §2 Pilih jalur registrasi (deteksi dulu, jangan asal isi form)
 
@@ -71,7 +74,8 @@ registrasi tanpa bukti.
 2. **Buka/inspeksi flow register** (Burp/curl). Catat field wajib, aturan
    password, dan apakah ada `confirmPassword`, `terms`, `inviteCode`.
 3. **Isi form** dengan penanda write-guard (skills/bughunt-core/methods/validation.md):
-   - display name: `POC Security Test <epoch>` (mis. `POC Security Test 1762900000`)
+   - display name: penanda bermakna, mis. `poc-<handle>-<epoch>` atau `hunter-test-<epoch>`
+     (field yang menolak tanda hubung → `POC Test <epoch>`)
    - email: address dari langkah 1
    - password: generated (simpan di state; jangan pakai password pribadi)
 4. **Submit** → catat status + body. Kalau 4xx, baca error: field apa yang
@@ -101,6 +105,7 @@ registrasi tanpa bukti.
 | IDOR/BOLA horizontal | 2 | `attacker` + `victim` |
 | Cross-tenant | 2 (tenant berbeda) | `user-a`, `user-b` |
 | Privilege escalation vertikal | 2 (role berbeda) | `user` + `admin` (kalau admin bisa dibuat) |
+| RBAC / role matrix (owner–member–viewer) | 3 | `owner`, `member`, `viewer` (via undangan bila ada) |
 | Business logic berulang | 1–2 | `tester` (+ `tester-2` untuk replay) |
 | Rate limit / OTP abuse | 1 | `tester` |
 | Session fixation / invalidation | 2 | `attacker` + `victim` |
@@ -180,8 +185,8 @@ Jangan mengubah/menghapus data user nyata (read-only untuk data orang lain).
 ## §8 Kepatuhan & batas
 
 - Hanya untuk target dalam scope + aturan program (§0A).
-- **Jangan spam registrasi.** Satu akun per peran per target; resend verifikasi
-  maksimal sekali.
+- **Jangan spam registrasi.** Satu akun per peran per target (default ≤3 peran);
+  resend verifikasi maksimal sekali.
 - **Jangan** memakai email pribadi user lain, atau mendaftarkan orang lain.
 - **Jangan** brute-force OTP/password (lihat `credential-attack` untuk aturan
   spray yang berbeda dan gate-nya).

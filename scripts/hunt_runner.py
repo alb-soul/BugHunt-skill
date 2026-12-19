@@ -263,8 +263,8 @@ def build_prompt(target: str, item: dict) -> str:
     common = (
         f"Lanjutkan hunt otonom di direktori `{target}`.\n"
         "Muat kernel `bughunt-core` (contract.md + methods/) dan `explore-first` bila belum.\n"
-        "Aturan: cek scope.json dulu, patuhi PROGRAM-RULES.md, write hanya di "
-        "akun test sendiri + marker poc-, jangan DoS jaringan.\n"
+        "Aturan: cek scope.json dulu, patuhi PROGRAM-RULES.md (yang tidak dilarang = boleh), "
+        "write sesuai write-guard kernel + penanda poc-, jangan DoS jaringan.\n"
         "DILARANG menulis ringkasan/berhenti sebelum `hunt_gate.py .` PASS; "
         "jangan pernah pipe gate (`| tail/head`) karena exit code hilang. "
         "Setiap baris HIT wajib mengutip artifact `poc-` non-kosong di dalam "

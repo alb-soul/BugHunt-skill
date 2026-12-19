@@ -1,6 +1,6 @@
 # BugHunt-skill
 
-**Status: v2.3.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v2.3.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 47 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 4 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare, hackerone read-only) + eval harness + plugin manifest Claude Code. Sejak v2.3.0 mengadopsi konten & alat [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (atribusi: `skills/bughunt-core/THIRD-PARTY-NOTICE.md`). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
 
@@ -90,7 +90,7 @@ sejak v2.0.0 dan tidak terpasang.
 - **Anti-miss.** Matriks M1–M17 (bypass 401/403 kategori bypass, 12 sumbu input validation, BTF inline, closeout coverage audit) supaya tidak cuma menguji "titik akhir alur".
 - **Depth + open-set (v1.4.0, diganti v2.1).** Dulu route 401/403 wajib sweep 40 varian dan klaim selesai wajib open-set 20/20. Sejak v2.1 keduanya bukan syarat: uji batas bounded + evidence, open-set hanya sinyal.
 - **Scope-first.** `scope.json` + `scope_check.py` memastikan host hasil ekspansi tidak otomatis dianggap boleh diuji (discovery ≠ authorization).
-- **Policy-first.** `PROGRAM-RULES.md` menentukan boleh/tidaknya automation, DoS, multi-akun, dan WAF/origin bypass.
+- **Policy-first, tanpa larangan karangan.** `PROGRAM-RULES.md` mencatat keputusan program; yang tidak dilarang = boleh. Default-tolak saat policy diam hanya untuk aksi berisiko (DoS, credential attack, social engineering, red team). WAF/origin bypass = teknik, akun uji default ≤3 peran.
 - **Anti-overclaim.** 4-rung proof (R1 reach → R2 primitive → R3 impact → **R4 delivery**), So-What test, bucket DIG/CANDIDATE/NA/MERGED, gate rate-limit & SSRF, dedupe/material contribution.
 - **Field-proven 2026-11.** `hunt-ssti` (SSTI recon→RCE), `hunt-parser-bypass` (static-extension 401, `/.&./`, command WAF obfuscation, OTP email normalization, prototype pollution polyglot) + `field-tips-2026-11.md`.
 - **Field-proven 2026-12.** `hunt-python-web` (Django template context → RCE, Flask signed cookie → pickle RCE, XML importer XXE) + URL-parser XSS→ATO, payload splitting, RSC DoS, n8n PP, h3 TE di `field-tips-2026-12.md`.

@@ -24,7 +24,7 @@ terpisah):
   SQL error, debug info, cloud metadata hint.
 - Cari `feature`/`flag`/`beta`/`test`/`debug`/`experimental` di param, header, cookie, JS.
   Analisis fitur disabled/hidden di bundle; uji mengaktifkan fitur eksperimental **read-only
-  dulu** (write hanya akun sendiri + marker `poc-`).
+  dulu** (write mengikuti write-guard kernel + penanda `poc-`).
 
 **Skip-list eksplisit** — default `N-A`, hemat probe; pengecualian hanya bila ada consumer/
 chain:

@@ -31,7 +31,8 @@ host/endpoint baru. Menutup "recon sekali lalu berhenti".
    `405` + `Allow:` = route ADA → uji tiap verb di `Allow`; `401/403` di verb itu = route
    protected (catat); `200` di verb tak terduga = kandidat authz. Catat `Allow` di
    `surface.txt`. Safety: `OPTIONS`/`HEAD` dulu; jangan `DELETE`/`PUT`/`PATCH` ke route yang
-   belum dipahami; write hanya objek sendiri + marker `poc-`.
+   belum dipahami; write mengikuti write-guard kernel (milik sendiri, atau data baru yang
+   tidak menimpa milik pihak lain) + penanda `poc-`.
 5. **Host sweep.** `host_sweep.py . --from <tiap file host> --from <file lain> --merge`
    (scope diterapkan; out-of-scope tidak ditulis). Hasil `hosts.tsv`: disposisi
    `LIVE/NO-DNS/NO-HTTP/OUT-OF-SCOPE`, status, title, server, `tech` (→ playbook), `block`,
