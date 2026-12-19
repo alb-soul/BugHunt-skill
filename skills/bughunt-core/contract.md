@@ -86,6 +86,8 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 | Lantai kelas per unit (M3–M11) | `skills/bughunt-core/methods/floor-matrix.md` |
 | Closeout, NOVELTY, coverage/residual, handoff | `skills/bughunt-core/methods/closeout.md` |
 | Validasi temuan, triage, severity, chain, verify | `skills/bughunt-core/methods/validation.md` |
+| Payload belum terbukti mendarat, redirect, request berulang | `skills/bughunt-core/methods/exploit-completion.md` |
+| Hunt ulang / continuous scope (diff surface) | `skills/bughunt-core/methods/regression.md` |
 | Routing skill per kelas/framework | `skills/bughunt-core/methods/routing.md` |
 | Tool/MCP/wordlist/browser/Cloudflare | `skills/bughunt-core/resources/environment.md` + `flaresolverr.md` |
 | Payload, bypass table, wordlist | skill `security-arsenal` |

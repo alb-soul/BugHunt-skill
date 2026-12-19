@@ -2,7 +2,7 @@
 
 **Status: v2.2.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
-45 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
+47 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 3 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
 
 ```
 BugHunt-skill/
@@ -25,7 +25,7 @@ BugHunt-skill/
 │   └── validate_pack.py  CI statis (frontmatter, link, kontrak, anggaran/duplikasi)
 ├── skills/
 │   ├── bughunt-core/     kernel (contract.md) + methods/ (12) + resources/ + templates/ + scripts/
-│   └── <45 skill>/SKILL.md   (+ references/, scripts/ bila ada)
+│   └── <47 skill>/SKILL.md   (+ references/, scripts/ bila ada)
 ├── prompts/              11 shortcut: hunt-full, hunt-all, hunt-clientside,
 │                         hunt-serverside, hunt-init, hunt-resume, hunt-verify,
 │                         bughunting, account, mapping, update-bughunting-skills
@@ -37,7 +37,7 @@ BugHunt-skill/
 ```
 
 
-## Stack (45 skill + resource bersama)
+## Stack (47 skill + resource bersama)
 
 - **inti/metode:** `bughunt-core` (kernel + methods) · `bug-bounty` · `bb-methodology` ·
   `hunt-checklist` (alias lantai) · `input-validation` · `triage-validation` ·

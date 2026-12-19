@@ -26,7 +26,14 @@ generalis.
 | Radar non-classic, error/flag/hidden | `methods/radar.md` + `hunt-exceptional-conditions` |
 | Lantai kelas per unit | `methods/floor-matrix.md` (+ alias `hunt-checklist`) |
 | Closeout, open-set pass, coverage, handoff | `methods/closeout.md` |
-| Validasi/triage/severity/chain/verify | `methods/validation.md` + `triage-validation` (pengetahuan) + `report-writing` (laporan) |
+| Payload benar tapi belum terbukti mendarat / redirect / loop request sama | `methods/exploit-completion.md` |
+| Target pernah di-hunt / continuous scope / "apa yang berubah?" | `methods/regression.md` + `/hunt-diff` |
+| Intake engagement sebelum probe pertama | `/hunt-intake` (+ `/hunt-scope-import`) |
+| CVE/advisory/laporan publik untuk tech target | `/hunt-intel` |
+| Validasi/triage/severity/chain/verify | `methods/validation.md` + `triage-validation` (pengetahuan) + `/hunt-chain` + `report-writing` (laporan, `/hunt-report`) |
+| Kelas tanpa skill dedicated (CORS, CSRF, XXE, SQLi, JWT, SAML, smuggling, k8s, gRPC, …) | `web2-vuln-classes` §playbook per-kelas (`references/classes-index.md`) |
+| Recon OSINT eksternal (CT, dork, identity fabric, SaaS publik, breach) | `offensive-osint` |
+| Engagement red team bertanda tangan (RoE) | `redteam-enterprise` (wajib `hunt_policy.py --require-redteam`) |
 | IDOR/BOLA/BFLA | `hunt-idor-bac` |
 | SSRF / URL fetch | `hunt-ssrf` + `argus` (OOB) |
 | OAuth/OIDC/SSO/token | `hunt-oauth-oidc` + `hunt-session` |
@@ -49,7 +56,8 @@ generalis.
 | Kredensial/spray (hanya bila diminta) | `credential-attack` |
 | Payload/bypass table/wordlist | `security-arsenal` |
 | Bukti/screenshot/HAR ber-PII | `evidence-hygiene` |
-| Laporan akhir | `report-writing` |
+| Laporan akhir | `report-writing` (Bugcrowd: `references/bugcrowd.md`) |
+| Toolkit lokal/offline (wordlist, tool CLI tanpa API berbayar) | `bug-bounty` (`references/local-toolkit.md`) |
 | Pola pikir, prioritisasi, anti-pattern, rotasi | `bb-methodology` |
 | Playbook produk (ADFS/Citrix/Exchange/Jenkins/GitLab/…) | `resources/tech-playbooks.md` |
 | Peta global & alias (non-normatif) | `resources/bughunting-map.md` |

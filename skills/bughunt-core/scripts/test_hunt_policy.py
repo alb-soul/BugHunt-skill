@@ -48,6 +48,26 @@ class HuntPolicyTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertTrue(any("AUTOMATION_ALLOWED" in r for r in result["reasons"]))
 
+    def test_redteam_requires_explicit_opt_in(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        # tanpa kunci REDTEAM_ALLOWED: hunt biasa tetap lulus, red team ditolak
+        self.assertTrue(hunt_policy.validate_target(d)["ok"])
+        result = hunt_policy.validate_target(d, require_redteam=True)
+        self.assertFalse(result["ok"])
+        self.assertTrue(any("REDTEAM_ALLOWED" in r for r in result["reasons"]))
+        path = os.path.join(d, "PROGRAM-RULES.md")
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write("\n- `REDTEAM_ALLOWED`: `ya`\n")
+        self.assertTrue(hunt_policy.validate_target(d, require_redteam=True)["ok"])
+
+    def test_redteam_value_must_be_ya_or_tidak(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        with open(os.path.join(d, "PROGRAM-RULES.md"), "a", encoding="utf-8") as fh:
+            fh.write("\n- `REDTEAM_ALLOWED`: `mungkin`\n")
+        result = hunt_policy.validate_target(d)
+        self.assertFalse(result["ok"])
+        self.assertTrue(any("REDTEAM_ALLOWED" in r for r in result["reasons"]))
+
 
 if __name__ == "__main__":
     unittest.main()

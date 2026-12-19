@@ -23,9 +23,12 @@ DECISION_KEYS = (
     "WAF_BYPASS_ALLOWED",
     "CREDENTIAL_ATTACK_ALLOWED",
 )
+# Opsional: tidak wajib diisi untuk hunt bug bounty biasa, tetapi wajib `ya`
+# bila mode red team enterprise dipakai (`--require-redteam`).
+OPTIONAL_KEYS = ("REDTEAM_ALLOWED",)
 _DECISION_RE = re.compile(
     r"^\s*[-*]\s*`?(AUTOMATION_ALLOWED|MULTI_ACCOUNT_ALLOWED|DOS_ALLOWED|"
-    r"WAF_BYPASS_ALLOWED|CREDENTIAL_ATTACK_ALLOWED)`?\s*:\s*`?([^`\n]+?)`?\s*$",
+    r"WAF_BYPASS_ALLOWED|CREDENTIAL_ATTACK_ALLOWED|REDTEAM_ALLOWED)`?\s*:\s*`?([^`\n]+?)`?\s*$",
     re.I,
 )
 
@@ -108,7 +111,8 @@ def scope_status(target_dir: str) -> dict:
     return {"ok": not reasons, "reasons": reasons, "scope": data}
 
 
-def policy_status(target_dir: str, require_automation: bool = False) -> dict:
+def policy_status(target_dir: str, require_automation: bool = False,
+                  require_redteam: bool = False) -> dict:
     path = os.path.join(target_dir, "PROGRAM-RULES.md")
     if not os.path.isfile(path):
         return {"ok": False, "reasons": ["PROGRAM-RULES.md belum ada"], "decisions": {}}
@@ -118,14 +122,23 @@ def policy_status(target_dir: str, require_automation: bool = False) -> dict:
         for key in DECISION_KEYS
         if decisions.get(key) not in ("ya", "tidak")
     ]
+    reasons.extend(
+        f"PROGRAM-RULES.md: {key} harus 'ya' atau 'tidak' bila diisi"
+        for key in OPTIONAL_KEYS
+        if key in decisions and decisions[key] not in ("ya", "tidak")
+    )
     if require_automation and decisions.get("AUTOMATION_ALLOWED") != "ya":
         reasons.append("AUTOMATION_ALLOWED bukan 'ya' — runner full-auto tidak boleh jalan")
+    if require_redteam and decisions.get("REDTEAM_ALLOWED") != "ya":
+        reasons.append("REDTEAM_ALLOWED bukan 'ya' — redteam-enterprise butuh RoE/otorisasi red team tertulis")
     return {"ok": not reasons, "reasons": reasons, "decisions": decisions}
 
 
-def validate_target(target_dir: str, require_automation: bool = False) -> dict:
+def validate_target(target_dir: str, require_automation: bool = False,
+                    require_redteam: bool = False) -> dict:
     scope = scope_status(target_dir)
-    policy = policy_status(target_dir, require_automation=require_automation)
+    policy = policy_status(target_dir, require_automation=require_automation,
+                           require_redteam=require_redteam)
     reasons = list(scope["reasons"]) + list(policy["reasons"])
     return {"ok": not reasons, "reasons": reasons, "scope": scope, "policy": policy}
 
@@ -133,10 +146,12 @@ def validate_target(target_dir: str, require_automation: bool = False) -> dict:
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args:
-        print("usage: hunt_policy.py <target-dir> [--require-automation] [--json]", file=sys.stderr)
+        print("usage: hunt_policy.py <target-dir> [--require-automation] [--require-redteam] [--json]",
+              file=sys.stderr)
         return 2
     target = os.path.abspath(args[0])
-    result = validate_target(target, require_automation="--require-automation" in sys.argv[1:])
+    result = validate_target(target, require_automation="--require-automation" in sys.argv[1:],
+                             require_redteam="--require-redteam" in sys.argv[1:])
     if "--json" in sys.argv[1:]:
         print(json.dumps(result, ensure_ascii=False))
     else:

@@ -100,8 +100,8 @@ def main() -> int:
 
 ```
 AGENTS.md        L0 kernel — aktivasi/mode, Operating Loop, batas keras, gate mesin
-methods/ (12)    L1 metode — satu pemilik per topik (dibaca saat dipicu)
-skills/ (45)     L2 pengetahuan spesialis — dimuat on-demand per kelas/framework
+methods/ ({len(methods)})    L1 metode — satu pemilik per topik (dibaca saat dipicu)
+skills/ ({len(skills)})     L2 pengetahuan spesialis — dimuat on-demand per kelas/framework
 resources/       L3 referensi (environment, playbook, field-tips, news, indeks)
 templates/       state hunt (PROBES, NEXT, RADAR, PRIMITIVES, finding, ...)
 archive/         legacy {legacy} command — tidak terpasang
@@ -111,7 +111,7 @@ archive/         legacy {legacy} command — tidak terpasang
 
 {table(methods, ("File", "Isi", "Layer"))}
 
-## Skill (45 skill)
+## Skill ({len(skills)} skill)
 
 {table(skills, ("Skill", "Ringkasan", "Judul"))}
 

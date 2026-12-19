@@ -10,6 +10,12 @@ Default memeriksa **semua HIT** + **semua `findings/*.md`** + sampel baris DEAD:
 Dengan `--replay`, file `poc-Fxx-replay.*` yang berbaris pertama `# READ-ONLY`
 dijalankan dan hasilnya dicatat sebagai record evidence baru (ID baru).
 
+Dengan `--corroborate`, finding yang front-matter-nya punya `corroborate: {class, request}`
+(kelas lfi/sqli/open-redirect/xss, request = GET/curl GET) di-replay SEKALI sebagai GET
+read-only yang lolos scope check; fakta (signature passwd/DB error, host Location,
+refleksi tanpa encoding) dicatat sebagai evidence `kind: corroborate`. Tidak pernah
+mengubah status/severity (modul `corroborate.py`, adopsi Claude-BugHunter).
+
 Output `VERIFY.md` bisa diberikan ke model verifier lain atau dibaca manusia.
 Dengan `--strict`, FAIL dan WEAK menghasilkan exit 1.
 
@@ -243,6 +249,58 @@ def run_replay(target: str, finding: dict, recs: list[dict]) -> dict:
     }
 
 
+def corroboration_spec(meta: dict) -> dict | None:
+    """Spec korroborasi dari front-matter: `corroborate: {class, request}` atau kunci datar
+    `corroborate_class` + `corroborate_request` (tetap jalan tanpa PyYAML)."""
+    raw = meta.get("corroborate")
+    if isinstance(raw, dict):
+        cls, req = raw.get("class"), raw.get("request")
+    else:
+        cls, req = meta.get("corroborate_class"), meta.get("corroborate_request")
+    cls = str(cls or "").strip().strip("\"'").lower()
+    req = str(req or "").strip().strip("\"'")
+    if not cls or not req or cls in ("null", "none") or req in ("null", "none"):
+        return None
+    return {"class": cls, "request": req}
+
+
+def run_corroborate(target: str, finding: dict, recs: list[dict], fetch=None) -> dict:
+    """Replay GET read-only satu kali + cek fakta (lfi/sqli/open-redirect/xss).
+    Hasil = evidence (`kind: corroborate`), TIDAK mengubah status temuan."""
+    import corroborate  # noqa: PLC0415
+    import scope_check  # noqa: PLC0415
+
+    spec = corroboration_spec(finding["meta"])
+    if not spec:
+        return {"file": finding["file"], "result": "n/a", "signal": "front-matter corroborate kosong"}
+    scope = scope_check.load_scope(target)
+    fetcher = fetch or (lambda u: corroborate.default_fetch(u, target))
+    corroborate.capture_exchange(spec, fetcher, scope)
+    corroborate.corroborate(spec)
+    ex = spec.get("exchange") or {}
+    out = {"file": finding["file"], "result": spec["corroboration"], "signal": spec["corroboration_signal"]}
+    if ex.get("replayed"):
+        rid = f"E-{next_evidence_id(recs)}"
+        head = f"{ex.get('request_line')}\nHTTP {ex.get('status')}\nLocation: {ex.get('location') or ''}\n" \
+               f"{ex.get('body_excerpt') or ''}"
+        rec = {
+            "id": rid,
+            "ts": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "kind": "corroborate",
+            "cmd": f"corroborate {spec['class']} {ex.get('final_url')}",
+            "exit": 0 if spec["corroboration"] == "confirmed" else 1,
+            "out_sha256": hashlib.sha256(head.encode()).hexdigest(),
+            "out_bytes": len(head.encode()),
+            "out_head": head[:1500],
+            "corroboration": spec["corroboration"],
+        }
+        with open(os.path.join(target, "evidence.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        recs.append(rec)
+        out["evidence"] = rid
+    return out
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Paket verifikasi klaim hunt (deterministik).")
     p.add_argument("target", nargs="?", default=".")
@@ -250,6 +308,8 @@ def main() -> int:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--all", action="store_true", help="semua baris PROBES (bukan hanya HIT + sampel DEAD)")
     p.add_argument("--replay", action="store_true", help="jalankan poc-Fxx-replay.* bertanda `# READ-ONLY`")
+    p.add_argument("--corroborate", action="store_true",
+                   help="replay GET read-only + cek fakta (lfi/sqli/open-redirect/xss) untuk finding ber-front-matter corroborate")
     p.add_argument("--json", action="store_true")
     p.add_argument("--strict", action="store_true", help="exit 1 bila ada FAIL atau WEAK")
     p.add_argument("--no-write", action="store_true")
@@ -341,6 +401,14 @@ def main() -> int:
                 fails += 1
             elif rp["verdict"] == "WEAK":
                 weaks += 1
+    corroborations = []
+    if args.corroborate:
+        for f in all_findings:
+            if corroboration_spec(f["meta"]):
+                cp = run_corroborate(target, f, recs)
+                corroborations.append(cp)
+                if cp["result"] == "failed":
+                    weaks += 1
 
     ts = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     summary = {
@@ -358,6 +426,7 @@ def main() -> int:
         "fail": fails,
         "weak": weaks,
         "replay": replay_packets,
+        "corroboration": corroborations,
     }
 
     if args.json:
@@ -401,6 +470,12 @@ def main() -> int:
                 lines.append(f"- `{f['file']}` status={f['status'] or '?'} verdict={fp['verdict']}")
                 for p in f["problems"]:
                     lines.append(f"  - skema: {p}")
+            lines.append("")
+        if corroborations:
+            lines += ["## Korroborasi deterministik (evidence, bukan promosi)", ""]
+            for cp in corroborations:
+                ev = f" evidence `{cp['evidence']}`" if cp.get("evidence") else ""
+                lines.append(f"- `{cp['file']}` → **{cp['result']}** — {cp['signal']}{ev}")
             lines.append("")
         body = "\n".join(lines)
         if not args.no_write:

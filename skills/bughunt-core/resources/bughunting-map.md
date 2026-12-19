@@ -8,8 +8,8 @@
 
 ```
 AGENTS.md        L0 kernel — aktivasi/mode, Operating Loop, batas keras, gate mesin
-methods/ (12)    L1 metode — satu pemilik per topik (dibaca saat dipicu)
-skills/ (45)     L2 pengetahuan spesialis — dimuat on-demand per kelas/framework
+methods/ (15)    L1 metode — satu pemilik per topik (dibaca saat dipicu)
+skills/ (47)     L2 pengetahuan spesialis — dimuat on-demand per kelas/framework
 resources/       L3 referensi (environment, playbook, field-tips, news, indeks)
 templates/       state hunt (PROBES, NEXT, RADAR, PRIMITIVES, finding, ...)
 archive/         legacy 38 command — tidak terpasang
@@ -21,26 +21,29 @@ archive/         legacy 38 command — tidak terpasang
 |---|---|---|
 | `methods/access.md` | access — akses, UNAUTH-first, registrasi akun | L1 |
 | `methods/closeout.md` | closeout — STOP, completion gate, open-set pass, handoff | L1 |
+| `methods/exploit-completion.md` | exploit-completion — tuntaskan satu percobaan sampai ada bukti | L1 |
 | `methods/explore-first.md` | explore-first — pahami dulu, HYP dari pengamatan | L1 |
+| `methods/feature-map.md` | feature-map — peta fitur ter-render (kontrol manusia + endpoint anonim) | L1 |
 | `methods/floor-matrix.md` | floor-matrix — lantai kelas per unit surface | L1 |
 | `methods/flow-abuse.md` | flow-abuse — BTF, INJECTION-MAP, negative space (inline) | L1 |
 | `methods/input-and-dos.md` | input-and-dos — 12 sumbu input & app-layer DoS (bounded) | L1 |
 | `methods/radar.md` | radar — Non-Classic Radar A–G, skip-list, error/flag | L1 |
+| `methods/regression.md` | regression — hunt ulang berbasis diff ("apa yang berubah?") | L1 |
 | `methods/restricted-bypass.md` | restricted-bypass — uji batas 401/403/404 (inline, bounded) | L1 |
 | `methods/routing.md` | routing — situasi → skill/metode | L1 |
 | `methods/source-sast.md` | source-sast — source, JS, APK, CI/CD (scanner = lead) | L1 |
 | `methods/surface.md` | surface — recon, ingest, host sweep, baseline, pemetaan route | L1 |
 | `methods/validation.md` | validation — validasi temuan v2 (pemilik tunggal) | L1 |
 
-## Skill (45 skill)
+## Skill (47 skill)
 
 | Skill | Ringkasan | Judul |
 |---|---|---|
 | `account-provisioning` | Provisioning akun test lewat MCP email-bridge untuk hunting ter-autentikasi — registrasi, verifikasi email/OTP, multi-a… | Account Provisioning — akun test, sesi, dan bukti lintas akun |
 | `argus` | Argus — the all-seeing scanner suite | ARGUS — THE ALL-SEEING SCANNER SUITE |
 | `bb-methodology` | Hunting mindset & prioritization — how to think, not what to run: critical/multi-perspective/tactical/strategic domains… | Bug Bounty Mindset — How to Think |
-| `bug-bounty` | Complete bug bounty workflow — recon, pre-hunt learning, vulnerability hunting (IDOR, SSRF, XSS, auth bypass, SQLi, bus… | Bug Bounty Master Workflow |
-| `bughunt-core` | Kernel + metode BugHunt-skill: kontrak (AGENTS.md/contract.md), Operating Loop, tabel gate mesin, dan 12 file metode (e… | BugHunt Core — kernel + metode |
+| `bug-bounty` | Catatan alur bounty yang tidak dimiliki metode inti | Bug bounty — indeks |
+| `bughunt-core` | Kernel + metode BugHunt-skill: kontrak (AGENTS.md/contract.md), Operating Loop, tabel gate mesin, dan metode (explore-f… | BugHunt Core — kernel + metode |
 | `cicd-security` | CI/CD pipeline security hunting — GitHub Actions workflow injection, secret exfiltration, self-hosted runner poisoning,… | CI/CD SECURITY — Pipeline Attack Surface |
 | `client-reverse` | 'Client-side request-signing and anti-bot token reversal for bug bounty — when a request carries a sign/sig/hmac/token/… | CLIENT-SIDE REQUEST-SIGNING / ANTI-BOT TOKEN REVERSAL |
 | `cloud-iam-deep` | Cloud IAM red-team attack chain across AWS, Azure, GCP — focused on EXTERNAL exploitation paths and post-credential-dis… | AWS access key patterns |
@@ -73,13 +76,15 @@ archive/         legacy 38 command — tidak terpasang
 | `m365-entra-attack` | Microsoft 365 / Entra ID red-team attack chain — current 2026 reality | For each owned domain |
 | `meme-coin-audit` | Meme coin and token security audit — rug pull detection (honeypot, hidden mint, fee manipulation, LP lock bypass), Sola… | MEME COIN & TOKEN SECURITY AUDIT |
 | `mobile-pentest` | 'Mobile app pentest for bug bounty (Android APK + iOS IPA) — runtime-first workflow: install app, proxy through Burp/mi… | MOBILE APP PENTEST (ANDROID / iOS) |
+| `offensive-osint` | 'OSINT ofensif & recon permukaan eksternal (diadopsi dari Claude-BugHunter): subdomain/CT, identity fabric, dork, secre… | Offensive OSINT — External Red-Team Arsenal |
 | `okta-attack` | Okta-as-IdP red-team attack chain — tenant discovery, user enumeration (multiple vectors), authentication flow analysis… | Tenant subdomains often match the brand |
+| `redteam-enterprise` | Lapisan red team enterprise eksternal (diadopsi dari Claude-BugHunter) — mindset operator, deteksi IR di tengah engagem… | redteam-enterprise — router |
 | `report-writing` | Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — report templates, human tone guidelines, impact-first wr… | REPORT WRITING |
-| `security-arsenal` | Security payloads, bypass tables, wordlists, gf pattern names, always-rejected bug list, and conditionally-valid-with-c… | SECURITY ARSENAL |
+| `security-arsenal` | Indeks payload, tabel bypass, dan tabel triage | Security arsenal — indeks |
 | `source-audit` | Audit source code sampai level dataflow — petakan entrypoint/route, source input user, propagasi, sanitizer, sink berba… | Source Audit — dari kode ke aliran taint, dari taint ke PoC |
 | `triage-validation` | Pengetahuan triage temuan: Gate Q1–Q8, 4-rung proof, So-What, kill-signal/N-A, NEVER SUBMIT, chain-required, CVSS 3.1,… | TRIAGE & VALIDATION |
 | `web2-recon` | Web2 recon pipeline — subdomain enumeration (subfinder, Chaos API, assetfinder), live host discovery (dnsx, httpx), URL… | WEB2 RECON PIPELINE |
-| `web2-vuln-classes` | Complete reference for 27 web2 bug classes — IDOR, XSS, SSRF, SQLi, auth bypass, business logic, race, OAuth/OIDC, file… | WEB2 BUG CLASSES — 27 Classes |
+| `web2-vuln-classes` | Indeks kelas bug web2 — 6 ringkasan grup (27 kelas) + 41 playbook per-kelas dan 49 pustaka pola laporan publik (diadops… | Kelas bug web2 — indeks |
 | `web3-audit` | Smart contract security audit — 10 DeFi bug classes (accounting desync, access control, incomplete path, off-by-one, or… | WEB3 SMART CONTRACT AUDIT |
 
 ## Referensi (L3)
@@ -89,6 +94,7 @@ archive/         legacy 38 command — tidak terpasang
 | `resources/artex-method.md` | ARTEX methodology (distilled bridge resource) | L3 |
 | `resources/email-bridge.md` | Email Bridge — Akun Test (LAST RESORT) | L3 |
 | `resources/environment.md` | Environment — tool, shell, MCP per mesin (L3, non-normatif) | L3 |
+| `resources/exploit-completion.md` | EXPLOIT-COMPLETION — land the proof, don't quit one step early | L3 |
 | `resources/explore-first.md` | explore-first — DIPINDAH (stub v2.0.0) | L3 |
 | `resources/field-tips-2026-11.md` | FIELD TIPS — 2026-11 (X / bug-hunter write-ups) | L3 |
 | `resources/field-tips-2026-12.md` | FIELD TIPS — 2026-12 (write-up pilihan) | L3 |
@@ -97,19 +103,21 @@ archive/         legacy 38 command — tidak terpasang
 | `resources/hunt-core.md` | hunt-core — DIPINDAH ke kernel + methods (stub v2.0.0) | L3 |
 | `resources/hunt-news.md` | hunt-news — Feed Knowledge Bug Hunting | L3 |
 | `resources/indeks-howtohunt.md` | Indeks HowToHunt per kelas (rujukan cepat) | L3 |
-| `resources/mdpsec-field-lessons.md` | Field lessons — mdp_sec (bug-bounty-hunting-prompts & BB Arena) | L3 |
+| `resources/intake-grill.md` | GRILL-ME — specify the work before you touch the target | L3 |
+| `resources/mdpsec-field-lessons.md` | mdpsec-field-lessons — DIPINDAH (stub v2.0.0) | L3 |
 | `resources/principal-engineer.md` | principal-engineer — DIPINDAH ke methods (stub v2.0.0) | L3 |
+| `resources/regression-hunting.md` | Regression Hunting: Diff-Based Re-Testing | L3 |
 | `resources/sast.md` | sast — DIPINDAH (stub v2.0.0) | L3 |
 | `resources/scripting-conventions.md` | Konvensi Scripting — Anti Error Terminal (WAJIB) | L3 |
 | `resources/tech-playbooks.md` | tech-playbooks — set probe minimal per produk (v1.6) | L3 |
 
 ## Template state
 
-`DEADENDS.md`, `HUNT_LOG.md`, `INJECTION-MAP.md`, `NEXT.md`, `PHASE0-INVENTORY.md`, `PRIMITIVES.md`, `PROBES.md`, `PROGRAM-RULES.md`, `RADAR.md`, `README.md`, `RECON-NOTES.md`, `RESIDUALS.md`, `finding.md`, `scope.json`, `surface.txt`
+`DEADENDS.md`, `FEATURE-CARD.md`, `FEATURES.md`, `HUNT_LOG.md`, `INJECTION-MAP.md`, `NEXT.md`, `PHASE0-INVENTORY.md`, `PRIMITIVES.md`, `PROBES.md`, `PROGRAM-RULES.md`, `RADAR.md`, `README.md`, `RECON-NOTES.md`, `RESIDUALS.md`, `finding.md`, `scope.json`, `surface.txt`
 
 ## Prompt
 
-`/account`, `/bughunting`, `/hunt-all`, `/hunt-clientside`, `/hunt-full`, `/hunt-init`, `/hunt-resume`, `/hunt-serverside`, `/hunt-verify`, `/mapping`, `/update-bughunting-skills`
+`/account`, `/bughunting`, `/hunt-all`, `/hunt-chain`, `/hunt-clientside`, `/hunt-diff`, `/hunt-full`, `/hunt-init`, `/hunt-intake`, `/hunt-intel`, `/hunt-pickup`, `/hunt-report`, `/hunt-resume`, `/hunt-scope-import`, `/hunt-serverside`, `/hunt-verify`, `/mapping`, `/update-bughunting-skills`
 
 ## Atribusi
 

@@ -11,6 +11,7 @@ controls: {normal: null, test: null, negative: null}
 rungs: {R1: null, R2: null, R3: null, R4: null}
 escalation: []
 replay: null
+corroborate: null   # opsional: {class: lfi|sqli|open-redirect|xss, request: "GET https://…"} → hunt_verify.py --corroborate
 severity: null      # diisi hanya saat TRIAGED, dengan vektor CVSS
 verified_by: null   # konteks/model verifikator
 ---

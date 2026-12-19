@@ -63,7 +63,7 @@ Bila bukti bertentangan atau tidak ada, **tanya user** satu pertanyaan singkat:
 Salin (jangan menghapus isi lain di folder tujuan):
 
 ```text
-skills/                     -> <skills-dir>/           (45 skill, termasuk bughunt-core)
+skills/                     -> <skills-dir>/           (47 skill, termasuk bughunt-core)
 prompts/*.md                -> <prompts-dir>/          (+ <commands-dir>/ bila harness memakai command)
 ```
 
