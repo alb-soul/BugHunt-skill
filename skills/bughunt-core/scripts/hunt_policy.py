@@ -92,6 +92,14 @@ def scope_status(target_dir: str) -> dict:
     elif any(_placeholder(item) for item in in_scope):
         reasons.append("scope.json in_scope masih berisi placeholder")
 
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import scope_check  # noqa: PLC0415
+
+        reasons.extend(f"scope.json: {w}" for w in scope_check.rule_warnings(data))
+    except ImportError:
+        pass
+
     if not _valid_http_url(data.get("policy_url")):
         reasons.append("scope.json policy_url wajib URL policy http(s) yang valid")
     if _placeholder(data.get("authorization_note")):

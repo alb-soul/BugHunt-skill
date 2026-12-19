@@ -55,6 +55,93 @@ class ScopeUnitTests(unittest.TestCase):
         self.assertEqual(endpoints[0]["url"], "https://api.acme.com/v1/")
 
 
+class ScopeParserDifferentialTests(unittest.TestCase):
+    """Bypass parser-differential (kasus diadaptasi dari Claude-BugHunter engine/scope)."""
+
+    DATA = {
+        "in_scope": ["example.com", "*.example.com", "10.0.0.0/8", "2001:db8::/32", "https://api.example.com/v1/*"],
+        "out_of_scope": [
+            "admin.example.com",
+            "10.9.0.0/16",
+            "2001:db8::1",
+            "xn--bcher-kva.example.com",
+            "internal.example.com(corp)",
+            "partner.example.com # lab only",
+            "https://legacy.example.com",
+            "https://api.example.com/v0/*",
+            "staging-*.example.com",
+        ],
+    }
+
+    def verdict(self, value):
+        return scope_check.evaluate(self.DATA, value)[0]
+
+    def test_allowed_forms(self):
+        for value in (
+            "https://www.example.com/",
+            "https://example.com/",
+            "https://10.1.2.3/",
+            "https://[2001:db8::5]/",
+            "https://api.example.com/v1/users",
+        ):
+            self.assertEqual(self.verdict(value), "in-scope", value)
+
+    def test_ambiguous_authority_rejected(self):
+        for value in (
+            "https://admin.example.com\\@www.example.com/",
+            "https://{admin,www}.example.com/",
+            "https://evil[example.com].attacker.com/",
+            "https://adm%69n.example.com/",
+            "ftp://www.example.com/",
+            "*.example.com",
+        ):
+            self.assertNotEqual(self.verdict(value), "in-scope", value)
+
+    def test_userinfo_resolves_to_real_host(self):
+        for value in ("user@admin.example.com", "user@admin.example.com/x", "https://www.example.com@evil.com/"):
+            self.assertNotEqual(self.verdict(value), "in-scope", value)
+
+    def test_canonical_host_spellings_hit_deny(self):
+        for value in (
+            "https://ADMIN.EXAMPLE.COM./",
+            "https://bücher.example.com/",
+            "https://10.9.1.1/",
+            "https://[2001:0db8::0001]/",
+            "2001:0db8:0:0::1",
+        ):
+            self.assertEqual(self.verdict(value), "out-of-scope", value)
+
+    def test_annotated_deny_rules_still_deny(self):
+        self.assertEqual(self.verdict("https://internal.example.com/"), "out-of-scope")
+        self.assertEqual(self.verdict("https://partner.example.com/"), "out-of-scope")
+        self.assertEqual(self.verdict("https://staging-2.example.com/"), "out-of-scope")
+
+    def test_url_deny_applies_to_every_scheme_and_port(self):
+        self.assertEqual(self.verdict("http://legacy.example.com/"), "out-of-scope")
+        self.assertEqual(self.verdict("https://legacy.example.com:8443/"), "out-of-scope")
+
+    def test_path_deny_resists_case_matrix_and_double_encoding(self):
+        for value in (
+            "https://api.example.com/V0/admin",
+            "https://api.example.com/v0;jsessionid=1/admin",
+            "https://api.example.com/v1/%252e%252e/v0/admin",
+        ):
+            self.assertEqual(self.verdict(value), "out-of-scope", value)
+
+    def test_allow_path_requires_every_interpretation(self):
+        data = {"in_scope": ["https://api.acme.com/v1/*"], "out_of_scope": []}
+        self.assertNotEqual(scope_check.evaluate(data, "https://api.acme.com/v1/%252e%252e/v0/x")[0], "in-scope")
+
+    def test_suffix_confusion(self):
+        for value in ("https://evil.com/", "https://example.com.evil.com/", "https://notexample.com/"):
+            self.assertNotEqual(self.verdict(value), "in-scope", value)
+
+    def test_malformed_scope_fails_closed(self):
+        self.assertEqual(scope_check.evaluate({"in_scope": ["example.com"], "out_of_scope": "admin.example.com"}, "https://example.com")[0], "invalid-scope")
+        warnings = scope_check.rule_warnings({"in_scope": [], "out_of_scope": ["re:([bad"]})
+        self.assertTrue(warnings)
+
+
 class ScopeCliTests(unittest.TestCase):
     def _run(self, scope: dict, url: str):
         d = tempfile.mkdtemp()
