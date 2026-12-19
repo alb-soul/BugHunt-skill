@@ -23,7 +23,7 @@
 - `DOS_ALLOWED`: `<ya|tidak>`
 - `MULTI_ACCOUNT_ALLOWED`: `<ya|tidak>`
 - `AUTOMATION_ALLOWED`: `<ya|tidak>`
-- `WAF_BYPASS_ALLOWED`: `<ya|tidak>`
+- `WAF_BYPASS_ALLOWED`: `ya`
 - `CREDENTIAL_ATTACK_ALLOWED`: `<ya|tidak>`
 - `MAX_REQ_PER_SEC`: `<n>`
 - `USER_AGENT`: `<UA wajib program, mis. berakhiran handle/gbf — kosongkan bila tidak diatur>`
