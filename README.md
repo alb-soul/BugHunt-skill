@@ -1,6 +1,6 @@
 # BugHunt-skill
 
-**Status: v2.3.2** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v2.4.0** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 47 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 4 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare, hackerone read-only) + eval harness + plugin manifest Claude Code. Sejak v2.3.0 mengadopsi konten & alat [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (atribusi: `skills/bughunt-core/THIRD-PARTY-NOTICE.md`). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
 

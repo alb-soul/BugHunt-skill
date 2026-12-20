@@ -23,6 +23,15 @@ HIT/ANOM mengubah pemahaman. Dijalankan **sebelum** baris kelas apa pun.
    merchant lain (dari: main.8f2.js fetch payout + MODEL trust) | OPEN | <tanggal>`
    Uji kegenerikan: kalimat yang bisa ditempel ke target lain tanpa diubah ("cek XSS di
    search") bukan HYP — itu baris lantai.
+   Dua arah menurunkan HYP: **maju** dari observasi, dan **mundur dari crown jewel** — pilih
+   aksi bernilai (transfer, ubah email/login, panel admin, API key), daftar tiap penghalang
+   (auth, role, OTP, CSRF, allowlist, filter), lalu satu HYP per penghalang. Penghalang yang
+   bisa dilewati primitif Low (open redirect, self-XSS, CSS injection) → catat sebagai bahan
+   chain, bukan N/A (`/hunt-chain`).
+   Pasangan **cek vs pakai** (validator dan konsumen nilai yang sama) selalu layak jadi HYP:
+   param duplikat (cek pertama, pakai terakhir), resolve DNS dua kali, sanitasi sebelum
+   normalisasi Unicode/pemotongan panjang, `startsWith`/`includes` pada URL/array, header
+   yang dipercaya (`Date`, `X-Forwarded-*`).
 4. **TEST** — buktikan/patahkan tiap HYP dengan request nyata + kontrol negatif.
 5. **ANOM** — setiap respons menyimpang dari baseline/ekspektasi (header aneh, timing,
    error baru, panjang beda, field tak dikenal, redirect, perilaku beda per
@@ -41,7 +50,7 @@ daftar mana pun.
 | **DOM ter-render** (`feature_harvest.py`, dump aksesibilitas/HTML setelah JS) | Kontrol yang dilihat manusia: tombol, nav, form, input file, menu, modal, pagination, settings. Apa yang bisa dilakukan aktor sekarang? mana yang mengubah state? mana yang membawa ID/objek? mana yang menabrak login (`AUTH-GATED`)? |
 | View-source HTML | Komentar dev? hidden input? config inline (`__INITIAL_STATE__`, `__NEXT_DATA__`, `apiBase`)? data-attribute ID/role? CSP/host lain? template engine? |
 | JS bundle (`jsluice`, `js-beautify`, `synchrony`) | Tabel route (termasuk yang disembunyikan UI)? cek role/flag di client? API base/versi/host internal? GraphQL/WS? listener `postMessage`? sink DOM? key/token? fitur beta? |
-| Source map (`sourcemapper`) | Source asli → `source-audit`: middleware auth, validator, field model, endpoint admin, TODO/hack. |
+| Source map (`sourcemapper`) | Source asli → `source-audit`: middleware auth, validator, field model, endpoint admin, TODO/hack (komentar `TODO: is this secure?` sering menunjuk bug-nya). Baca **seluruh modul** (mis. account settings): operasi saudara yang tak minta password (`addLogin`/`link`) sering ada di sebelah yang minta. |
 | Endpoint & spec | Spec OpenAPI/GraphQL vs pemakaian client (field ada di schema tapi tak dipakai UI)? versi API lain? verb lain? field dibaca server tapi tak dikirim UI (`debug`, `role`, `tenant_id`, `expand`)? |
 | Sink → `INJECTION-MAP.md` | Ke mana input mengalir (DB, template, email/PDF, log viewer, webhook, cache key, file path, header downstream)? sanitizer terbukti atau diasumsikan? |
 | GTM / tag manager | Tag Custom HTML/JS yang membaca URL/referrer/cookie/dataLayer lalu menulis DOM? variabel URL tanpa sanitasi? script pihak ketiga yang bisa diambil alih? container sGTM proxy request? |

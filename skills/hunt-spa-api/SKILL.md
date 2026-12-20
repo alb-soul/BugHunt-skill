@@ -93,6 +93,19 @@ Interpret:
 - Check the response headers: `Access-Control-Allow-Origin: *` compounds the issue (any web origin reads it from a victim's browser).
 - **STOP at minimum-necessary proof.** A handful of records (or a `totalCount`) confirms the missing check. Do NOT enumerate the table — see `redteam-mindset` data-minimization boundary. The finding is the absent auth, not the data volume.
 
+### 6. Client-only routes (komponen ada di bundle, server 404)
+Route SPA yang di-import di bundle tetap bisa dirender walau server/static host
+membalas 404 atau tidak punya rewrite:
+
+```javascript
+history.pushState({}, '', '/admin');               // ganti URL tanpa reload
+dispatchEvent(new PopStateEvent('popstate'));      // router merender komponen baru
+```
+
+Yang dicari: komponen admin/internal/beta yang memanggil API saat mount → catat endpoint
+yang dipanggil (Network) lalu uji endpoint itu **langsung** (langkah 4). Guard yang hanya di
+router client bukan kontrol akses; temuan baru valid bila API di belakangnya juga terbuka.
+
 ---
 
 ## What "the API behind the SSO login" really means

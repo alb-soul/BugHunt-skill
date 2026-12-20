@@ -4,6 +4,30 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.4.0 — pelajaran dari write-up mushroom.cat
+
+Sumber: 18 write-up web/bug bounty di <https://mushroom.cat/> (Omar Hasan / MushroomWasp).
+Write-up bounty-nya (URL parser → ATO) sudah masuk sejak v2.x; batch ini mengambil pola dari
+write-up CTF.
+
+- **Kernel THINK (d) — cek vs pakai:** di mana nilai dicek dan di mana dipakai (parser, tipe,
+  urutan sanitasi→normalisasi→potong, DNS, param duplikat). Beda = kandidat bypass.
+- **`explore-first`:** HYP juga diturunkan **mundur dari crown jewel**; pasangan cek/pakai
+  selalu layak jadi HYP; source map dibaca per modul utuh dan komentar `TODO` dicatat.
+- **`input-and-dos`:** header (`Date`, `X-Forwarded-*`, `X-File-Name`, custom) diuji sebagai input.
+- **`/hunt-chain`:** tabel primitif Low → pembuka chain (open redirect→`jku`, self-XSS→SOME,
+  CSS injection→API key, CSP CDN gadget, nginx prefix, upload NFKC/truncation, race null,
+  public key→alg confusion).
+- **Teknik baru:** `hunt-dom` Phase 8 (SOME + login CSRF) dan 9 (CSP allowlist gadget) + CSS
+  breakout; `hunt-spa-api` route klien `pushState`; `hunt-parser-bypass` §6c nginx
+  off-by-slash, §6d sanitasi sebelum NFKC/truncation, §6e check-vs-use (HPP, OTP array,
+  `startsWith` + redirect, rebinding); `hunt-ssrf` rebinding `rbndr.us` + §3b `urllib` `data:`
+  CRLF (CVE-2025-15282) dan meta `pdfkit-*`; `hunt-nodejs` lodash `imports` key injection;
+  `mfa-bypass` P8 OTP array, P9 race storage kosong; `lfi` Phase 4b filter-chain oracle;
+  `sqli` header `Date` + DQL/HQL; `hunt-source-leak` S3 `?versions`; `security-arsenal`
+  CSP gadget + CSS breakout.
+- `field-tips-2026-12.md` §10 + `hunt-news` entri 2026-12-20.
+
 ## v2.3.2 — `redteam-enterprise` dipecah dua lapis
 
 Sebelumnya seluruh skill terkunci di balik `REDTEAM_ALLOWED`, sehingga teknik yang wajar di bug

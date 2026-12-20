@@ -23,6 +23,20 @@ $ARGUMENTS
    - Open redirect → `redirect_uri` OAuth → pencurian code · takeover subdomain → `redirect_uri`
    - Listing bucket → bundle JS → secret → panggilan API (catat kemampuan, jangan dipakai lebih jauh)
    - Prompt injection LLM → akses data user lain → exfil markdown (marker sendiri saja)
+   **Primitif Low sebagai pembuka jalan** (jangan tutup sebagai N/A sebelum dicoba dirangkai):
+
+   | Primitif "Low" | Membuka | Contoh rantai |
+   |---|---|---|
+   | Open redirect di host target | allowlist `startsWith`/host pada URL yang di-fetch server | `jku`/`x5u` JWT → `/redirect?url=` → JWKS attacker → token palsu; SSRF allowlist → redirect ke internal |
+   | Self-XSS | korban login ke akun attacker (login CSRF) | SOME: jendela induk buka halaman rahasia korban dulu, anak login-CSRF ke akun attacker → XSS membaca `window.opener.document` |
+   | CSS injection (tanpa JS) | atribut rahasia di DOM | `[data-api-key^="sk_a"]{background:url(OOB)}` → API key → endpoint privileged |
+   | XSS dengan CSP ketat | CDN yang di-allowlist | `cdn.jsdelivr.net/gh/<repo>`; AlpineJS/AngularJS dari cdnjs → `x-init`/`{{}}` |
+   | XSS tanpa cookie (HttpOnly) | token di endpoint bootstrap / aksi same-origin | baca `/api/me` → bearer → operasi yang tak minta password (`addLogin`/link) |
+   | Path normalisasi/misconfig proxy | endpoint yang hanya untuk localhost/internal | nginx `location /api` + `proxy_pass …/auth/` → `/api../report` |
+   | Upload terbatas ekstensi | path file / nama file | sanitasi lalu NFKC (`..／`) + potong panjang → timpa template → SSTI |
+   | Race kecil | state kosong/null sesaat | file/record OTP dibuat kosong dulu → kirim `null` di jendela itu |
+   | Info leak versi / public key | crypto confusion | public key RS/ES → HS256 alg confusion |
+
 3. Setiap B harus bug **berbeda** (endpoint/mekanisme/impact) dan lolos Gate 0 sendiri.
 4. Batas waktu: B tidak terbukti dalam ±20 menit kerja → kembali ke antrean; 3 kandidat B gagal
    berturut → cluster kering. A+B+C terbukti → berhenti, triage.

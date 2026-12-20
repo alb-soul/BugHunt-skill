@@ -22,6 +22,9 @@ setiap kali mempertimbangkan celah “resource habis” (app-layer DoS).
 
 - **ID juga format confusion:** leading zero, scientific, desimal, bool, `[]`,
   `{"$ne":null}`, tenant lain, identifier berbeda (numeric vs UUID vs slug).
+- **Header = input.** Uji header yang dibaca server sebagai data, bukan hanya param:
+  `Date` (`$_SERVER['HTTP_DATE']` → SQLi; `new Date(req.headers.date)` → logika waktu),
+  `X-Forwarded-*`, `Referer`, `User-Agent`, `X-File-Name`, header custom dari JS.
 - **Pola yang dicari:** 5xx/panic/stack trace, data bocor, state berubah, respons berbeda
   dari baseline, atau kontrol yang seharusnya ada tetapi tidak ada.
 

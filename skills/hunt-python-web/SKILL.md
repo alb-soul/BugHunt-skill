@@ -271,6 +271,8 @@ Pola nyata (Tolgee, Java) berlaku juga untuk importer Python:
 - [ ] Jika ada `pickle.loads`: proof time-based + 4 kontrol.
 - [ ] Cek `/console`, `DEBUG=True`, `SECRET_KEY` leak.
 - [ ] Cek XML importer untuk XXE (file read/OOB).
+- [ ] `urlopen(<input>)` dengan URI `data:` → CRLF di mediatype menyuntik header
+      (CVE-2025-15282; `hunt-ssrf` §3b); output ke pdfkit → meta `pdfkit-*` = argumen CLI.
 - [ ] Catat di `PROBES.md`, `INJECTION-MAP.md`; simpan request/response.
 - [ ] Berhenti di proof minimum; jangan eksploitasi data produksi.
 

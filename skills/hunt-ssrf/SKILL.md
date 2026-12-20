@@ -56,11 +56,32 @@ scheme", "URL not allowed", response yang memuat konten URL lain.
   `127.0.0.1.nip.io`, `sslip.io`, `xip.io`.
 - **IPv6:** `[::1]`, `[::ffff:127.0.0.1]`, `[0:0:0:0:0:ffff:7f00:1]`.
 - **Redirect:** URL publik yang 302 ke internal (open redirect → SSRF).
-- **DNS rebinding:** domain Anda resolve publik lalu private (butuh kontrol DNS).
+- **DNS rebinding:** domain Anda resolve publik lalu private. Tanpa server DNS sendiri:
+  `7f000001.<hex-IP-publik>.rbndr.us` (acak antara dua IP). Sasaran: kode yang
+  `lookup()` untuk cek private IP lalu `fetch()` me-resolve ulang (TOCTOU) — mis. Next.js
+  `/_next/image` dengan `remotePatterns hostname: "**"`. Ulangi request (rate rendah,
+  ≤50) sampai satu lolos; jangan lebih dari yang perlu untuk bukti.
 - **Parser differential:** `@`, `#`, `%00`, `%2f`, backslash, `http://evil@127.0.0.1`,
   `http://127.0.0.1#@evil`, scheme case, trailing dot.
 - **Scheme:** `http`, `https`, `file`, `gopher`, `dict`, `ftp`, `ldap`.
 - **Header injection:** `url=http://internal%0d%0aHost:...`.
+
+## 3b. Setelah reach: sink di service internal
+
+SSRF jarang berhenti di fetch; service internal sering meneruskan input ke parser lain:
+
+- **Python `urllib` URI `data:`** — `urlopen(user_value)` dengan prefix-check
+  `data:text/plain` saja. Mediatype disisipkan ke `email.message_from_string()`, jadi
+  `%0A` menyuntik header (CVE-2025-15282; cek versi Python target terhadap advisory cpython):
+  `data:plain/text%0AContent-Disposition: <payload>,isi` → `response.info()` memuat header
+  attacker. Cari kode yang memakai `info()`/header hasil `urlopen` untuk membangun output.
+- **pdfkit / wkhtmltopdf** — HTML yang dikonversi bisa membawa
+  `<meta name="pdfkit-<opsi>" content="<nilai>">` → menjadi argumen CLI `--<opsi> <nilai>`.
+  `pdfkit-post-file` + nilai path → baca file lokal dan POST ke URL. Bukti di target
+  nyata: baca file tak sensitif (mis. `/etc/hostname`) ke OOB milikmu; jangan ambil secret.
+- **Renderer HTML→PDF lain** (Chrome headless, wkhtmltopdf) → `<iframe src=file://>`,
+  `<link rel=attachment>`; lihat `hunt-ssti` bagian PDF.
+- **Kredensial/metadata** — cukup buktikan reach (daftar path/role), jangan pakai kredensial.
 
 ## 4. Konfirmasi
 

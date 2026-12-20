@@ -197,6 +197,22 @@ for PATH in "${DEBUG_PATHS[@]}"; do
 done
 ```
 
+### Versi lama yang "sudah dihapus"
+
+File yang dihapus dari versi terbaru sering masih ada di riwayat:
+
+```bash
+# S3 bucket ber-versioning: daftar versi (butuh s3:ListBucketVersions publik)
+curl -s "https://<bucket>.s3.amazonaws.com/?versions" | grep -oE '<Key>[^<]+|<VersionId>[^<]+'
+curl -s "https://<bucket>.s3.amazonaws.com/<key>?versionId=<id>"   # isi versi lama
+# Nama bucket sering bocor dari halaman 404/error S3, <img src>, atau CSP.
+# Pola nama berurut (index_v1..v5) → coba v6/v0, halaman error membuka host bucket.
+# .git terbuka → git log/diff/checkout tiap commit (Phase 4); secret yang "dihapus" tetap di commit lama.
+# Wayback/archive.org untuk halaman yang dihapus.
+```
+Bukti: versi lama berisi data yang memang tidak boleh publik (kredensial, PII, source),
+bukan sekadar konten lama. Secret yang ditemukan: validasi read-only sekali, jangan dipakai.
+
 ---
 
 ## Phase 6 — .DS_Store File Listing

@@ -7,6 +7,12 @@ memilih teknik bypass.
 
 Status: terisi (batch manual pertama dari engagement internal 2026-11-05; overlay flow-abuse 2026-11-14).
 
+## 2026-12-20 — v2.4.0 mushroom.cat (write-up CTF web)
+
+1. **Cek vs pakai** jadi pertanyaan THINK (d) di kernel: validator dan konsumen nilai yang sama (param duplikat, DNS dua kali, sanitasi→NFKC→potong, `startsWith`/`includes`, header dipercaya). Detail: `hunt-parser-bypass` §6c–6e.
+2. **Mundur dari crown jewel** + **primitif Low sebagai pembuka chain** (open redirect→`jku`, self-XSS→SOME, CSS injection→API key, nginx `/api../`). Detail: `explore-first` HYP, `/hunt-chain`.
+3. Teknik baru: SOME + login CSRF, CSP gadget jsDelivr/AlpineJS, CSS breakout, route klien `pushState`, OTP array/`null` race, `urllib` `data:` CRLF (CVE-2025-15282), meta `pdfkit-*`, lodash `imports` key injection, filter-chain oracle, DQL, S3 `?versions`, header `Date` sebagai input. Ringkasan: `field-tips-2026-12.md` §10.
+
 ## 2026-12-12 — v1.8 explore-first (daftar kelas = lantai, bukan batas)
 
 - **Gejala:** hunt mengisi baris INJ-CLIENT/INJ-SERVER/IV-12/U1–U8 lalu merasa tuntas, tanpa pernah memahami target; lead yang hanya muncul dari view-source/JS/source map/GTM/flow terlewat.

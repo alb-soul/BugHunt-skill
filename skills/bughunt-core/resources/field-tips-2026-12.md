@@ -24,6 +24,7 @@
 | 6 | [Simon Koeck — n8n prototype pollution RCE](https://simonkoeck.com/writeups/n8n-gsuiteadmin-prototype-pollution-rce) | Dynamic key `__proto__` → `GIT_SSH_COMMAND` → Git node RCE (CVE-2026-33696) | Phase 3–4 | `hunt-nodejs` Phase 3, `hunt-parser-bypass` §5, `web2-vuln-classes` §12 |
 | 7 | [Simon Koeck — h3 TE smuggling](https://simonkoeck.com/writeups/h3-transfer-encoding-request-smuggling) | `Transfer-Encoding: ChunKed` case-sensitive check → desync (CVE-2026-23527) | Phase 3–4 | `web2-vuln-classes` §17, `security-arsenal`, `hunt-checklist` M10 |
 | 8 | [Simon Koeck — Tolgee XXE](https://simonkoeck.com/writeups/tolgee-xxe-translation-import) | XML importer tanpa hardening → file read/SSRF (CVE-2026-32251) | Phase 3–4 | `web2-vuln-classes` §9, `hunt-python-web` §7, `security-arsenal` |
+| 10 | [mushroom.cat — write-up CTF web](https://mushroom.cat/) (diambil 2026-12-20) | Check-vs-use differential, mundur dari crown jewel, primitif Low sebagai pembuka chain, SOME, CSP CDN gadget, nginx `/api../`, NFKC+truncation, OTP array, `data:` CRLF, pdfkit meta, lodash `imports`, filter-chain oracle, DQL, S3 `?versions` | Phase 2–5 | lihat §10 |
 
 ---
 
@@ -316,6 +317,65 @@ di source; proof read-only.
    SSTI `getuid`, pickle `sleep`.
 10. **Baca patch/CVE.** Case-sensitivity, `eval`, `pickle`, dynamic key —
     pola yang berulang di banyak target.
+
+---
+
+## 10. mushroom.cat — pelajaran dari write-up CTF web
+
+**Sumber:** <https://mushroom.cat/> (Omar Hasan / MushroomWasp), 18 write-up web
+2024–2026 (SekaiCTF, 0xL4ugh, CyCTF, ConnectorsCTF, IEEE, HTB Uni, b01lers, Fawazeer,
+CIT, IronCTF, CSAW). CTF ≠ bug bounty: yang diambil adalah **pola**, bukan asumsi
+"ada flag + bot admin".
+
+### Pola pikir
+
+1. **Cek vs pakai.** Hampir semua bug berbentuk validator dan konsumen yang menafsirkan
+   nilai berbeda: HPP (`id=33&id=1`), DNS rebinding (TOCTOU `lookup` vs `fetch`),
+   filter `../` lalu `normalize('NFKC')`, cek ekstensi lalu potong 20 karakter,
+   `jku.startsWith()` + open redirect, `otp.includes()` + array, `new URL().pathname`.
+   → kernel THINK (d), `explore-first` HYP, `hunt-parser-bypass` §6c–6e.
+2. **Mundur dari crown jewel.** Cari aset tujuan dulu (di CTF: `flag.txt`; di bounty:
+   transfer, ubah login, API key admin), daftar penghalangnya, uji satu per satu.
+   → `explore-first` HYP.
+3. **Primitif Low = bahan bakar.** Open redirect membuka `jku`; self-XSS + login CSRF +
+   SOME mencuri data; CSS injection membocorkan API key; misconfig nginx membuka
+   `/report` lokal. → tabel `/hunt-chain`.
+4. **Tulis semua ide dulu, uji berurutan.** Daftar hipotesis (ATO? SQLi? XSS? JWT?
+   versi API? race?) sebelum menguji; versi lama (`/api/v2/gift` → `/api/v1/gift`)
+   sering bebas kontrol baru. Sudah tercakup HYP ≥3 + `hunt-shadow-api`.
+5. **Header = input.** SQLi lewat `Date` (`$_SERVER['HTTP_DATE']`); logika waktu dari
+   header `Date` klien. → `input-and-dos`, `sqli` root cause 9.
+6. **Komentar `TODO: is this secure enough?`** di source menunjuk langsung bug-nya.
+
+### Teknik → skill
+
+| Teknik | Skill |
+|---|---|
+| SOME (`window.opener`) + self-XSS lewat login CSRF | `hunt-dom` Phase 8 |
+| CSP bypass: jsDelivr `gh/`, AlpineJS `x-init` dari cdnjs | `hunt-dom` Phase 9, `security-arsenal` |
+| CSS injection breakout di nilai properti → bocor `data-*` | `hunt-dom` Phase 4 |
+| `pushState` + `popstate` merender route klien yang 404 di server | `hunt-spa-api` §6 |
+| nginx off-by-slash `/api../`, `path.posix.normalize` di URL bot | `hunt-parser-bypass` §6c |
+| Sanitasi sebelum NFKC (`..／`), truncation setelah cek ekstensi | `hunt-parser-bypass` §6d |
+| HPP, OTP array `includes()`, `startsWith` + open redirect | `hunt-parser-bypass` §6e, `mfa-bypass` P8 |
+| Race file OTP kosong → `{"data": null}` | `mfa-bypass` P9 |
+| Python `urllib` `data:` CRLF (CVE-2025-15282), meta `pdfkit-*` → argumen CLI | `hunt-ssrf` §3b, `hunt-python-web` §8 |
+| Next.js `/_next/image` + `rbndr.us` rebinding | `hunt-ssrf` §3 |
+| lodash.template `imports` key berkoma → default param RCE | `hunt-nodejs` Sink 2b |
+| PHP filter-chain **oracle** di `sha1_file`/`md5_file` | `web2-vuln-classes` lfi Phase 4b |
+| DQL/HQL boolean subquery | `web2-vuln-classes` sqli root cause 10 |
+| S3 `?versions` + `versionId`, commit lama | `hunt-source-leak` Phase 5 |
+| `jku` + open redirect, alg confusion RS/ES→HS256 | sudah ada; dirangkum di `/hunt-chain` |
+
+**Tidak diambil:** XS-Leak via oracle Range 206/416 + Service Worker (CVE-2026-1504,
+spesifik Chrome lama) dan response desync `CL:0` di proxy Node — dicatat di sini saja;
+pwn, OSINT, forensik pcap, shell tanpa huruf.
+
+### Pelajaran dari write-up bounty-nya (sudah di §1, ditegaskan)
+
+- Agent berhenti saat kena WAF padahal instruksinya "coba bypass" → awasi agent; kandidat
+  yang "dibunuh" agent pernah terbukti valid dan dibayar.
+- Map **semua** fungsi akun dan iterasi vektor CVSS (A:N → A:H menggandakan bounty).
 
 ---
 

@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v2.3.2 — kontrak (kernel).
+<!-- BugHunt-skill v2.4.0 — kontrak (kernel).
      Canonical: AGENTS.md di root repo. Salinan terpasang: skills/bughunt-core/contract.md
      (hasil `python3 scripts/sync_contract.py`; jangan edit manual).
      Path relatif terhadap direktori skill (<skills-dir>/bughunt-core/...).
@@ -27,7 +27,7 @@ atau daftar rencana); ringkasan hanya saat STOP sah di langkah 7. Loop diulang t
 2. **PICK.** `probe_audit.py . --all --next 15` → salin ke `NEXT.md` → ambil item teratas. Antrean wajib ≥3 probe yang bisa jalan tanpa user; item bersyarat masuk "Butuh user".
 3. **UNDERSTAND → HYP.** Per unit: OBSERVE dimulai dari **DOM ter-render** (harvest kontrol → `FEATURES.md`, baru view-source/JS/source map/spec/sink/GTM/flow/integrasi/error/playbook tech) → tulis `MODEL: <host> …` → ≥3 `[HYP-xx] … (dari: <observasi>)` → uji. Baseline + route oracle host wajib sebelum menyimpulkan status. Daftar kelas = lantai, bukan batas.
 4. **PROBE + HARVEST.** Jalankan, tulis status per baris `PROBES.md` (HIT/DEAD/N-A + bukti), panen host/endpoint/param/secret baru → scope check → `surface.txt` + provenance → kembali ke SWEEP bila ada host baru. Secret/token mati tetap peta: catat endpoint pemakainya + 1 probe.
-5. **THINK (per lead/anomali, tertulis di `HUNT_LOG.md`).** (a) asumsi developer mana yang bisa salah? (b) efek state ini ke user/role/tenant lain, URL, email, webhook, cache, token? (c) kontrol negatif apa yang membedakan bug dari perilaku normal? Anomali → `[ANOM-xx]` sampai tertutup.
+5. **THINK (per lead/anomali, tertulis di `HUNT_LOG.md`).** (a) asumsi developer mana yang bisa salah? (b) efek state ini ke user/role/tenant lain, URL, email, webhook, cache, token? (c) kontrol negatif apa yang membedakan bug dari perilaku normal? (d) di mana nilai ini **dicek** dan di mana **dipakai** — parser, tipe, urutan (sanitasi→normalisasi→potong), resolusi DNS, param duplikat sama? Beda = kandidat bypass. Anomali → `[ANOM-xx]` sampai tertutup.
 6. **CHECKPOINT tiap ±25 probe.** Update `NEXT.md`/`HUNT_LOG.md`, audit ulang, isi antrean, **lanjut**.
 7. **STOP hanya bila:** `hunt_gate.py .` → `GATE: PASS token=<…>` (+ `AUDIT.json`) · blocker keras (policy, kredensial tak bisa dibuat, aksi destruktif, fuzzing besar, scope ambigu) · user meminta · konteks harness hampir penuh → tulis handoff (`NEXT.md` ≥10 probe runnable) lalu akhiri turn dengan probe terakhir. Tanpa salah satu di atas: lanjut item pertama antrean. Setelah compaction, aksi pertama = `hunt_gate.py`.
 

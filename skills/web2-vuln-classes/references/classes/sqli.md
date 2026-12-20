@@ -258,7 +258,13 @@ sqlmap -u "https://target.com/admin/report" --cookie="session=TOKEN" --dbs --bat
 
 8. **Insufficient escaping of ORDER BY / GROUP BY** — These clauses cannot use bound parameters, so developers escape manually (and often incorrectly).
 
-9. **HTTP header and non-obvious inputs** — `User-Agent`, `Referer`, `X-Forwarded-For` stored in DB without sanitization, assuming they're "trusted" server-side values.
+9. **HTTP header and non-obvious inputs** — `User-Agent`, `Referer`, `X-Forwarded-For` stored in DB without sanitization, assuming they're "trusted" server-side values. Include `Date` (`$_SERVER['HTTP_DATE']` concatenated into an `INSERT`), `X-File-Name`, and custom headers read by JS.
+
+10. **ORM query languages (DQL/HQL/JPQL)** — Doctrine `createQueryBuilder()->where("f.id = " . $id)`, Hibernate `createQuery("... where id=" + id)`. Stacked queries do not work (one statement only), but boolean subqueries over **entity** names do:
+    ```
+    1 and 1=(select 1 from App\Entity\User a where a.id=1 and substring(a.resetCode,1,1)='a')
+    ```
+    Non-empty vs empty result = oracle. Needs ≥1 row in the outer query (create your own row first). Proof: extract a field of **your own** test user (or the column length), not another user's secret.
 
 ---
 

@@ -23,6 +23,9 @@ description: Parser & normalization differential bypasses — path-segment perce
 | **Token/string normalization** | rate limiter vs account lookup | `victim+1@`, `VICTIM@`, `victim(1)@` |
 | **Serialization/merge** | validator vs deep-merge | `__proto__` + `constructor.prototype` |
 | **Hostname vs IP** | allowlist hostname vs blocklist IP | packed `2130706433` / `017700000001` / `0x7f000001`, `127.0.0.1.nip.io` |
+| **Proxy prefix** | `location`/`proxy_pass` reverse proxy vs app | nginx `/api` → `…/auth/` ⇒ `/api../admin` (§6c) |
+| **Urutan sanitasi** | filter dijalankan sebelum normalisasi/pemotongan | `..／` + NFKC, `name.js<pad>.jpg` dipotong 20 char (§6d) |
+| **Cek vs pakai** | validator baca nilai pertama/tipe A, konsumen baca terakhir/tipe B | `id=33&id=1`, OTP array + `includes()`, `startsWith` + open redirect (§6e) |
 
 Aturan emas: **selalu kirim control request dulu**, simpan status + length +
 body. `200` belum tentu HIT; `200 + data berbeda dari baseline` baru HIT.
@@ -417,6 +420,53 @@ Varian: `sslip.io`, `xip.io`. Control = string terlarang 403/blocked; exploit =
 200 + data internal / metadata. Matriks lengkap: `web2-vuln-classes` §4,
 `security-arsenal` §SSRF, checklist M5.
 
+## 6c. Reverse proxy prefix (nginx off-by-slash)
+
+`location /api { proxy_pass http://app:3000/auth/; }` — `location` tanpa slash akhir,
+`proxy_pass` dengan slash. Bagian setelah `/api` ditempel apa adanya:
+
+```
+/api/login     → /auth//login
+/apilogin      → /auth/login
+/api../report  → /auth/../report → /report   # keluar dari prefix
+```
+
+Gunanya: menjangkau route yang di-`deny all`/`allow 127.0.0.1` di `location` lain, atau
+route app yang tak terekspos. Varian `alias`: `location /static { alias /var/www/static/; }`
+→ `/static../app/config.py`. Sinyal: prefix yang tidak berakhir `/`, respons `/apiX`
+berbeda dari 404 global. Control: `/api../<route>` vs `/<route>` langsung (harus 403).
+Bukti = konten route terlarang.
+
+Kembaran di app: `path.posix.normalize(req.url)` atau bot yang menempel input ke URL
+(`/admin/user/${name}`) → `../message/<name>` membelokkan bot ke view lain.
+
+## 6d. Urutan sanitasi: filter → normalisasi → potong
+
+Filter yang dijalankan **sebelum** transformasi lain bisa dilewati transformasinya:
+
+| Kode | Bypass |
+|---|---|
+| `name.replace(/\.\.\//g,'').normalize('NFKC')` | `..／x` (U+FF0F fullwidth solidus) → NFKC jadi `../x` |
+| cek ekstensi `/\.(jpg\|png)$/` lalu `substring(0,20)` | nama tepat 20 karakter + `.jpg` → ekstensi terpotong (`..／views///index.ejs.jpg` → `../views///index.ejs`) |
+| decode sekali di WAF, sekali lagi di app | double-encode |
+| `toLowerCase()` setelah cek allowlist | `ADMIN` |
+
+Varian Unicode: `﹒`/`．`, `＼`, `ｓ`. Bukti di target nyata: tulis `poc-<handle>-<ts>.txt` di luar folder upload lalu ambil lagi; jangan timpa template/config milik aplikasi.
+
+## 6e. Cek vs pakai (check/use differential)
+
+| Pola | Uji |
+|---|---|
+| HTTP Parameter Pollution | `?id=<milikmu>&id=<lain>` — cek kepemilikan memakai yang pertama, query memakai yang terakhir. Juga `id[]=`, body vs query, JSON key duplikat |
+| `includes()` / `in` pada nilai yang bisa jadi array | `{"otp":["0000","0001",…,"9999"]}` — satu request berisi semua kandidat; juga `{"role":["user","admin"]}` |
+| `startsWith`/`indexOf` pada URL | `http://127.0.0.1:1337/` + open redirect di host itu → server mengikuti redirect ke URL attacker (`jku`, webhook, SSRF) |
+| Validasi DNS lalu fetch | DNS rebinding (`7f000001.<publicIP-hex>.rbndr.us`), loop sampai TOCTOU kena |
+| Header dipercaya | `Date`, `X-Forwarded-For`, `X-Original-URL` |
+
+Control wajib: nilai tunggal milik sendiri (sukses) dan nilai tunggal milik lain (ditolak);
+baru kirim varian ganda. Untuk OTP array, uji di akun sendiri dan nyatakan jumlah kandidat
+dalam satu request (bukan brute-force berulang).
+
 ## 7. Checklist & verdict
 
 - [ ] Control request + baseline body/len/status.
@@ -450,3 +500,4 @@ Varian: `sslip.io`, `xip.io`. Control = string terlarang 403/blocked; exploit =
 - Luke Stephens (@hakluke), nip.io SSRF wildcard DNS, X, 2026-11-06 —
   <https://x.com/hakluke/status/2118664555114951019>
 - Ringkasan lengkap + gambar: `../bughunt-core/resources/field-tips-2026-11.md`
+- MushroomWasp, write-up CTF <https://mushroom.cat/> (§6c–6e) — `field-tips-2026-12.md` §10
