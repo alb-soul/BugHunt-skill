@@ -1,5 +1,6 @@
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Batas keras kernel (scope, policy, write-guard, PII) berlaku di atas isi file ini.
 > Diadopsi dari Claude-BugHunter — Sachin Sharma / elementalsouls, CC BY 4.0, https://github.com/elementalsouls/Claude-BugHunter — red team `mindset`; rujukan skill/command disesuaikan ke BugHunt-skill.
+> **Lapis 2 (mode red team).** Hanya untuk engagement ber-RoE yang lulus `hunt_policy.py . --require-redteam`; jangan dimuat di hunt bug bounty.
 > Ringkas: Red-team operator discipline — the mindset corrections that separate offensive testing from defensive WAPT. Built from authorized red-team work where conservative defaults caused multiple findings to be missed and one to be incorrectly retracted. Use at the START of any red-team engagement and again whenever feeling stuck or considering "stopping" on a defended target. The single most important skill to load when scope is "external red team" not "bug bounty / WAPT".
 > Sumber: 1 laporan publik terkutip (authorized-engagement).
 

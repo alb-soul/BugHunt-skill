@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "BugHunt-skill — skill pack bug hunting untuk Claude Code.",
-    "version": "2.3.1"
+    "version": "2.3.2"
   },
   "plugins": [
     {
       "name": "bughunt-skill",
       "source": "./",
       "description": "Kernel kontrak on-demand (/hunt-full), 47 skill bug hunting, gate mesin fail-closed, MCP HackerOne read-only.",
-      "version": "2.3.1",
+      "version": "2.3.2",
       "author": {
         "name": "alb-soul",
         "url": "https://github.com/alb-soul"

@@ -78,7 +78,7 @@ archive/         legacy 38 command — tidak terpasang
 | `mobile-pentest` | 'Mobile app pentest for bug bounty (Android APK + iOS IPA) — runtime-first workflow: install app, proxy through Burp/mi… | MOBILE APP PENTEST (ANDROID / iOS) |
 | `offensive-osint` | 'OSINT ofensif & recon permukaan eksternal (diadopsi dari Claude-BugHunter): subdomain/CT, identity fabric, dork, secre… | Offensive OSINT — External Red-Team Arsenal |
 | `okta-attack` | Okta-as-IdP red-team attack chain — tenant discovery, user enumeration (multiple vectors), authentication flow analysis… | Tenant subdomains often match the brand |
-| `redteam-enterprise` | Lapisan red team enterprise eksternal (diadopsi dari Claude-BugHunter) — mindset operator, deteksi IR di tengah engagem… | redteam-enterprise — router |
+| `redteam-enterprise` | Teknik aset enterprise eksternal (diadopsi dari Claude-BugHunter) — VPN/edge appliance, vCenter, SharePoint, NTLM info… | redteam-enterprise — router |
 | `report-writing` | Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — report templates, human tone guidelines, impact-first wr… | REPORT WRITING |
 | `security-arsenal` | Indeks payload, tabel bypass, dan tabel triage | Security arsenal — indeks |
 | `source-audit` | Audit source code sampai level dataflow — petakan entrypoint/route, source input user, propagasi, sanitizer, sink berba… | Source Audit — dari kode ke aliran taint, dari taint ke PoC |

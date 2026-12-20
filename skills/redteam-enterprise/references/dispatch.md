@@ -1,5 +1,6 @@
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Batas keras kernel (scope, policy, write-guard, PII) berlaku di atas isi file ini.
 > Diadopsi dari Claude-BugHunter — Sachin Sharma / elementalsouls, CC BY 4.0, https://github.com/elementalsouls/Claude-BugHunter — red team `dispatch`; rujukan skill/command disesuaikan ke BugHunt-skill.
+> **Lapis 2 (mode red team).** Hanya untuk engagement ber-RoE yang lulus `hunt_policy.py . --require-redteam`; jangan dimuat di hunt bug bounty.
 > Ringkas: Skill-set loader for /hunt-full orchestrator. Fingerprints the target, picks the right platform attack skills, and loads the Red Team or WAPT skill set. Use when /hunt-full has just received a mode answer (redteam or wapt + blackbox|greybox) and needs to load the appropriate skills and print the taxonomy. Not for direct user invocation.
 
 # `redteam-enterprise:dispatch`

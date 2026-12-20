@@ -1,5 +1,6 @@
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Batas keras kernel (scope, policy, write-guard, PII) berlaku di atas isi file ini.
 > Diadopsi dari Claude-BugHunter — Sachin Sharma / elementalsouls, CC BY 4.0, https://github.com/elementalsouls/Claude-BugHunter — red team `report-template`; rujukan skill/command disesuaikan ke BugHunt-skill.
+> **Lapis 2 (mode red team).** Hanya untuk engagement ber-RoE yang lulus `hunt_policy.py . --require-redteam`; jangan dimuat di hunt bug bounty.
 > Ringkas: Client-facing red-team deliverable format — codifies the Subject / Observations / Description / Impact / Recommendation / PoC structure used for external red-team engagements (not bug-bounty platform reports). Different audience, different tone, different cadence. Built from an authorized engagement deliverable where 14 findings were packaged into a 52KB MD + 2.2MB DOCX with 16 embedded screenshots. Use when the engagement is "external red team for an enterprise client" (not H1/Bugcrowd/Intigriti), when generating the final report, when the client has specified a custom report format, or when packaging findings into DOCX/PDF.
 > Sumber: 1 laporan publik terkutip (authorized-engagement-deliverable, enterprise-redteam-report-conventions).
 

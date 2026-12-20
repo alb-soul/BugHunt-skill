@@ -1,5 +1,6 @@
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Batas keras kernel (scope, policy, write-guard, PII) berlaku di atas isi file ini.
 > Diadopsi dari Claude-BugHunter — Sachin Sharma / elementalsouls, CC BY 4.0, https://github.com/elementalsouls/Claude-BugHunter — red team `apk-pipeline`; rujukan skill/command disesuaikan ke BugHunt-skill.
+> **Lapis 1 (bug bounty + red team).** Di bug bounty, aturan "Penyesuaian saat dipakai di bug bounty" di `../SKILL.md` menang atas isi file ini (credential attack, PoC destruktif, publikasi paket, pivot/lateral).
 > Ringkas: End-to-end Android APK red-team pipeline — automated APK acquisition (Play Store + apkpure + apkmirror fallback), jadx decompilation, secret/URL/JWT/Firebase grep, pinned-cert extraction, exported-component enumeration, Frida runtime instrumentation templates, intent-injection probes. Built from an authorized external red-team engagement where 7 APKs were pulled manually, 4 download attempts truncated, and a hardcoded JWT + 30 internal API endpoints were recovered from one of the apps. Use when target has a mobile app catalogue (Play Store developer page), when you find an APK URL hosted on a web server, or when post-recon mentions "mobile app" in scope.
 > Sumber: 1 laporan publik terkutip (authorized-engagement).
 

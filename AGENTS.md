@@ -1,4 +1,4 @@
-<!-- BugHunt-skill v2.3.1 — kontrak (kernel).
+<!-- BugHunt-skill v2.3.2 — kontrak (kernel).
      Canonical: AGENTS.md di root repo. Salinan terpasang: skills/bughunt-core/contract.md
      (hasil `python3 scripts/sync_contract.py`; jangan edit manual).
      Path relatif terhadap direktori skill (<skills-dir>/bughunt-core/...).

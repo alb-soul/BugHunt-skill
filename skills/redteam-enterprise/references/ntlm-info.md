@@ -1,5 +1,6 @@
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Batas keras kernel (scope, policy, write-guard, PII) berlaku di atas isi file ini.
 > Diadopsi dari Claude-BugHunter — Sachin Sharma / elementalsouls, CC BY 4.0, https://github.com/elementalsouls/Claude-BugHunter — red team `ntlm-info`; rujukan skill/command disesuaikan ke BugHunt-skill.
+> **Lapis 1 (bug bounty + red team).** Di bug bounty, aturan "Penyesuaian saat dipakai di bug bounty" di `../SKILL.md` menang atas isi file ini (credential attack, PoC destruktif, publikasi paket, pivot/lateral).
 > Ringkas: Hunt NTLM/Negotiate information disclosure on internet-reachable IIS/SharePoint/Exchange. Anonymous NTLM Type-2 challenge capture leaks NetBIOS domain, internal DNS forest, computer name, AD timestamp via AV_PAIRS structure. Default Windows-installer hostnames (WIN-XXXXXXXXXXX pattern) signal lazy provisioning. Use when target advertises `WWW-Authenticate: NTLM` or `Negotiate` headers anonymously.
 
 ## Crown Jewel Targets

@@ -34,7 +34,8 @@
 - `NOTES`: `<...>`
 
 > `REDTEAM_ALLOWED` = `ya` hanya bila ada RoE/surat/kontrak red team tertulis (bukan sekadar
-> program bug bounty). Skill `redteam-enterprise` mensyaratkan `hunt_policy.py . --require-redteam`.
+> program bug bounty). Hanya lapis 2 (mode red team) skill `redteam-enterprise` yang mensyaratkan
+> `hunt_policy.py . --require-redteam`; lapis 1 (teknik aset enterprise) boleh di bug bounty.
 >
 > `USER_AGENT` / `REQUIRED_HEADERS` / `MAX_REQ_PER_SEC` dibaca otomatis oleh
 > `host_sweep.py`, `diff_probe.py` (modul `hunt_net.py`). Jangan pakai skrip yang

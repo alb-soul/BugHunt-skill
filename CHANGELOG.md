@@ -4,6 +4,21 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.3.2 — `redteam-enterprise` dipecah dua lapis
+
+Sebelumnya seluruh skill terkunci di balik `REDTEAM_ALLOWED`, sehingga teknik yang wajar di bug
+bounty (NTLM info leak, CVE VPN/edge appliance, vCenter, SharePoint, pipeline APK/iOS,
+supply-chain recon, exploit research) tidak bisa dimuat saat hunt biasa.
+
+- **Lapis 1 — teknik aset enterprise:** 8 referensi di atas memakai gate kernel biasa, plus
+  penyesuaian bug bounty di `SKILL.md` (credential/default-cred/spray tetap tunduk
+  `CREDENTIAL_ATTACK_ALLOWED`; PoC berhenti di primitif non-destruktif, tanpa webshell/crash;
+  publikasi paket/PR payload supply-chain hanya bila program mengizinkan; saran pivot/lateral
+  diabaikan).
+- **Lapis 2 — mode red team:** `mindset`, `ir-detection`, `dispatch`, `report-template` serta
+  phishing/spray/persistence/lateral tetap wajib RoE + `hunt_policy.py --require-redteam`.
+- `methods/routing.md`: baris aset enterprise dan rujukan APK/iOS/supply-chain ke lapis 1.
+
 ## v2.3.1 — policy diam ≠ larangan, akun uji ≤3 peran, write-guard bertingkat
 
 Masalah lapangan: agen membatasi diri ke 1 akun uji dan mengarang larangan untuk hal yang tidak

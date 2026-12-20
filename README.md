@@ -1,6 +1,6 @@
 # BugHunt-skill
 
-**Status: v2.3.1** · portable bug-hunting & security-research skill pack for AI agent harnesses.
+**Status: v2.3.2** · portable bug-hunting & security-research skill pack for AI agent harnesses.
 
 47 skills (termasuk `bughunt-core`) + shared resources/templates/scripts + prompt shortcuts + adapter hook/plugin opsional + runner lintas-harness + 4 MCP server bawaan (email-bridge multi-provider, burp-bridge lintas-platform, captcha-bridge multi-solver + solver Cloudflare, hackerone read-only) + eval harness + plugin manifest Claude Code. Sejak v2.3.0 mengadopsi konten & alat [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) (atribusi: `skills/bughunt-core/THIRD-PARTY-NOTICE.md`). Bisa dipasang ke DeepAI Code (pi), OpenCode, Claude Code, Hermes Agent, Command Code, DeepSeek Harness, atau harness lain yang mendukung `SKILL.md` (Agent Skills) — instalasi utama lewat prompt AI, lihat [`INSTALL.md`](INSTALL.md).
 
@@ -63,8 +63,9 @@ BugHunt-skill/
   `okta-attack`
 - **cloud/infra/klien:** `cloud-iam-deep` · `cicd-security` · `client-reverse` ·
   `mobile-pentest`
-- **OSINT & red team (v2.3.0):** `offensive-osint` · `redteam-enterprise` (hanya dengan RoE
-  tertulis: `REDTEAM_ALLOWED` + `hunt_policy.py --require-redteam`)
+- **OSINT & aset enterprise (v2.3.0):** `offensive-osint` · `redteam-enterprise` (lapis teknik
+  VPN/vCenter/SharePoint/NTLM/APK/iOS/supply-chain/CVE dipakai juga di bug bounty; lapis mode
+  red team hanya dengan RoE tertulis: `REDTEAM_ALLOWED` + `hunt_policy.py --require-redteam`)
 - **source code:** `source-audit` · **crypto:** `web3-audit` · `meme-coin-audit`
 
 Agent harness = opsional, tidak di-bundle: `autopilot`, `chain-builder`,

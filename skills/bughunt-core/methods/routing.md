@@ -33,7 +33,8 @@ generalis.
 | Validasi/triage/severity/chain/verify | `methods/validation.md` + `triage-validation` (pengetahuan) + `/hunt-chain` + `report-writing` (laporan, `/hunt-report`) |
 | Kelas tanpa skill dedicated (CORS, CSRF, XXE, SQLi, JWT, SAML, smuggling, k8s, gRPC, …) | `web2-vuln-classes` §playbook per-kelas (`references/classes-index.md`) |
 | Recon OSINT eksternal (CT, dork, identity fabric, SaaS publik, breach) | `offensive-osint` |
-| Engagement red team bertanda tangan (RoE) | `redteam-enterprise` (wajib `hunt_policy.py --require-redteam`) |
+| VPN/edge appliance, vCenter, SharePoint on-prem, header NTLM anonim, CVE per versi produk | `redteam-enterprise` lapis 1 (`redteam-enterprise:vpn`/`vcenter`/`sharepoint`/`ntlm-info`/`exploit-research`) — gate kernel biasa |
+| Engagement red team bertanda tangan (RoE) | `redteam-enterprise` lapis 2 (wajib `hunt_policy.py --require-redteam`) |
 | IDOR/BOLA/BFLA | `hunt-idor-bac` |
 | SSRF / URL fetch | `hunt-ssrf` + `argus` (OOB) |
 | OAuth/OIDC/SSO/token | `hunt-oauth-oidc` + `hunt-session` |
@@ -50,8 +51,8 @@ generalis.
 | Bot-management/WAF/CAPTCHA/TLS fingerprint | `hunt-antibot` (+ `resources/flaresolverr.md` untuk Cloudflare) |
 | Request bertanda tangan/anti-bot | `client-reverse` |
 | M365/Entra, Okta, cloud IAM | `m365-entra-attack` · `okta-attack` · `cloud-iam-deep` |
-| Mobile APK/IPA | `mobile-pentest` |
-| CI/CD, repo publik | `cicd-security` |
+| Mobile APK/IPA | `mobile-pentest` (+ `redteam-enterprise:apk-pipeline`/`ios-pipeline`) |
+| CI/CD, repo publik, dependency confusion | `cicd-security` (+ `redteam-enterprise:supply-chain-recon`) |
 | Web3/DeFi | `web3-audit` (+ `meme-coin-audit` untuk token) |
 | Kredensial/spray (hanya bila diminta) | `credential-attack` |
 | Payload/bypass table/wordlist | `security-arsenal` |
