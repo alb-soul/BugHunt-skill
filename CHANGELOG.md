@@ -4,7 +4,7 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
-## v2.4.3 — `/bughunting` memuat kernel
+## v2.4.3 (STABLE) — `/bughunting` memuat kernel
 
 `/bughunting` (persona + mode interaktif) sebelumnya hanya menyebut "batas mengikuti kernel"
 tanpa memuat `contract.md`, sehingga di mode interaktif agent bisa bekerja tanpa membaca
