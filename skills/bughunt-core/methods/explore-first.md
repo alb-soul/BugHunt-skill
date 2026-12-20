@@ -56,7 +56,8 @@ daftar mana pun.
 | GTM / tag manager | Tag Custom HTML/JS yang membaca URL/referrer/cookie/dataLayer lalu menulis DOM? variabel URL tanpa sanitasi? script pihak ketiga yang bisa diambil alih? container sGTM proxy request? |
 | Flow & state (FLOW-MAP) | Guard di server atau hanya UI? nilai apa dari client? langkah mana bisa dilompati/diulang/dibalik? state yatim? |
 | Integrasi | OAuth/SSO, payment callback, webhook, storage upload, CDN, email provider — siapa memverifikasi siapa? URL apa yang disimpan dan ditampilkan ke pihak lain? |
-| Error & header | Stack trace, nama service internal, framework/versi, header debug, cookie yang mengungkap stack/LB, perbedaan error per input. |
+| Error & header | Stack trace, nama service internal, framework/versi, header debug, cookie yang mengungkap stack/LB, perbedaan error per input. **Path prefix yang menjawab dengan header/backend berbeda** dari root host (mis. `/fb/` = App Engine lain) = unit baru dengan `MODEL:` sendiri. **Ukuran tak wajar** (cookie 1.2 KB untuk "CSRF + return URL", token panjang) → decode isinya (signed ≠ encrypted). |
+| CSP & integrasi lintas host | `connect-src`/`form-action`/`frame-src` host lain menunjuk endpoint pihak ketiga milik program (form, upload, analytics) — host itu sering kurang diuji. |
 | i18n / string / asset | Kunci teks fitur tersembunyi (`impersonate`, `export_all`, `admin_override`), halaman tak terlink, nama role/plan. |
 | Mobile / extension / desktop | Config, endpoint, key, deeplink, cert pinning, host yang tidak dipakai web (ekstraksi penuh). |
 | Konteks bisnis | Apa yang berharga bagi program (uang, identitas, data tenant, reputasi)? di mana kerugian terbesar? |

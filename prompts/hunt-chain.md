@@ -37,6 +37,18 @@ $ARGUMENTS
    | Race kecil | state kosong/null sesaat | file/record OTP dibuat kosong dulu → kirim `null` di jendela itu |
    | Info leak versi / public key | crypto confusion | public key RS/ES → HS256 alg confusion |
 
+   **Ukur jangkauan sebelum menulis impact:**
+   - **Host saudara:** primitif yang bergantung pada secret/stack bersama (signing key, OAuth
+     client, framework) diuji ulang di host satu cluster `hosts.tsv` (DevSite: key yang sama
+     sah di `firebase.google.com`, `developer.android.com`, …). Tiap host in-scope = baris
+     bukti sendiri.
+   - **Kredensial yang terekspos:** ukur dengan panggilan **introspeksi read-only** saja —
+     scope (`oauth2/v3/tokeninfo`), daftar izin (`testIamPermissions`, `get-caller-identity`).
+     Tulis "identitas ini punya N izin: Datastore, Storage, …"; jangan memakai izin itu untuk
+     membaca/menulis data kecuali program mengizinkan eksplisit (`POLICY:` kutipan).
+   - **Impact = apa yang bisa dilakukan identitas server**, bukan host tempat bug muncul
+     (Google menilai RCE Formbox per izin service account-nya).
+
 3. Setiap B harus bug **berbeda** (endpoint/mekanisme/impact) dan lolos Gate 0 sendiri.
 4. Batas waktu: B tidak terbukti dalam ±20 menit kerja → kembali ke antrean; 3 kandidat B gagal
    berturut → cluster kering. A+B+C terbukti → berhenti, triage.

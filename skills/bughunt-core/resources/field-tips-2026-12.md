@@ -25,6 +25,7 @@
 | 7 | [Simon Koeck — h3 TE smuggling](https://simonkoeck.com/writeups/h3-transfer-encoding-request-smuggling) | `Transfer-Encoding: ChunKed` case-sensitive check → desync (CVE-2026-23527) | Phase 3–4 | `web2-vuln-classes` §17, `security-arsenal`, `hunt-checklist` M10 |
 | 8 | [Simon Koeck — Tolgee XXE](https://simonkoeck.com/writeups/tolgee-xxe-translation-import) | XML importer tanpa hardening → file read/SSRF (CVE-2026-32251) | Phase 3–4 | `web2-vuln-classes` §9, `hunt-python-web` §7, `security-arsenal` |
 | 10 | [mushroom.cat — write-up CTF web](https://mushroom.cat/) (diambil 2026-12-20) | Check-vs-use differential, mundur dari crown jewel, primitif Low sebagai pembuka chain, SOME, CSP CDN gadget, nginx `/api../`, NFKC+truncation, OTP array, `data:` CRLF, pdfkit meta, lodash `imports`, filter-chain oracle, DQL, S3 `?versions` | Phase 2–5 | lihat §10 |
+| 11 | [simonkoeck.com — baca ulang](https://simonkoeck.com/writeups) (2026-12-20) | Cara kerja: CSP lintas host, kode pra-auth, grep guard hilang, dosis-respons, implementasi acuan, write yang menghapus diri, ukur jangkauan, laporan berkualitas | Phase 2–6 | lihat §11 |
 
 ---
 
@@ -376,6 +377,34 @@ pwn, OSINT, forensik pcap, shell tanpa huruf.
 - Agent berhenti saat kena WAF padahal instruksinya "coba bypass" → awasi agent; kandidat
   yang "dibunuh" agent pernah terbukti valid dan dibayar.
 - Map **semua** fungsi akun dan iterasi vektor CVSS (A:N → A:H menggandakan bounty).
+
+---
+
+## 11. Simon Koeck — cara kerja (baca ulang 2026-12-20)
+
+**Sumber:** <https://simonkoeck.com/writeups> — 6 write-up yang sama dengan §3–8 (belum ada
+yang baru; blog hanya PGP email dan radio ELRS, di luar web). Teknik sudah terserap; yang
+ditambahkan sekarang adalah **kebiasaan kerjanya**:
+
+| Kebiasaan | Contoh di write-up | Masuk ke |
+|---|---|---|
+| Ikuti CSP/integrasi ke host lain | CSP `blog.youtube` → `services.google.com/fb/` | `explore-first` (baris CSP lintas host) |
+| Path prefix dengan backend berbeda = unit baru | `/fb/` menjawab header App Engine lain | `explore-first` (Error & header) |
+| Ukuran tak wajar → decode | cookie 1.2 KB untuk CSRF + return URL | `explore-first` (Error & header) |
+| Baca kode yang memproses input sebelum auth | RSC `$K`, h3 `readRawBody` | `source-sast` |
+| Grep guard yang hilang di seluruh paket | `__proto__` di node n8n, 6 parser XML Tolgee | `source-sast` |
+| Gadget dipakai ulang lintas laporan | `GIT_SSH_COMMAND` dari laporan XML node | `source-sast` → `PRIMITIVES.md` |
+| Batas yang tidak menutup | cap argumen dilewati satu level lebih dalam | `source-sast` (kompleksitas) |
+| Implementasi acuan sebagai oracle | Express hang vs h3 200 | `exploit-completion` #7 |
+| Dosis-respons + tangga kontrol | `sleep 0/3/5/8`; 5 kontrol cookie | `exploit-completion` #6, `report-writing` |
+| Write yang menghapus dirinya | form Datastore acak, hapus setelah render, `finally` | `exploit-completion` #8 |
+| Ukur jangkauan, bukan pakai | key sama di 5 host DevSite; 58 izin SA | `/hunt-chain` |
+| Laporan berkualitas | bonus ×1.2 "exceptional report quality" | `report-writing` |
+
+**Batas pack vs write-up:** Formbox memakai token yang bocor untuk **menulis** ke Datastore
+demi bukti RCE. Pack ini tetap: kredensial temuan hanya divalidasi read-only/introspeksi;
+memakai kredensial untuk write butuh izin program eksplisit — tanpa itu, laporkan rantai
+sampai token + daftar izin + jalur `eval` dari source, dan biarkan triager memutuskan.
 
 ---
 

@@ -7,6 +7,13 @@ memilih teknik bypass.
 
 Status: terisi (batch manual pertama dari engagement internal 2026-11-05; overlay flow-abuse 2026-11-14).
 
+## 2026-12-20 — v2.4.1 Simon Koeck (cara kerja)
+
+1. **Bukti blind = dosis-respons + tangga kontrol**; **implementasi acuan** (Express vs h3) sebagai oracle; **write yang menghapus dirinya** dengan tabel before/after. Detail: `methods/exploit-completion.md` #6–8.
+2. **Source:** baca kode pra-auth yang memproses input attacker; grep guard yang hilang di seluruh paket; gadget terbukti → cari jalur lain. Detail: `methods/source-sast.md`.
+3. **Recon:** CSP lintas host, path prefix dengan backend berbeda, ukuran cookie/token tak wajar. Detail: `methods/explore-first.md`.
+4. **Impact:** uji di host saudara; kredensial diukur lewat introspeksi read-only (scope, jumlah izin). Detail: `/hunt-chain`, `report-writing` (laporan kualitas tinggi). Ringkasan: `field-tips-2026-12.md` §11.
+
 ## 2026-12-20 — v2.4.0 mushroom.cat (write-up CTF web)
 
 1. **Cek vs pakai** jadi pertanyaan THINK (d) di kernel: validator dan konsumen nilai yang sama (param duplikat, DNS dua kali, sanitasi→NFKC→potong, `startsWith`/`includes`, header dipercaya). Detail: `hunt-parser-bypass` §6c–6e.

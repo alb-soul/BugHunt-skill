@@ -4,6 +4,23 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.4.1 — cara kerja Simon Koeck
+
+Keenam write-up <https://simonkoeck.com/writeups> sudah terserap sejak v2.x (teknik). Baca
+ulang menghasilkan kebiasaan kerja yang belum tertulis:
+
+- `methods/exploit-completion.md` #6–8: bukti blind dosis-respons + tangga kontrol,
+  implementasi acuan sebagai oracle desync/parser, write yang menghapus dirinya + tabel before/after.
+- `methods/source-sast.md`: prioritaskan kode pra-auth yang memproses input attacker; grep guard
+  yang hilang di seluruh paket; gadget terbukti → `PRIMITIVES.md` → cari jalur lain.
+- `methods/explore-first.md`: CSP lintas host, path prefix dengan backend berbeda = unit baru,
+  ukuran cookie/token tak wajar → decode.
+- `/hunt-chain`: ukur jangkauan (host saudara, introspeksi kredensial read-only, impact per
+  identitas server).
+- `report-writing`: bagian laporan kualitas tinggi.
+- `field-tips-2026-12.md` §11 (termasuk batas: kredensial temuan tidak dipakai untuk write
+  tanpa izin program), `hunt-news`.
+
 ## v2.4.0 — pelajaran dari write-up mushroom.cat
 
 Sumber: 18 write-up web/bug bounty di <https://mushroom.cat/> (Omar Hasan / MushroomWasp).

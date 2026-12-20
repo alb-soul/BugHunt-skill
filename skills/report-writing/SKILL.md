@@ -167,6 +167,25 @@ finding. Report only after sink→source→endpoint→runtime PoC.
 
 ---
 
+## LAPORAN KUALITAS TINGGI (pola Simon Koeck — bonus ×1.2 di Google VRP)
+
+Laporan yang mudah diverifikasi triager dibayar lebih dan lebih jarang di-downgrade:
+
+- **"How I found it" singkat**: sumber pertama (CSP host lain, cookie berukuran aneh, kode
+  parser) → langkah diskriminatif. Triager bisa mengikuti alur, bukan hanya payload.
+- **Tabel dosis-respons** untuk bukti blind (`sleep(0/3/5/8)` → waktu) dan **tangga kontrol**
+  (tanpa cookie / 1 byte salah / valid tanpa payload / valid + payload) dengan pesan masing-masing.
+- **Tabel before/after state** untuk write (objek absen → dibuat → marker muncul → terhapus → 404).
+- **"How far it went"**: jangkauan terukur (host saudara yang terdampak, jumlah izin identitas
+  dari introspeksi read-only) dan **di mana Anda berhenti** ("tidak membaca env/kredensial,
+  tidak memanggil layanan internal") — ini menaikkan kepercayaan, bukan menurunkan impact.
+- **Root cause bernomor + fix per langkah** (mis. 4 masalah dalam chain); tunjukkan bahwa fix
+  langkah pertama memutus chain.
+- Konsep yang mungkin asing bagi triager (generator → frame → `sys.modules`, pickle `REDUCE`)
+  dijelaskan satu kalimat polos.
+
+---
+
 ## HACKERONE REPORT TEMPLATE
 
 ```markdown

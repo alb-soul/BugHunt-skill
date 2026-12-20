@@ -26,6 +26,15 @@ atau source lokal. Jalankan **sebelum** fuzzing; scanner bukan pengganti probe.
    `eval`, `Function`, `innerHTML`, `dangerouslySetInnerHTML`, `postMessage`, `location.*`,
    `fetch/axios`, `child_process`, `exec/spawn`, `deserialize`, `jwt.verify`, `crypto`,
    `document.write`, `setTimeout(string)`.
+   **Prioritas baca:** kode yang memproses data attacker **di setiap request, sebelum
+   auth** (body parser, decoder form/RSC, guard `Transfer-Encoding`, deserializer cookie).
+   **Grep guard yang hilang** di seluruh paket, bukan satu file: key dinamis
+   `obj[userInput] ??= {}` tanpa cek `__proto__`/`constructor`/`prototype`;
+   `XMLInputFactory`/`DocumentBuilderFactory` tanpa `SUPPORT_DTD`/`disallow-doctype-decl`;
+   pembandingan header case-sensitive (`.includes("chunked")`); loop bersarang atas field
+   request tanpa batas (kompleksitas kuadrat); `pickle.loads`/`eval` atas data tersimpan atau
+   cookie. Satu pola ketemu → cari semua kemunculannya (Tolgee: 6 parser); gadget yang terbukti
+   (mis. `GIT_SSH_COMMAND`) dicatat di `PRIMITIVES.md` lalu dicari jalur lain yang mencapainya.
 5. **Ekstraksi penuh artefak besar.** APK/IPA/JS bundle/source map: ekstrak **SEMUA** URL,
    host, path API, key, deeplink dari seluruh hasil dekompilasi (`rg`/`semgrep` di semua file)
    → `surface.txt` → `host_sweep.py --merge` → baseline + minimal 1 vuln class. Membaca 10
