@@ -60,7 +60,7 @@ archive/         legacy 38 command — tidak terpasang
 | `hunt-idor-bac` | IDOR / Broken Access Control / BOLA-BFLA — enumerate object IDs, compare two sessions, test read vs write, nested/batch… | HUNT-IDOR-BAC — object-level & function-level authorization |
 | `hunt-laravel` | Hunt Laravel specific vulnerabilities — Debug mode leakage (APP_DEBUG=true exposes full stack trace + env vars), Larave… | HUNT-LARAVEL — Laravel Specific Vulnerabilities |
 | `hunt-nextjs` | Hunt Next.js specific vulnerabilities — Server Actions arbitrary function execution, Middleware auth bypass via static… | HUNT-NEXTJS — Next.js / SSR Framework Vulnerabilities |
-| `hunt-nodejs` | Hunt Node.js specific vulnerabilities — Prototype Pollution → RCE chains (lodash/merge/assign), Express trust proxy mis… | HUNT-NODEJS — Node.js Specific Vulnerabilities |
+| `hunt-nodejs` | Hunt Node.js specific vulnerabilities — Prototype Pollution → RCE chains (lodash/merge/assign), lodash.template imports… | HUNT-NODEJS — Node.js Specific Vulnerabilities |
 | `hunt-oauth-oidc` | OAuth 2.0 / OIDC flaw hunting — redirect_uri bypass, state/CSRF, PKCE downgrade, code replay, mix-up, token audience/is… | HUNT-OAUTH-OIDC — authorization code, token, dan identitas |
 | `hunt-parser-bypass` | Parser & normalization differential bypasses — path-segment percent-encoding (/%61pi/ws/kunden), static-extension 401 b… | HUNT-PARSER-BYPASS — Parser & Normalization Differentials |
 | `hunt-python-web` | Python web framework hunting (Django / Flask / Werkzeug) — Django template compilation of user input → context traversa… | HUNT-PYTHON-WEB — Django / Flask / Werkzeug |

@@ -1,6 +1,6 @@
 ---
 name: hunt-parser-bypass
-description: Parser & normalization differential bypasses — path-segment percent-encoding (/%61pi/ws/kunden), static-extension 401 bypass (?refID=1/.css), Apache /.&./ traversal, command-injection WAF obfuscation (backslash + $IFS + hex + wildcards), email normalization OTP/rate-limit bypass (plus/dots/case/comments), prototype-pollution polyglot, and SSRF hostname-vs-IP (packed encodings, nip.io). Use at the 401/403 gate, when a WAF blocks a payload, when OTP attempts lock, or when filter and backend parse the same input differently.
+description: Parser & normalization differential bypasses — path-segment percent-encoding (/%61pi/ws/kunden), static-extension 401 bypass (?refID=1/.css), Apache /.&./ traversal, command-injection WAF obfuscation (backslash + $IFS + hex + wildcards), email normalization OTP/rate-limit bypass (plus/dots/case/comments), prototype-pollution polyglot, SSRF hostname-vs-IP (packed encodings, nip.io), nginx off-by-slash proxy prefix (/api../), sanitize-before-NFKC/truncation filename bypass, and check-vs-use differentials (HPP, OTP array includes(), startsWith + open redirect). Use at the 401/403 gate, when a WAF blocks a payload, when OTP attempts lock, or when a validator and its consumer parse the same input differently.
 ---
 
 # HUNT-PARSER-BYPASS — Parser & Normalization Differentials
@@ -458,9 +458,9 @@ Varian Unicode: `﹒`/`．`, `＼`, `ｓ`. Bukti di target nyata: tulis `poc-<ha
 | Pola | Uji |
 |---|---|
 | HTTP Parameter Pollution | `?id=<milikmu>&id=<lain>` — cek kepemilikan memakai yang pertama, query memakai yang terakhir. Juga `id[]=`, body vs query, JSON key duplikat |
-| `includes()` / `in` pada nilai yang bisa jadi array | `{"otp":["0000","0001",…,"9999"]}` — satu request berisi semua kandidat; juga `{"role":["user","admin"]}` |
+| `includes()` / `in` pada nilai yang bisa jadi array | `{"otp":["0000","0001",…,"9999"]}` — satu request berisi semua kandidat; juga `{"role":["user","admin"]}` (OTP: `mfa-bypass` P8) |
 | `startsWith`/`indexOf` pada URL | `http://127.0.0.1:1337/` + open redirect di host itu → server mengikuti redirect ke URL attacker (`jku`, webhook, SSRF) |
-| Validasi DNS lalu fetch | DNS rebinding (`7f000001.<publicIP-hex>.rbndr.us`), loop sampai TOCTOU kena |
+| Validasi DNS lalu fetch | DNS rebinding (`7f000001.<publicIP-hex>.rbndr.us`), loop sampai TOCTOU kena — detail `hunt-ssrf` §3 |
 | Header dipercaya | `Date`, `X-Forwarded-For`, `X-Original-URL` |
 
 Control wajib: nilai tunggal milik sendiri (sukses) dan nilai tunggal milik lain (ditolak);

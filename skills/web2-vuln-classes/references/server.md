@@ -288,7 +288,7 @@ curl -s -I https://target.com/account | grep -i "cache-control\|x-cache\|age"
 
 ---
 ## 19. MFA / 2FA BYPASS
-> Growing bug class — 7 distinct patterns. Pays High/Critical when it enables ATO without prior session.
+> Growing bug class — 9 patterns (P8 OTP array, P9 empty-storage race: playbook `classes/mfa-bypass.md`). Pays High/Critical when it enables ATO without prior session.
 
 ### Pattern 1: No Rate Limit on OTP
 ```bash
@@ -363,6 +363,17 @@ Also test: can backup codes be reused after exhaustion? Some apps regenerate pre
 2. Capture the "remember device" cookie
 3. Present that cookie from a new IP/browser
 4. If MFA skipped = device trust not bound to IP/UA = ATO from any location
+```
+
+### Pattern 8: OTP as Array (`includes()`)
+```
+{"otp": ["0000","0001",...,"9999"]} in ONE request; also null/true/{} type swaps.
+```
+
+### Pattern 9: Empty-Storage Race → `null`
+```
+OTP store created empty, code written later → fire generate + {"data": null} in parallel.
+Own account; vary timing/value before calling it dead. Detail: classes/mfa-bypass.md.
 ```
 
 ### MFA Chain Escalation

@@ -4,6 +4,28 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.4.2 — audit konsistensi v2.4.0–2.4.1 (tanpa perampingan)
+
+Tidak ada konten yang dipangkas. Yang diperbaiki:
+
+- **Bentrok DoS:** dosis-respons (`exploit-completion` #6, `report-writing`) kini tunduk aturan
+  DoS `input-and-dos` (1–2 request ke target); kurva dosis dari instance lokal.
+- **Bentrok write-guard:** anti-pattern `hunt-spa-api` yang melarang semua write sebagai bukti
+  diganti agar mengikuti write-guard kernel (buat objek baru bertanda, jangan timpa milik lain,
+  cleanup) — bug yang hanya bisa dibuktikan dengan write tidak lagi dilewati.
+- **Anti-menyerah:** batas "≤50 request" rebinding dan "≤20 pasangan" race OTP jadi ukuran batch,
+  bukan alasan DEAD (wajib variasi sumbu dulu); `/hunt-chain` langkah 4: B yang lewat 20 menit
+  tetap `OPEN`, cluster kering hanya setelah tiap kandidat divariasikan.
+- **Scope kredensial:** introspeksi di `/hunt-chain` hanya untuk akun cloud milik program yang
+  in-scope; selain itu decode offline.
+- **Supply-chain:** gadget CSP via npm dibedakan dari dependency confusion (`hunt-dom` Phase 9).
+- **Konsistensi MFA:** P8/P9 juga di ringkasan `server.md`, prioritas uji, `payloads-session`, dan
+  hitungan pola (7 → 9) di `mfa-bypass`/`classes-index`.
+- **Discoverability:** description `hunt-dom`, `hunt-parser-bypass`, `hunt-ssrf`, `hunt-nodejs`,
+  `hunt-source-leak`, `report-writing` memuat teknik baru; `methods/routing.md` punya baris untuk
+  validator-vs-konsumen, CSS/CSP/self-XSS, renderer PDF, OTP, nama file upload.
+- Rujukan silang menggantikan pengulangan: §6e → `hunt-ssrf` §3 / `mfa-bypass` P8; HYP cek-vs-pakai → kernel THINK (d).
+
 ## v2.4.1 — cara kerja Simon Koeck
 
 Keenam write-up <https://simonkoeck.com/writeups> sudah terserap sejak v2.x (teknik). Baca

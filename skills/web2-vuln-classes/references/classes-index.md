@@ -30,7 +30,7 @@
 | ldap | `classes/ldap.md` | `patterns/ldap.md` | Hunt LDAP Injection and XPath Injection — authentication bypass, blind char-by-char attribute exfiltration, AD user/group enumeration, XML-store XPath… |
 | lfi | `classes/lfi.md` | `patterns/lfi.md` | Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and Path Traversal — /etc/passwd read, log poisoning → RCE, PHP filter-chain RCE (no upl… |
 | llm-ai | `classes/llm-ai.md` | `patterns/llm-ai.md` | Hunt LLM/AI feature bugs — prompt injection, indirect injection, exfiltration via tool-use/markdown, ASCII smuggling, agentic AI security (OWASP Agent… |
-| mfa-bypass | `classes/mfa-bypass.md` | `patterns/mfa-bypass.md` | Hunt MFA / 2FA bypass — 7 distinct patterns. (1) MFA not enforced on sensitive endpoints (password change, email change accept without MFA challenge),… |
+| mfa-bypass | `classes/mfa-bypass.md` | `patterns/mfa-bypass.md` | Hunt MFA / 2FA bypass — 9 patterns (incl. OTP array, empty-storage race). (1) MFA not enforced on sensitive endpoints (password change, email change accept without MFA challenge),… |
 | misc | `classes/misc.md` | — | Hunting skill for misc vulnerabilities. Built from public bug bounty reports. Use when hunting misc on any target. |
 | nosqli | `classes/nosqli.md` | `patterns/nosqli.md` | Hunt NoSQL Injection — MongoDB operator injection ($where, $regex, $gt, $ne), CouchDB, Redis command injection, auth bypass via NoSQLi, data dump. Use… |
 | oauth | `classes/oauth.md` | `patterns/oauth.md` | Hunting skill for oauth vulnerabilities. Built from 22 cited public bug bounty reports. Use when hunting oauth on any target. |

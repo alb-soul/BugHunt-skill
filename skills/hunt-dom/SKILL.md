@@ -1,6 +1,6 @@
 ---
 name: hunt-dom
-description: "Hunt client-side DOM vulnerabilities — DOM Clobbering (overwrite JS globals via HTML injection), PostMessage hijacking (missing origin check), Service Worker abuse (intercept requests from same-origin script), CSS Injection/Exfiltration (attribute selectors → token char-by-char via OOB), client-side template injection, dangerouslySetInnerHTML. Grounded in named public research: Gareth Heyes / PortSwigger DOM-clobbering + DOM-Invader, Michał Bentkowski DOMPurify clobbering bypasses, jQuery htmlPrefilter XSS (CVE-2020-11022 / CVE-2020-11023), d0nut CSS-exfil research. Use when hunting DOM-XSS, client-side auth bypass, or token exfiltration without server-side interaction."
+description: "Hunt client-side DOM vulnerabilities — DOM Clobbering (overwrite JS globals via HTML injection), PostMessage hijacking (missing origin check), Service Worker abuse (intercept requests from same-origin script), CSS Injection/Exfiltration (attribute selectors → token char-by-char via OOB), client-side template injection, dangerouslySetInnerHTML, URL parser quirk redirect sinks (lol:javascript:), self-XSS escalation via SOME + login CSRF, and CSP bypass via allowlisted CDN gadgets (jsDelivr gh/, AlpineJS x-init on cdnjs). Grounded in named public research: Gareth Heyes / PortSwigger DOM-clobbering + DOM-Invader, Michał Bentkowski DOMPurify clobbering bypasses, jQuery htmlPrefilter XSS (CVE-2020-11022 / CVE-2020-11023), d0nut CSS-exfil research, Ben Hayak SOME, mushroom.cat write-ups. Use when hunting DOM-XSS, client-side auth bypass, CSP-restricted XSS, self-XSS, or token exfiltration without server-side interaction."
 ---
 
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
@@ -366,6 +366,9 @@ ke objek milik attacker; jangan klaim exfil eksternal yang diblokir CSP.
 
 **Bukti:** repo/paket gadget milikmu bernama `poc-<handle>-<ts>`, request ke allowlist
 tercatat di Network, dan efek same-origin terbukti. Hapus repo/paket setelah laporan.
+Utamakan repo GitHub (jsDelivr `gh/`). Paket npm hanya dengan nama acak yang tidak
+menyerupai paket/scope internal target — mengklaim nama paket target adalah dependency
+confusion (`redteam-enterprise` §supply-chain: butuh izin program).
 
 ---
 

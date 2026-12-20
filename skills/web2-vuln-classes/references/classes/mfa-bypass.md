@@ -1,6 +1,6 @@
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Batas keras kernel (scope, policy, write-guard, PII) berlaku di atas isi file ini.
 > Diadopsi dari Claude-BugHunter — Sachin Sharma / elementalsouls, CC BY 4.0, https://github.com/elementalsouls/Claude-BugHunter — kelas `mfa-bypass`; rujukan skill/command disesuaikan ke BugHunt-skill.
-> Ringkas: Hunt MFA / 2FA bypass — 7 distinct patterns. (1) MFA not enforced on sensitive endpoints (password change, email change accept without MFA challenge), (2) MFA-step skip via direct navigation to post-login URL, (3) MFA-token replay (same code accepted twice), (4) brute-force the 6-digit OTP without rate limit (10^6 attempts at server speed), (5) race condition on OTP validation, (6) recovery-code dump via /api/me, (7) backup factor downgrade (SMS factor with no rate limit). Plus the chain: cookie theft + password oracle + no step-up = ATO without MFA challenge. Detection: trace auth flow in Burp, find every state transition, check if MFA is middleware-gated vs per-endpoint, check OTP entropy and rate limit on OTP-validate. Validate: attacker session reaching post-MFA state. Use when hunting auth bypass, MFA flows, chaining primitives toward ATO.
+> Ringkas: Hunt MFA / 2FA bypass — 7 distinct patterns. (1) MFA not enforced on sensitive endpoints (password change, email change accept without MFA challenge), (2) MFA-step skip via direct navigation to post-login URL, (3) MFA-token replay (same code accepted twice), (4) brute-force the 6-digit OTP without rate limit (10^6 attempts at server speed), (5) race condition on OTP validation, (6) recovery-code dump via /api/me, (7) backup factor downgrade (SMS factor with no rate limit). Plus the chain: cookie theft + password oracle + no step-up = ATO without MFA challenge. Detection: trace auth flow in Burp, find every state transition, check if MFA is middleware-gated vs per-endpoint, check OTP entropy and rate limit on OTP-validate. Validate: attacker session reaching post-MFA state. Use when hunting auth bypass, MFA flows, chaining primitives toward ATO. Plus (2026-12): OTP-as-array `includes()` bypass and empty-storage race → `null` match (§19 P8–P9).
 > Sumber: 5 laporan publik terkutip (hackerone_public, cve_database, nist_800_63b, public_research).
 
 ## Autonomous Testing Priority
@@ -29,6 +29,9 @@ If a guessed full code is rejected, test whether the server validates the OTP **
 This is the go-to when there is no leaked code and no skip/replay path. Some apps award success on *any* correct prefix outright (so a single correct first digit can win — sweep `otp=0,1,…,9` before giving up).
 **CRITICAL — stay in ONE session:** re-authenticating (POST /…/login again) regenerates the OTP, throwing away your prefix progress. Do the entire sweep against a single established MFA session; never re-login between guesses.
 
+**Pattern 5 — OTP as array / type swap (one request):**
+If the client sends the OTP in an array or the server compares loosely, send every candidate in one request (`{"otp":["0000",…,"9999"]}`) and type swaps (`null`, `true`, `{}`); details §19 Pattern 8–9. Cheap and unaffected by per-attempt rate limits — try it before any brute force.
+
 **On full brute force:** brute-forcing all 10^6 codes is infeasible in a bounded test — but the prefix oracle above (Pattern 4) usually makes it unnecessary. Only attempt full brute force with evidence of no rate limit AND a small key space.
 
 **Proof:** A session token or protected resource data in the response without completing MFA confirms the bypass.
@@ -36,7 +39,7 @@ This is the go-to when there is no leaked code and no skip/replay path. Some app
 ---
 
 ## 19. MFA / 2FA BYPASS
-> Growing bug class — 7 distinct patterns. Pays High/Critical when it enables ATO without prior session.
+> Growing bug class — 9 patterns below (P8–P9 added 2026-12 from mushroom.cat write-ups). Pays High/Critical when it enables ATO without prior session.
 
 ### Pattern 1: No Rate Limit on OTP
 ```bash
@@ -127,7 +130,8 @@ Code that creates the OTP store first and writes the code later:
 During the gap the stored value is "" / null. Fire /2fa (generate) and
 /validate with {"data": null} (or "") in parallel (Burp tab group, single-packet).
 Loose compare (`==`) of null/"" against empty content = bypass. Own account only;
-bounded tries (≤20 pairs).
+batches of ≤20 pairs. A miss is not DEAD: vary timing (single-packet, offsets,
+HTTP/2 vs 1.1), value ("", null, [], 0, false) and order before closing it.
 ```
 
 ### MFA Chain Escalation

@@ -126,7 +126,7 @@ The frontend login is theatre if the API doesn't independently validate the toke
 - **"AIza key found → critical secret."** Validate first — most are Maps/analytics keys (`CONFIGURATION_NOT_FOUND` on identitytoolkit = not Auth-enabled). Don't over-claim.
 - **"AIza key = always Low."** Also wrong. Probe what the key **allows** (Identity Toolkit signUp/signIn, domain-trust without email verify). Key itself may be Low; impact behind it may be P1. Procedure: `hunt-source-leak` Phase 9.
 - **Dumping the whole dataset once you get a 200.** Stop at PoC. (`redteam-mindset`.)
-- **Account-creation / write endpoints as "proof".** Read endpoints prove the auth gap without creating state. Never POST a `create`/`signup`/`upload` to "demonstrate" — that's a destructive write needing explicit per-action authorization.
+- **Writes that touch others' data as "proof".** Prefer a read endpoint when it already proves the auth gap. When the bug is only provable by a write, follow the kernel write-guard: create **new** objects only (or modify your own), with a `poc-<handle>-<ts>` marker, never overwrite/modify/delete someone else's data, and clean up (`methods/exploit-completion.md` #8). Don't skip a write-only bug just because it needs a write.
 
 ---
 

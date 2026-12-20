@@ -1,6 +1,6 @@
 ---
 name: report-writing
-description: Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — report templates, human tone guidelines, impact-first writing, CVSS 3.1 scoring, title formula, impact statement formula, severity decision guide, downgrade counters, pre-submit checklist. Use after validating a finding and before submitting. Never use "could potentially" — prove it or don't report.
+description: Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — report templates, human tone guidelines, impact-first writing, CVSS 3.1 scoring, title formula, impact statement formula, severity decision guide, downgrade counters, pre-submit checklist, and high-quality report patterns (discovery narrative, dose-response and control-ladder tables, before/after state, measured blast radius). Use after validating a finding and before submitting. Never use "could potentially" — prove it or don't report.
 ---
 
 > Kontrak, gate & validasi: `bughunt-core` (AGENTS.md + `methods/`). Challenge Cloudflare: `../bughunt-core/resources/flaresolverr.md`.
@@ -173,7 +173,8 @@ Laporan yang mudah diverifikasi triager dibayar lebih dan lebih jarang di-downgr
 
 - **"How I found it" singkat**: sumber pertama (CSP host lain, cookie berukuran aneh, kode
   parser) → langkah diskriminatif. Triager bisa mengikuti alur, bukan hanya payload.
-- **Tabel dosis-respons** untuk bukti blind (`sleep(0/3/5/8)` → waktu) dan **tangga kontrol**
+- **Tabel dosis-respons** untuk bukti blind (`sleep(0/3/5/8)` → waktu; untuk DoS kurvanya dari
+  instance lokal, target hanya 1–2 request sesuai aturan DoS di atas) dan **tangga kontrol**
   (tanpa cookie / 1 byte salah / valid tanpa payload / valid + payload) dengan pesan masing-masing.
 - **Tabel before/after state** untuk write (objek absen → dibuat → marker muncul → terhapus → 404).
 - **"How far it went"**: jangkauan terukur (host saudara yang terdampak, jumlah izin identitas

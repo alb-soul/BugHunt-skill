@@ -1,6 +1,6 @@
 ---
 name: hunt-ssrf
-description: "Server-Side Request Forgery hunting — find URL-fetch sinks (webhook, import, image/PDF, preview, OAuth callback, AI tool), test localhost/private/metadata targets, bypass allowlists with encodings/redirects/DNS rebinding, and confirm with response diff or OOB. Use on any parameter/header/body that a server may fetch."
+description: "Server-Side Request Forgery hunting — find URL-fetch sinks (webhook, import, image/PDF, preview, OAuth callback, AI tool), test localhost/private/metadata targets, bypass allowlists with encodings/redirects/DNS rebinding (rbndr.us, Next.js /_next/image TOCTOU), then follow internal sinks (Python urllib data: CRLF header injection, pdfkit/wkhtmltopdf meta-tag argument injection), and confirm with response diff or OOB. Use on any parameter/header/body that a server may fetch."
 ---
 
 # HUNT-SSRF — server-side fetch, from recon to proof
@@ -59,8 +59,10 @@ scheme", "URL not allowed", response yang memuat konten URL lain.
 - **DNS rebinding:** domain Anda resolve publik lalu private. Tanpa server DNS sendiri:
   `7f000001.<hex-IP-publik>.rbndr.us` (acak antara dua IP). Sasaran: kode yang
   `lookup()` untuk cek private IP lalu `fetch()` me-resolve ulang (TOCTOU) — mis. Next.js
-  `/_next/image` dengan `remotePatterns hostname: "**"`. Ulangi request (rate rendah,
-  ≤50) sampai satu lolos; jangan lebih dari yang perlu untuk bukti.
+  `/_next/image` dengan `remotePatterns hostname: "**"`. Ulangi request dengan rate rendah
+  (batch ±50, jeda) sampai satu lolos; berhenti setelah bukti. Batch tanpa hit bukan DEAD:
+  ganti sumbu dulu (pasangan IP lain, layanan rebind lain/TTL 0, port, path, `[::]`/IPv6)
+  sesuai `exploit-completion.md` #5.
 - **Parser differential:** `@`, `#`, `%00`, `%2f`, backslash, `http://evil@127.0.0.1`,
   `http://127.0.0.1#@evil`, scheme case, trailing dot.
 - **Scheme:** `http`, `https`, `file`, `gopher`, `dict`, `ftp`, `ldap`.

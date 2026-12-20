@@ -28,7 +28,8 @@ HIT/ANOM mengubah pemahaman. Dijalankan **sebelum** baris kelas apa pun.
    (auth, role, OTP, CSRF, allowlist, filter), lalu satu HYP per penghalang. Penghalang yang
    bisa dilewati primitif Low (open redirect, self-XSS, CSS injection) → catat sebagai bahan
    chain, bukan N/A (`/hunt-chain`).
-   Pasangan **cek vs pakai** (validator dan konsumen nilai yang sama) selalu layak jadi HYP:
+   Pasangan **cek vs pakai** (kernel THINK (d); validator dan konsumen nilai yang sama) selalu
+   layak jadi HYP:
    param duplikat (cek pertama, pakai terakhir), resolve DNS dua kali, sanitasi sebelum
    normalisasi Unicode/pemotongan panjang, `startsWith`/`includes` pada URL/array, header
    yang dipercaya (`Date`, `X-Forwarded-*`).

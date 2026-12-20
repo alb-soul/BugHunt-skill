@@ -42,15 +42,18 @@ $ARGUMENTS
      client, framework) diuji ulang di host satu cluster `hosts.tsv` (DevSite: key yang sama
      sah di `firebase.google.com`, `developer.android.com`, …). Tiap host in-scope = baris
      bukti sendiri.
-   - **Kredensial yang terekspos:** ukur dengan panggilan **introspeksi read-only** saja —
-     scope (`oauth2/v3/tokeninfo`), daftar izin (`testIamPermissions`, `get-caller-identity`).
-     Tulis "identitas ini punya N izin: Datastore, Storage, …"; jangan memakai izin itu untuk
+   - **Kredensial yang terekspos** (milik aset/akun cloud program, in-scope): ukur dengan
+     panggilan **introspeksi read-only** saja — scope (`oauth2/v3/tokeninfo`), daftar izin
+     (`testIamPermissions`, `get-caller-identity`). Bila akun cloud-nya tidak jelas in-scope,
+     cukup klaim/scope dari isi token (decode offline). Tulis "identitas ini punya N izin: Datastore, Storage, …"; jangan memakai izin itu untuk
      membaca/menulis data kecuali program mengizinkan eksplisit (`POLICY:` kutipan).
    - **Impact = apa yang bisa dilakukan identitas server**, bukan host tempat bug muncul
      (Google menilai RCE Formbox per izin service account-nya).
 
 3. Setiap B harus bug **berbeda** (endpoint/mekanisme/impact) dan lolos Gate 0 sendiri.
-4. Batas waktu: B tidak terbukti dalam ±20 menit kerja → kembali ke antrean; 3 kandidat B gagal
-   berturut → cluster kering. A+B+C terbukti → berhenti, triage.
+4. Rotasi, bukan menyerah: B tidak terbukti dalam ±20 menit kerja → kembali ke antrean dengan
+   catatan sumbu yang sudah dicoba (B tetap `OPEN`, bukan DEAD). Cluster dinyatakan kering hanya
+   bila ≥3 kandidat B gagal **dan** tiap kandidat sudah divariasikan (`exploit-completion.md` #5:
+   encoding, method, content-type, lokasi parameter, urutan, akun). A+B+C terbukti → triage.
 5. Chain tetap **non-destruktif** dan dalam scope; hasil chain lewat triage klaim →
    `/hunt-verify` → `/hunt-report`.

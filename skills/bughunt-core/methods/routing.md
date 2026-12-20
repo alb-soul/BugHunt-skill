@@ -19,7 +19,8 @@ generalis.
 | Paham unit, MODEL/HYP/ANOM | `methods/explore-first.md` |
 | Akses/registrasi/akun, ACCESS MODE | `methods/access.md` + `account-provisioning` (bila akun) |
 | 401/403/404, path normalization, 404→200 | `methods/restricted-bypass.md` + `hunt-parser-bypass` + `security-arsenal` |
-| Endpoint ber-state (uang/identitas/role/kuota/upload/MFA) | `methods/flow-abuse.md` + `hunt-business-logic` |
+| Validator vs konsumen berbeda (HPP, array/`includes`, `startsWith`, sanitasi→NFKC/potong, prefix reverse proxy) | `hunt-parser-bypass` §6c–6e |
+| Endpoint ber-state (uang/identitas/role/kuota/upload/MFA) | `methods/flow-abuse.md` + `hunt-business-logic` (OTP/2FA: `web2-vuln-classes` `mfa-bypass`) |
 | Parameter/ID/body/header (12 sumbu) | `methods/input-and-dos.md` + `input-validation` |
 | App-layer DoS | `methods/input-and-dos.md` + `web2-vuln-classes` §27 |
 | Source/JS/source map/APK/CI-CD | `methods/source-sast.md` + `source-audit` (+ `mobile-pentest`/`cicd-security`/`web2-recon`) |
@@ -36,14 +37,14 @@ generalis.
 | VPN/edge appliance, vCenter, SharePoint on-prem, header NTLM anonim, CVE per versi produk | `redteam-enterprise` lapis 1 (`redteam-enterprise:vpn`/`vcenter`/`sharepoint`/`ntlm-info`/`exploit-research`) — gate kernel biasa |
 | Engagement red team bertanda tangan (RoE) | `redteam-enterprise` lapis 2 (wajib `hunt_policy.py --require-redteam`) |
 | IDOR/BOLA/BFLA | `hunt-idor-bac` |
-| SSRF / URL fetch | `hunt-ssrf` + `argus` (OOB) |
+| SSRF / URL fetch, renderer HTML→PDF | `hunt-ssrf` (§3b sink internal: `urllib data:`, pdfkit) + `argus` (OOB) |
 | OAuth/OIDC/SSO/token | `hunt-oauth-oidc` + `hunt-session` |
 | Session/cookie/JWT-as-session | `hunt-session` |
-| DOM/postMessage/prototype pollution | `hunt-dom` |
+| DOM/postMessage/prototype pollution, CSS injection, XSS di bawah CSP, self-XSS | `hunt-dom` (Phase 4/8/9) |
 | WebSocket | `hunt-websocket` |
 | Host header / cache poison | `hunt-host-header` + `web2-vuln-classes` |
 | SSTI / template → RCE | `hunt-ssti` (+ `hunt-python-web` untuk Django/Flask) |
-| File upload / XML importer | `hunt-python-web` + `security-arsenal` |
+| File upload / XML importer | `hunt-python-web` + `security-arsenal` (nama file: `hunt-parser-bypass` §6d) |
 | SPA/JS bundle, shadow/zombie API | `hunt-spa-api` + `hunt-shadow-api` |
 | Source map/.env/.git/secret | `hunt-source-leak` |
 | Framework: Next/Node/Spring/Laravel/ASP.NET | skill `hunt-nextjs`/`hunt-nodejs`/`hunt-springboot`/`hunt-laravel`/`hunt-aspnet` |

