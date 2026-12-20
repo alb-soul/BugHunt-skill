@@ -1,7 +1,7 @@
 {
   "name": "bughunt-skill",
   "description": "Portable bug-hunting & security-research skill pack: kernel kontrak on-demand (/hunt-full), 47 skill (kelas web2, framework, aset enterprise + mode red team ber-RoE, OSINT, laporan & validasi), gate mesin fail-closed, dan MCP HackerOne read-only.",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "author": {
     "name": "alb-soul",
     "url": "https://github.com/alb-soul"

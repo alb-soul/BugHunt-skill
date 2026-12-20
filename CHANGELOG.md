@@ -4,6 +4,14 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.4.3 — `/bughunting` memuat kernel
+
+`/bughunting` (persona + mode interaktif) sebelumnya hanya menyebut "batas mengikuti kernel"
+tanpa memuat `contract.md`, sehingga di mode interaktif agent bisa bekerja tanpa membaca
+write-guard, aturan policy, dan standar bukti. Sekarang langkah pertama di semua mode adalah
+memuat `bughunt-core/contract.md`; `$ARGUMENTS` diteruskan; probe di direktori hunt tetap
+dicatat di ledger.
+
 ## v2.4.2 — audit konsistensi v2.4.0–2.4.1 (tanpa perampingan)
 
 Tidak ada konten yang dipangkas. Yang diperbaiki:
