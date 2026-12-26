@@ -4,7 +4,7 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
-## v2.5.0 — aturan ditegakkan mesin, bukan hanya ditulis
+## v2.5.0 (STABLE) — aturan ditegakkan mesin, bukan hanya ditulis
 
 Pemicu: hunt "tuntas" padahal tidak. Uji ulang: 7 dari 7 hunt sintetis yang jelas belum selesai
 lolos gate v2.4.3, dan sejumlah ledger nyata tersimpan PASS dengan sebagian besar endpoint base
@@ -38,7 +38,7 @@ tidak pernah dicatat tidak terlihat.
 **Migrasi:** `PASS` lama akan menjadi FAIL. Di folder hunt lama jalankan `hunt_init.py . --upgrade`,
 `recon_routes.py ingest .` → `probe .` → `js .`, `port_check.py .`, `origin_probe.py . --all`.
 
-## v2.4.3 (STABLE) — `/bughunting` memuat kernel
+## v2.4.3 — `/bughunting` memuat kernel
 
 `/bughunting` (persona + mode interaktif) sebelumnya hanya menyebut "batas mengikuti kernel"
 tanpa memuat `contract.md`, sehingga di mode interaktif agent bisa bekerja tanpa membaca
