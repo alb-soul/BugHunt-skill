@@ -48,6 +48,27 @@ class HuntPolicyTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertTrue(any("AUTOMATION_ALLOWED" in r for r in result["reasons"]))
 
+    def test_technique_ban_needs_policy_quote(self):
+        d = make_valid_target(tempfile.mkdtemp())
+        path = os.path.join(d, "PROGRAM-RULES.md")
+
+        def status(line):
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(POLICY_OK.replace("- `WAF_BYPASS_ALLOWED`: `ya`", line))
+            return hunt_policy.validate_target(d)
+
+        for bad in ("- `WAF_BYPASS_ALLOWED`: `tidak`",
+                    "- `WAF_BYPASS_ALLOWED`: `tidak` — policy silent, default tidak",
+                    "| WAF/CDN bypass / origin IP? | tidak | tidak disebut di policy |\n- `WAF_BYPASS_ALLOWED`: `tidak`"):
+            result = status(bad)
+            self.assertFalse(result["ok"], bad)
+            self.assertTrue(any("WAF_BYPASS_ALLOWED" in r for r in result["reasons"]))
+        for good in ('- `WAF_BYPASS_ALLOWED`: `tidak` — POLICY: "Bypassing our WAF is not permitted"',
+                     '| WAF/CDN bypass / origin IP? | tidak | "Do not attempt to bypass Cloudflare" |\n- `WAF_BYPASS_ALLOWED`: `tidak`'):
+            result = status(good)
+            self.assertTrue(result["ok"], result["reasons"])
+            self.assertEqual(hunt_policy.read_decisions(d)["WAF_BYPASS_ALLOWED"], "tidak")
+
     def test_redteam_requires_explicit_opt_in(self):
         d = make_valid_target(tempfile.mkdtemp())
         # tanpa kunci REDTEAM_ALLOWED: hunt biasa tetap lulus, red team ditolak

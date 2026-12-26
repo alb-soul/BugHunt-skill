@@ -11,7 +11,7 @@ from hunt_gate import REQUIRED_FILES
 POLICY_OK = """# PROGRAM-RULES
 
 - `AUTOMATION_ALLOWED`: `ya`
-- `MULTI_ACCOUNT_ALLOWED`: `tidak`
+- `MULTI_ACCOUNT_ALLOWED`: `ya`
 - `DOS_ALLOWED`: `tidak`
 - `WAF_BYPASS_ALLOWED`: `ya`
 - `CREDENTIAL_ATTACK_ALLOWED`: `tidak`
@@ -40,7 +40,7 @@ def make_valid_target(directory: str) -> str:
 
     lines = ["# PROBES", ""]
     lines += [
-        f"- [NOV-{i:02d}] hipotesis terbuka {i} | DEAD | 2026-12-01"
+        f"- [NOV-{i:02d}] hipotesis terbuka {i} | DEAD (404 identik baseline) | 2026-12-01"
         for i in range(1, 21)
     ]
     with open(os.path.join(directory, "PROBES.md"), "w", encoding="utf-8") as fh:
@@ -50,9 +50,10 @@ def make_valid_target(directory: str) -> str:
     with open(os.path.join(directory, "NEXT.md"), "w", encoding="utf-8") as fh:
         fh.write("# NEXT\n\n## Probe berikutnya\n")
     with open(os.path.join(directory, "surface.txt"), "w", encoding="utf-8") as fh:
-        fh.write("")
+        fh.write("host\told.example.com\tbase\t2026-12-01\tnew\n")
     with open(os.path.join(directory, "hosts.tsv"), "w", encoding="utf-8") as fh:
         fh.write("host\tscope\tdisposition\ttier\n")
+        fh.write("old.example.com\tin-scope\tNO-DNS\t-\n")
     return directory
 
 

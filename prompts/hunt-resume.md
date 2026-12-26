@@ -12,6 +12,8 @@ Muat kernel `../skills/bughunt-core/contract.md` lebih dulu.
    `python3 ../skills/bughunt-core/scripts/hunt_init.py . --upgrade` — hanya membuat
    file/folder v2 yang belum ada (PRIMITIVES.md, FEATURES.md, FEATURE-CARD.md,
    RESIDUALS.md, findings/), tanpa menimpa `PROBES.md`/`NEXT.md` yang ada.
+   Ledger dari sebelum v2.5: jalankan juga `recon_routes.py ingest .` → `probe .` → `js .`,
+   `port_check.py .`, `origin_probe.py . --all`. `GATE: PASS` lama tidak berlaku lagi.
 3. Buka ulang halaman policy dan diff `scope.json` (aset baru, mobile, CIDR, klausul baru) —
    jangan mewarisi scope sesi lama.
 4. Aksi pertama: `python3 ../skills/bughunt-core/scripts/hunt_gate.py .` (juga wajib setelah

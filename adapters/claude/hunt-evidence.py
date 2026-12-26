@@ -1,28 +1,19 @@
 #!/usr/bin/env python3
-"""hunt-evidence.py — perekam evidence untuk Claude Code (hook PostToolUse).
+"""hunt-evidence.py — perekam evidence BugHunt untuk Claude Code (hook PostToolUse).
 
-Menulis record yang sama dengan plugin OpenCode ke `<cwd>/evidence.jsonl`:
+Bisa dipasang global (`~/.claude/hooks/`) atau per project; Linux, macOS, WSL, Windows.
 
-    {"id":"E-1","ts":"...","session":"...","kind":"Bash","cmd":"...",
+- Tool yang direkam: Bash, PowerShell (shell Claude desktop Windows), WebFetch.
+- Direktori hunt dicari dari `cwd` payload lalu naik maks. 6 folder induk sampai
+  ketemu `scope.json`; override eksplisit lewat env `BUGHUNT_DIR`.
+- Di luar direktori hunt: tidak menulis apa pun ke project (hanya heartbeat).
+- Tidak pernah menggagalkan tool call: semua error ditelan, exit selalu 0.
+- Heartbeat diagnosis: `~/.claude/hooks/hunt-evidence.last.json` (event terakhir:
+  waktu, tool, cwd, hunt_dir, recorded, error) — tanpa isi command/output.
+
+Format record sama dengan plugin OpenCode / adapter repo:
+    {"id":"E-1","ts":"...","session":"...","kind":"PowerShell","cmd":"...",
      "exit":0,"status":"...","out_sha256":"...","out_bytes":123,"out_head":"..."}
-
-Aktif HANYA bila direktori kerja tool (CWD) berisi `scope.json` (direktori hunt).
-Tidak pernah menggagalkan tool call: semua error ditelan, exit selalu 0.
-
-Pasang di `.claude/settings.json`:
-
-    {
-      "hooks": {
-        "PostToolUse": [
-          {"matcher": "Bash|WebFetch",
-           "hooks": [{"type": "command",
-                      "command": "python3 \\"$CLAUDE_PROJECT_DIR/.claude/hunt-evidence.py\\""}]}
-        ]
-      }
-    }
-
-Salin file ini ke `<project>/.claude/hunt-evidence.py` (atau path absolut repo).
-Tidak menyentuh `CLAUDE.md` global.
 """
 from __future__ import annotations
 
@@ -30,14 +21,16 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import sys
 
 HEAD_BYTES = 1500
+TOOLS = {"Bash", "PowerShell", "WebFetch", "Shell", "Execute"}
+MAX_UP = 6
+HEARTBEAT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hunt-evidence.last.json")
 
 
 def redact(s: str) -> str:
-    import re
-
     s = re.sub(r"((?:authorization|cookie|set-cookie|x-api-key):\s*)([^\r\n]+)", r"\1[REDACTED]", s, flags=re.I)
     s = re.sub(r"((?:token|api[_-]?key|password|passwd|secret)=)[^\s&\"']+", r"\1[REDACTED]", s, flags=re.I)
     return s
@@ -45,6 +38,21 @@ def redact(s: str) -> str:
 
 def head(s: str) -> str:
     return s[:HEAD_BYTES] + "\n...[truncated]" if len(s) > HEAD_BYTES else s
+
+
+def find_hunt_dir(cwd: str) -> str | None:
+    override = os.environ.get("BUGHUNT_DIR")
+    if override and os.path.isfile(os.path.join(override, "scope.json")):
+        return override
+    d = os.path.abspath(cwd) if cwd else ""
+    for _ in range(MAX_UP + 1):
+        if d and os.path.isfile(os.path.join(d, "scope.json")):
+            return d
+        parent = os.path.dirname(d)
+        if not parent or parent == d:
+            break
+        d = parent
+    return None
 
 
 def next_id(path: str) -> str:
@@ -74,21 +82,24 @@ def output_text(resp) -> str:
         return resp
     if not isinstance(resp, dict):
         return ""
+    parts = []
     for key in ("stdout", "output", "content", "text", "result"):
         val = resp.get(key)
-        if isinstance(val, str):
-            return val
+        if isinstance(val, str) and val:
+            parts.append(val)
+            break
         if isinstance(val, list):
-            parts = []
             for item in val:
                 if isinstance(item, str):
                     parts.append(item)
                 elif isinstance(item, dict) and isinstance(item.get("text"), str):
                     parts.append(item["text"])
             if parts:
-                return "\n".join(parts)
+                break
     err = resp.get("stderr")
-    return err if isinstance(err, str) else ""
+    if isinstance(err, str) and err:
+        parts.append(err)
+    return "\n".join(parts)
 
 
 def exit_code(resp, status: str):
@@ -96,21 +107,33 @@ def exit_code(resp, status: str):
         for key in ("exit_code", "exitCode", "code", "returncode"):
             if isinstance(resp.get(key), int):
                 return resp[key]
+        if resp.get("interrupted") is True:
+            return None
     return 0 if str(status).lower() in {"completed", "success", "ok", ""} else None
 
 
+def heartbeat(info: dict) -> None:
+    try:
+        info["ts"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with open(HEARTBEAT, "w", encoding="utf-8") as fh:
+            json.dump(info, fh, ensure_ascii=False)
+    except OSError:
+        pass
+
+
 def main() -> int:
+    info = {"tool": None, "cwd": None, "hunt_dir": None, "recorded": None, "error": None}
     try:
-        raw = sys.stdin.read()
+        raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
         payload = json.loads(raw) if raw.strip() else {}
-    except Exception:  # noqa: BLE001
-        return 0
-    try:
-        cwd = str(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
-        if not os.path.isfile(os.path.join(cwd, "scope.json")):
-            return 0
         tool = str(payload.get("tool_name") or payload.get("tool") or "")
-        if tool not in {"Bash", "WebFetch", "Shell", "Execute"}:
+        cwd = str(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+        info.update(tool=tool, cwd=cwd)
+        if tool not in TOOLS:
+            return 0
+        hunt = find_hunt_dir(cwd)
+        info["hunt_dir"] = hunt
+        if not hunt:
             return 0
         inp = payload.get("tool_input") or {}
         cmd = str(inp.get("command") or inp.get("url") or "") if isinstance(inp, dict) else ""
@@ -119,7 +142,7 @@ def main() -> int:
         resp = payload.get("tool_response") or payload.get("tool_result") or {}
         out = output_text(resp)
         status = str(payload.get("status") or "")
-        path = os.path.join(cwd, "evidence.jsonl")
+        path = os.path.join(hunt, "evidence.jsonl")
         rec = {
             "id": next_id(path),
             "ts": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -134,8 +157,11 @@ def main() -> int:
         }
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    except Exception:  # noqa: BLE001
-        pass
+        info["recorded"] = rec["id"]
+    except Exception as exc:  # noqa: BLE001
+        info["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    finally:
+        heartbeat(info)
     return 0
 
 

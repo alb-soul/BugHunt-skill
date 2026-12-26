@@ -7,14 +7,16 @@ root repo, bukan di dalam `skills/` yang terpasang.
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RECORDER = os.path.abspath(
-    os.path.join(HERE, "..", "..", "adapters", "claude", "hunt-evidence.py")
+# Salinan sementara: hook menulis heartbeat di sebelah dirinya, jangan mengotori repo.
+RECORDER = shutil.copy(
+    os.path.join(HERE, "..", "..", "adapters", "claude", "hunt-evidence.py"), tempfile.mkdtemp()
 )
 
 
@@ -29,6 +31,17 @@ def run(payload: dict, cwd: str):
 
 
 class EvidenceRecorderTests(unittest.TestCase):
+    def test_powershell_from_subfolder(self):
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, "scope.json"), "w").write("{}")
+        sub = os.path.join(d, "js", "x")
+        os.makedirs(sub)
+        run({"cwd": sub, "tool_name": "PowerShell", "tool_input": {"command": "curl.exe https://api.example.com/x"},
+             "tool_response": {"stdout": "ok"}, "session_id": "s1"}, sub)
+        with open(os.path.join(d, "evidence.jsonl"), encoding="utf-8") as fh:
+            rec = json.loads(fh.readline())
+        self.assertEqual((rec["id"], rec["kind"]), ("E-1", "PowerShell"))
+
     def test_records_with_id_in_hunt_dir(self):
         d = tempfile.mkdtemp()
         open(os.path.join(d, "scope.json"), "w").write("{}")

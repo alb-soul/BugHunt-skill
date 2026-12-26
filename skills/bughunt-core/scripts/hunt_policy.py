@@ -25,10 +25,21 @@ DECISION_KEYS = (
 )
 # Opsional: tidak wajib diisi untuk hunt bug bounty biasa, tetapi wajib `ya`
 # bila mode red team enterprise dipakai (`--require-redteam`).
-OPTIONAL_KEYS = ("REDTEAM_ALLOWED",)
+OPTIONAL_KEYS = ("REDTEAM_ALLOWED", "PORT_SCAN_ALLOWED")
+# Teknik biasa: `tidak` hanya sah bila program benar-benar melarang. Policy yang diam
+# bukan larangan, jadi keputusan `tidak` wajib punya kutipan policy.
+QUOTE_KEYS = {
+    "WAF_BYPASS_ALLOWED": r"waf|origin ip|cdn",
+    "MULTI_ACCOUNT_ALLOWED": r"multi-?account|multi-?akun|akun test",
+    "PORT_SCAN_ALLOWED": r"port",
+}
+_SILENT = re.compile(
+    r"tidak (?:di)?sebut|tidak ada (?:kutipan|info|aturan|keterangan)|tak disebut|silent|silence|diam|default|"
+    r"not (?:mentioned|specified|stated)|konservatif|<kutipan>", re.I)
 _DECISION_RE = re.compile(
     r"^\s*[-*]\s*`?(AUTOMATION_ALLOWED|MULTI_ACCOUNT_ALLOWED|DOS_ALLOWED|"
-    r"WAF_BYPASS_ALLOWED|CREDENTIAL_ATTACK_ALLOWED|REDTEAM_ALLOWED)`?\s*:\s*`?([^`\n]+?)`?\s*$",
+    r"WAF_BYPASS_ALLOWED|CREDENTIAL_ATTACK_ALLOWED|REDTEAM_ALLOWED|PORT_SCAN_ALLOWED)`?\s*:\s*`?([^`\n]+?)`?"
+    r"\s*(?:(?:[-—–(|#]|POLICY:).*)?$",
     re.I,
 )
 
@@ -66,6 +77,34 @@ def read_decisions(target_dir: str) -> dict[str, str]:
         if not _placeholder(value):
             out[key] = value
     return out
+
+
+def has_policy_quote(target_dir: str, key: str) -> bool:
+    """True bila PROGRAM-RULES.md memuat kutipan larangan untuk `key`.
+
+    Sah: `POLICY: "<kutipan>"` di baris keputusan / baris yang menyebut topiknya, atau
+    kolom terakhir tabel ringkasan. Alasan "tidak disebut / silent / default" tidak sah.
+    """
+    topic = re.compile(QUOTE_KEYS[key] + "|" + key, re.I)
+    try:
+        with open(os.path.join(target_dir, "PROGRAM-RULES.md"), encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return False
+    for line in lines:
+        if not topic.search(line):
+            continue
+        marker = re.search(r"POLICY:\s*(.+)$", line)
+        if marker:
+            quote = marker.group(1)
+        elif line.strip().startswith("|"):
+            quote = line.strip().strip("|").split("|")[-1]
+        else:
+            continue
+        quote = quote.strip(" `\"'“”*")
+        if len(quote) >= 12 and not _SILENT.search(quote):
+            return True
+    return False
 
 
 def _valid_http_url(value: object) -> bool:
@@ -126,6 +165,12 @@ def policy_status(target_dir: str, require_automation: bool = False,
         f"PROGRAM-RULES.md: {key} harus 'ya' atau 'tidak' bila diisi"
         for key in OPTIONAL_KEYS
         if key in decisions and decisions[key] not in ("ya", "tidak")
+    )
+    reasons.extend(
+        f"PROGRAM-RULES.md: {key} = tidak tanpa kutipan larangan. Policy yang diam bukan larangan dan ini teknik "
+        "biasa: ubah ke 'ya', atau tulis `POLICY: \"<kutipan program>\"` di baris itu"
+        for key in QUOTE_KEYS
+        if decisions.get(key) == "tidak" and not has_policy_quote(target_dir, key)
     )
     if require_automation and decisions.get("AUTOMATION_ALLOWED") != "ya":
         reasons.append("AUTOMATION_ALLOWED bukan 'ya' — runner full-auto tidak boleh jalan")

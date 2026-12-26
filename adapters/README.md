@@ -13,7 +13,7 @@ hilang hanyalah penahan otomatis saat sesi mau ditutup.
 | `pi/` | `hunt-gate.ts` — settle hook (`agent_before_settle`) | `<agent-dir>/extensions/` |
 | `opencode/` | `hunt-gate.ts` (plugin idle) + `hunt-evidence.ts` | `<opencode>/plugins/` |
 | `commandcode/` | `hunt-gate.mjs` — Stop hook | `<commandcode>/hooks/` |
-| `claude/` | `hunt-evidence.py` + `hunt-evidence.settings.json` — hook `PostToolUse` | project `.claude/` + settings |
+| `claude/` | `hunt-gate.py` + `hunt-gate.settings.json` — hook `Stop` (menahan sesi auto sampai gate PASS); `hunt-evidence.py` + `hunt-evidence.settings.json` — hook `PostToolUse` | `~/.claude/hooks/` + gabungkan ke `~/.claude/settings.json` |
 
 Kontrak adapter:
 
@@ -23,6 +23,10 @@ Kontrak adapter:
 3. `gate != "PASS"` → keluarkan pesan singkat berisi item yang tersisa dan minta
    agent lanjut; jangan pernah menulis ringkasan/selesai.
 4. Gagal menjalankan Python/gate = **tidak lolos** (fail-closed), bukan bersih.
+   Pengecualian: hook `Stop` Claude terpasang global, jadi saat error ia diam (tidak mengunci sesi
+   lain); ia juga tidak pernah menulis PASS.
+5. Hanya aktif di sesi hunt mode auto; sesi biasa, `/bughunting` interaktif, permintaan berhenti,
+   dan pertanyaan user tidak ditahan.
 
 Hasil gate bisa berubah antar versi (lihat `probe_audit.py --json`). Bila API
 harness berubah, perbaiki adapter-nya saja; core tidak perlu disentuh. Adapter

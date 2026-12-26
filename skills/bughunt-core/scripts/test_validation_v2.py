@@ -201,6 +201,20 @@ class HuntInitTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(d, "FEATURE-CARD.md")))
         self.assertTrue(os.path.isfile(os.path.join(d, "RESIDUALS.md")))
 
+    def test_upgrade_fixes_only_old_silence_sentence(self):
+        d = tempfile.mkdtemp()
+        old = ("<!-- BugHunt-skill: hunt context -->\n- **Policy**: `PROGRAM-RULES.md` — isi semua keputusan ya/tidak. "
+               "Silence = tidak\n  diizinkan. Full-auto hanya jalan bila `AUTOMATION_ALLOWED: ya`.\ncatatan saya\n")
+        with open(os.path.join(d, "AGENTS.md"), "w", encoding="utf-8") as fh:
+            fh.write(old)
+        subprocess.run([sys.executable, os.path.join(HERE, "hunt_init.py"), d, "--upgrade"], capture_output=True, text=True, check=True)
+        with open(os.path.join(d, "AGENTS.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertNotIn("Silence = tidak", text)
+        self.assertIn("BUKAN", text)
+        self.assertIn("catatan saya", text)
+        self.assertIn("Full-auto hanya jalan bila", text)
+
     def test_upgrade_creates_missing_files_without_touching_existing(self):
         d = tempfile.mkdtemp()
         probes = "# PROBES\n\n- [X] contoh | HIT (poc-a.png; E-1) | 2026-12-01\n"

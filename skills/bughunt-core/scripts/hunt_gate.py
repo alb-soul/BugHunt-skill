@@ -56,6 +56,10 @@ LEDGER_FILES = (
     "hosts.tsv",
     "surface.txt",
     "RESIDUALS.md",
+    "PRIMITIVES.md",
+    "ROUTES.tsv",
+    "ports.tsv",
+    "origin.tsv",
 )
 REQUIRED_FILES = (
     "scope.json",
@@ -373,6 +377,7 @@ def main() -> int:
         "understand": int(data.get("understand_count") or 0),
         "primitive": int(data.get("primitive_count") or 0),
         "escalate": int(data.get("escalate_count") or 0),
+        "check": int(data.get("check_count") or 0),
         "next": len(data.get("next_items") or []),
         "next_runnable": int(data.get("next_runnable") or 0),
         "starved": bool(data.get("starved")),
@@ -388,6 +393,7 @@ def main() -> int:
         + counts["understand"]
         + counts["primitive"]
         + counts["escalate"]
+        + counts["check"]
         + counts["next_runnable"]
         + (1 if counts["starved"] else 0)
     )
@@ -407,8 +413,16 @@ def main() -> int:
             f"WALL={counts['wall']} FEATURE={counts['feature']} "
             f"COVERAGE={counts['coverage']} HOST={counts['host']} UNDERSTAND={counts['understand']} "
             f"PRIMITIVE={counts['primitive']} ESCALATE={counts['escalate']} "
-            f"NEXT={counts['next_runnable']} STARVED={counts['starved']}"
+            f"CHECK={counts['check']} NEXT={counts['next_runnable']} STARVED={counts['starved']}"
         )
+    if counts["check"]:
+        kinds = data.get("check_kinds") or {}
+        failures.append("belum dikerjakan: " + ", ".join(f"{k}={v}" for k, v in kinds.items()))
+        seen_kinds: set[str] = set()
+        for it in data.get("check_items") or []:
+            if it["kind"] not in seen_kinds:
+                seen_kinds.add(it["kind"])
+                failures.append(it["text"][:320])
 
     blocked_items = data.get("blocked_items") or []
     if blocked_items:
@@ -487,7 +501,7 @@ def main() -> int:
         print(
             f"OPEN={counts['open']} DEPTH={counts['depth']} COVERAGE={counts['coverage']} "
             f"HOST={counts['host']} NEXT={counts['next_runnable']} STARVED={counts['starved']} "
-            f"PRIMITIVE={counts['primitive']} ESCALATE={counts['escalate']} "
+            f"PRIMITIVE={counts['primitive']} ESCALATE={counts['escalate']} CHECK={counts['check']} "
             f"RESIDUAL={counts['blocked']} EVIDENCE={ev['records']} HIT={hit_total}"
         )
         for f in failures:

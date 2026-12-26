@@ -21,6 +21,8 @@
 - Open-set pass (§0D-2): NOVELTY <x>/20 seed=<hex> — <belum | selesai>
 - Expansion round terakhir: #<n> → +<A> host baru, +<B> endpoint baru
 - Host sweep (`hosts.tsv`): <tanggal> — LIVE <n> · unik P1/P2/P3 <a>/<b>/<c> · disentuh <x>/<y> · NO-DNS/NO-HTTP <m>
+- Base recon (`ROUTES.tsv`): <n> pola · OPEN <a> · LEAD <b> · JS belum dianalisis <c>
+- Port (`ports.tsv`): <x>/<y> host dicek · Origin (`origin.tsv`): <x>/<y> host ber-CDN dicek
 - Scope dibaca ulang dari policy: <tanggal> — aset baru: <tidak ada | daftar>
 - Konvergensi: <belum | tercapai (surface 2 round nol + batas ber-evidence + 0 lead anonim OPEN)>
 

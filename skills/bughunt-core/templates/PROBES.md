@@ -17,6 +17,8 @@ Matriks terisi penuh tanpa satu pun HYP/ANOM = tanda hunt kaku.
 Status:
 - `OPEN` / `PARTIAL` → masih bisa dikerjakan (gate akan menahan klaim selesai).
 - `HIT` → terbukti + PoC. `DEAD` → negatif + bukti. `N-A` → tidak applicable + alasan.
+- `PARKED` → digilir dulu, wajib tulis syarat lanjut; tetap dihitung belum selesai.
+- `DEAD`/`N-A` tanpa alasan nyata atau `E-<n>` ditolak gate (`NO-REASON`).
 - `AUTH-BLOCKED` → residual: butuh akun yang tidak diizinkan PROGRAM-RULES.
   BUKAN "sudah diuji"; tidak memaksa loop, tetapi wajib dicatat di residual risk.
 

@@ -4,6 +4,40 @@ Semua riwayat perubahan, alasan desain, contoh lapangan ("kasus nyata"), dan cat
 versi hidup di sini — **bukan** di file normatif (`AGENTS.md`, `methods/`). File
 normatif hanya berisi aturan imperatif yang berlaku.
 
+## v2.5.0 — aturan ditegakkan mesin, bukan hanya ditulis
+
+Pemicu: hunt "tuntas" padahal tidak. Uji ulang: 7 dari 7 hunt sintetis yang jelas belum selesai
+lolos gate v2.4.3, dan sejumlah ledger nyata tersimpan PASS dengan sebagian besar endpoint base
+recon tidak pernah disentuh. Akar masalah: gate hanya memeriksa baris yang **ditulis** agent; yang
+tidak pernah dicatat tidak terlihat.
+
+- **Teknik ≠ eksploitasi.** Kernel punya tabel klasifikasi aksi (teknik akses / uji kelas bug / aksi
+  berisiko / destruktif). WAF bypass dan **IP origin** = teknik akses, boleh kecuali dilarang
+  eksplisit. `hunt_policy.py` menolak `WAF_BYPASS`/`MULTI_ACCOUNT`/`PORT_SCAN: tidak` tanpa kutipan
+  `POLICY: "…"`; pointer lama "Silence = tidak diizinkan" diperbaiki `hunt_init.py --upgrade`.
+- **IP origin** (`origin_probe.py`): buktikan IP milik host itu (cert/title/isi), lalu bandingkan CDN
+  vs origin dengan `Host: domain` dan `Host: ip` + `X-Forwarded-Host`. Dinilai dari yang terbuka:
+  dashboard admin/data = kandidat dampak tertinggi; IP saja = `INGREDIENT`.
+- **Base recon dibaca penuh** (`recon_routes.py ingest/probe/js`): semua file → `ROUTES.tsv` per pola,
+  tiap pola punya status; bundle JS diunduh dan dipetakan source/sink/secret/route.
+- **Port & layanan** (`port_check.py`): ±46 port, rate rendah; host `NO-HTTP` tidak lagi dianggap mati.
+- **Pemeriksaan "yang hilang"** (`hunt_checks.py`, item `CHECK`): surface kosong, base recon/route/JS/
+  port/origin belum dikerjakan, host ditutup tanpa bukti, `DEAD`/`N-A` tanpa alasan, primitif `OPEN`,
+  temuan `CANDIDATE`.
+- **CANDIDATE bukan titik akhir:** harus naik ke `TRIAGED` atau turun dengan `closed_reason:`; hanya
+  user yang bisa menerimanya lewat `RESIDUALS.md`.
+- **Anti-terowongan:** antrean digilir (2 pendalaman : 1 permukaan lain, maks. 3 per host); status baru
+  `PARKED` = digilir, tetap terbuka. Aturan lama `closeout` "jangan pindah permukaan" dihapus.
+- **SPA tidak lagi hilang:** halaman catch-all 200 tetap `LIVE` (dulu `SOFT-404`, keluar dari antrean).
+- **Claude Code:** hook `Stop` (`adapters/claude/hunt-gate.py`) menahan sesi hunt auto sampai gate PASS;
+  diam di sesi non-hunt, `/bughunting`, permintaan berhenti, pertanyaan, dan saat tanpa kemajuan.
+  Perekam evidence mendukung PowerShell dan subfolder.
+- **CI hidup lagi:** `validate.yml` tidak valid sebagai YAML (judul langkah memuat `: `), sehingga tidak ada
+  satu pun tes yang berjalan di GitHub; ekspektasi scaffold yang usang ikut diperbarui.
+
+**Migrasi:** `PASS` lama akan menjadi FAIL. Di folder hunt lama jalankan `hunt_init.py . --upgrade`,
+`recon_routes.py ingest .` → `probe .` → `js .`, `port_check.py .`, `origin_probe.py . --all`.
+
 ## v2.4.3 (STABLE) — `/bughunting` memuat kernel
 
 `/bughunting` (persona + mode interaktif) sebelumnya hanya menyebut "batas mengikuti kernel"

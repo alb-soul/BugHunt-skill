@@ -9,4 +9,5 @@ ACCEPTED-BY-USER: YYYY-MM-DD — <nama/inisial>
 
 ## Daftar residual
 
+- ACCEPTED: findings/F-xx.md — <user menerima temuan ini berhenti di CANDIDATE; alasan>
 - ACCEPTED: PROBES.md:<line> — <alasan; kenapa tidak bisa diuji; dampak jika tidak diuji>

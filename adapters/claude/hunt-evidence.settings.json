@@ -2,7 +2,7 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Bash|WebFetch",
+        "matcher": "Bash|PowerShell|WebFetch",
         "hooks": [
           {
             "type": "command",

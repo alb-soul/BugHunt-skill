@@ -14,6 +14,7 @@ replay: null
 corroborate: null   # opsional: {class: lfi|sqli|open-redirect|xss, request: "GET https://…"} → hunt_verify.py --corroborate
 severity: null      # diisi hanya saat TRIAGED, dengan vektor CVSS
 verified_by: null   # konteks/model verifikator
+closed_reason: null # wajib bila status INGREDIENT/NA/STOP-HARD: kenapa turun + E-<n>
 ---
 
 # F-01 — <judul kandidat>
@@ -30,6 +31,10 @@ verified_by: null   # konteks/model verifikator
 ## Replay
 `poc-F01-replay.sh` — wajib berisi `# READ-ONLY` di baris pertama agar boleh dijalankan
 dengan `hunt_verify.py --replay`.
+
+## Status
+LEAD/CANDIDATE menahan gate. Jalan keluarnya hanya dua: rung kosong dibuktikan → TRIAGED, atau
+eskalasi & chain habis → INGREDIENT/NA + `closed_reason:`.
 
 ## Catatan
 Triage 5 pertanyaan + Q1–Q8: lihat `../methods/validation.md` §4.

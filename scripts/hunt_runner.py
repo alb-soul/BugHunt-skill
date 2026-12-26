@@ -156,14 +156,25 @@ KIND_MAP = {
     "COVERAGE": "coverage",
     "QUEUE": "queue",
     "GATE": "gate",
+    "FINDING-OPEN": "finding",
+    "FINDING-REASON": "finding",
+    "PRIMITIVE-OPEN": "finding",
+    **{k: "check" for k in (
+        "SURFACE-EMPTY", "BASE-UNREAD", "BASE-REVIEW", "ROUTE-OPEN", "JS-OPEN", "JS-INVENTORY", "LEAD", "JS-LEAD",
+        "MANUAL", "PORT-UNCHECKED", "PORT-OPEN", "ORIGIN-UNCHECKED", "ORIGIN-MATCH", "HOST-PROOF", "NO-REASON",
+    )},
 }
 
 
-def next_work(a: dict) -> dict | None:
-    """Ambil item teratas dari antrean audit (`--next`); fallback OPEN → depth."""
+def next_work(a: dict, skip: int = 0) -> dict | None:
+    """Ambil item antrean audit (`--next`); fallback OPEN → depth.
+
+    `skip` = jumlah iterasi tanpa progres: item yang mandek dilewati dan giliran pindah
+    ke item berikutnya, bukan mengulang item yang sama.
+    """
     queue = a.get("queue") or []
     if queue:
-        item = dict(queue[0])
+        item = dict(queue[min(skip, len(queue) - 1)])
         item["kind"] = KIND_MAP.get(item.get("kind", ""), "probe")
         return item
     items = a.get("open_items") or []
@@ -213,6 +224,7 @@ def progress_key(a: dict) -> str:
     rows += [("understand", x.get("text")) for x in (a.get("understand_items") or [])]
     rows += [("coverage", x.get("text")) for x in (a.get("coverage_items") or [])]
     rows += [("next", x.get("text")) for x in (a.get("next_items") or [])]
+    rows += [("check", x.get("text")) for x in (a.get("check_items") or [])]
     rows.append(("starved", a.get("starved")))
     return json.dumps(sorted(rows, key=str), ensure_ascii=False)
 
@@ -313,6 +325,24 @@ def build_prompt(target: str, item: dict) -> str:
             f"`{os.path.join(SCRIPTS, '..', 'resources', 'tech-playbooks.md')}` untuk produk itu dulu; "
             "lalu baseline, JS/endpoint harvest, 401/403 gate (MUT), dan ≥1 vuln class. "
             "Tulis baris PROBES.md yang menyebut host ini dengan status HIT/DEAD/N-A + bukti."
+        )
+    if item.get("kind") == "check":
+        return common + (
+            "BAGIAN YANG BELUM DIKERJAKAN (dihitung mesin, bukan perkiraan):\n"
+            f"- {text}\n\n"
+            f"Skrip ada di `{SCRIPTS}/`. Bila teksnya memuat perintah, jalankan sampai hitungannya 0; "
+            "bila memuat ID (R-…, host:port, nama file, [ORIGIN-xx]), hunt item itu lalu tulis baris "
+            "PROBES.md yang menyebut ID tersebut + status + E-<n>. IP origin dan WAF bypass = teknik "
+            "akses: boleh kecuali program melarang eksplisit."
+        )
+    if item.get("kind") == "finding":
+        return common + (
+            "SELESAIKAN TEMUAN YANG MENGGANTUNG (CANDIDATE bukan titik akhir):\n"
+            f"- {text}\n\n"
+            f"Ikuti `{os.path.join(SCRIPTS, '..', 'methods', 'validation.md')}`: buktikan rung yang kosong "
+            "(R3 dampak, R4 cara penyerang mendapat prasyaratnya) dengan akun/objek sendiri, kontrol negatif, "
+            "dan `poc-F<nn>-replay.sh` (`# READ-ONLY`), lalu status TRIAGED. Gagal setelah eskalasi + chain "
+            "→ INGREDIENT/NA + `closed_reason:` dengan E-<n>."
         )
     if item.get("kind") == "queue":
         return common + (
@@ -420,7 +450,10 @@ def main() -> int:
                 handoff(target, reason)
                 return 2
 
-            item = next_work(a)
+            key = progress_key(a)
+            stale = stale + 1 if prev == key else 0
+            prev = key
+            item = next_work(a, stale)
             if not item:
                 g = gate_check(target, args.min_mut, args.allow_residual)
                 if g.get("gate") == "PASS":
@@ -437,12 +470,6 @@ def main() -> int:
                     "text": "; ".join(g.get("failures") or ["gate gagal"]),
                 }
 
-            key = progress_key(a)
-            if prev == key:
-                stale += 1
-            else:
-                stale = 0
-            prev = key
             if stale >= 2:
                 reason = "tidak ada progres ledger 2 iterasi"
                 print(f"PAUSE: {reason}")

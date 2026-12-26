@@ -21,7 +21,12 @@ atau source lokal. Jalankan **sebelum** fuzzing; scanner bukan pengganti probe.
      (atau `detect` untuk git history).
    - `trufflehog filesystem <path> --json --only-verified` (atau git).
    - Validasi key: aktif? in-scope? Jangan pakai di luar scope.
-4. **JS/source map.** Cari `//# sourceMappingURL=` → unduh `.map` → `sourcesContent`;
+4. **JS/source map.** Mulai dari `recon_routes.py js .`: bundle dari base recon + halaman tiap
+   host diunduh ke `js/<ID>.js`, path API baru masuk `ROUTES.tsv`, sink dekat source/secret/
+   listener tanpa cek origin → `JS-LEAD`. Itu **peta, bukan audit**: tiap `JS-LEAD` ditelusuri
+   sampai putus — source (`location.*`, `postMessage`, storage, param, respons API) → transformasi/
+   sanitizer → sink → request/DOM nyata di browser; tulis `INJECTION-MAP.md` + baris ber-ID.
+   Bundle tanpa lead tetap dibaca untuk route admin, feature flag, cek role di klien. Cari `//# sourceMappingURL=` → unduh `.map` → `sourcesContent`;
    beautify (`js-beautify`/prettier); scan per-chunk dengan `--max-target-bytes`. Fokus sink:
    `eval`, `Function`, `innerHTML`, `dangerouslySetInnerHTML`, `postMessage`, `location.*`,
    `fetch/axios`, `child_process`, `exec/spawn`, `deserialize`, `jwt.verify`, `crypto`,
@@ -50,11 +55,11 @@ atau source lokal. Jalankan **sebelum** fuzzing; scanner bukan pengganti probe.
    (source → sink → runtime), evidence manifest + retester loop, dan 3-step auth-gate SPA
    recon — detail `resources/artex-method.md`.
 
-**Yang dicatat di ledger.** Baris `SAST` di `PROBES.md` (HIT/DEAD/N-A + command/rule/file/
+**Yang dicatat di ledger.** Baris `<R-id>` per `JS-LEAD`, baris `SAST` di `PROBES.md` (HIT/DEAD/N-A + command/rule/file/
 line), baris `INJECTION-MAP.md` untuk sink yang reachable, host/endpoint baru di `surface.txt`
 + provenance.
 
-**Gate yang memeriksa.** `probe_audit.py --all` (baris `SAST`/`INJECTION-MAP` OPEN) dan gate
+**Gate yang memeriksa.** `probe_audit.py --all` (`JS-OPEN`/`JS-INVENTORY`/`JS-LEAD`, baris `SAST`/`INJECTION-MAP` OPEN) dan gate
 closeout: source/JS/APK/CI-CD yang tersedia wajib sudah di-SAST; 0 baris `INJECTION-MAP`
 `UNTESTED` untuk sanitizer TIDAK/TAK-YAKIN.
 

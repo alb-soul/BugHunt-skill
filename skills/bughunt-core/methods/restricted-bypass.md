@@ -45,14 +45,28 @@ Route terbatas adalah surface, bukan tembok.
    - `BYPASSED` → jalankan uji lanjutan pada data yang terbuka (IDOR/leak/action).
    - `FAILED` → batas tertutup untuk keluarga yang diuji; bukan DEAD seluruh host.
    - `WAF-WALL` → sebut vendor + gejalanya; lanjut `hunt-antibot`/`hunt-parser-bypass` +
-     **origin bypass** (teknik, bukan aksi berisiko): kandidat IP origin dari riwayat DNS/
-     cert/favicon (`RECON-NOTES.md`) → `curl --resolve host:443:<ip>`, Host = IP origin +
-     `X-Forwarded-Host: <host>`, varian SNI/Host; IP terbukti melayani host in-scope
-     (konten/cert cocok) = aset host itu.
+     langkah 8 (IP origin).
    - `AUTH-BLOCKED` → residual, sah hanya dengan `AUTH-EXHAUSTED:` atau `POLICY:`.
 7. **Safety.** `OPTIONS`/`HEAD` dulu; jangan kirim `DELETE`/`PUT`/`PATCH` ke route yang
    belum dipahami; write mengikuti write-guard kernel (milik sendiri, atau data baru yang
    tidak menimpa milik pihak lain) + penanda `poc-`.
+
+8. **IP origin (tiap host ber-`edge`, bukan hanya saat diblokir).** Teknik akses, sekelas WAF
+   bypass: bukan eksploitasi dan bukan temuan sendiri.
+   - **Cari kandidat** (≥2 sumber, semuanya pasif): riwayat DNS, cert transparency/SAN, SPF/MX,
+     subdomain yang tidak lewat CDN, favicon hash, header/pesan error. Detail: skill
+     `offensive-osint` (osint-methodology §27).
+   - **Buktikan & bandingkan:** `origin_probe.py . --host <host> --ip <ip,…>` — cert/title/isi
+     harus cocok dulu (IP milik pihak lain dihentikan di situ), baru path yang sama diminta lewat
+     CDN dan langsung ke origin dengan `Host: <domain>` serta `Host: <ip>` +
+     `X-Forwarded-Host: <domain>`. Manual: `curl --resolve <host>:443:<ip>`,
+     `curl -k https://<ip>/ -H 'Host: <domain>'`.
+   - **Path prioritas:** yang `401/403/challenge` di CDN, `/admin`, panel, actuator, API internal,
+     vhost lain di IP itu; ulangi payload yang tadinya diblokir WAF.
+   - **Nilai:** dashboard admin/data/aksi terbuka → primitif `P-xx`, kejar R3–R4 (biasanya dampak
+     tertinggi). Hanya halaman login, atau hanya IP-nya → `INGREDIENT`, simpan untuk chain.
+   - **Catat:** `- [ORIGIN-01] <host>|*.<apex> <path> | BYPASSED|FAILED|HIT | E-<n> | <tanggal>`
+     atau `- [ORIGIN-01] *.<apex> | NO-CANDIDATE | sumber: riwayat DNS, crt.sh | <tanggal>`.
 
 **Yang dicatat di ledger.** Satu baris `[WALL-xx]` per tembok akses di `PROBES.md`
 (status + families + `E-<n>`); `MUT n/N` hanya sebagai detail sweep dalam. Host-level
@@ -62,7 +76,7 @@ deprecation), tetapi tulis `[WALL-xx]`.
 
 **Gate yang memeriksa.** `probe_audit.py --all` → item `WALL` bila baris tembok akses tidak
 punya `E-<n>` yang cocok host/path, atau `MUT n/N` tanpa record evidence cukup; item `DEPTH`
-hanya untuk sweep dalam yang diklaim. `hunt_gate.py` menolak PASS selama ada item terbuka.
+hanya untuk sweep dalam yang diklaim; `ORIGIN-UNCHECKED`/`ORIGIN-MATCH` untuk langkah 8. `hunt_gate.py` menolak PASS selama ada item terbuka.
 
 **Rujukan skill.** `mutate_path.py` + `diff_probe.py` · `hunt-parser-bypass` §1b ·
 `security-arsenal` (403 quick reference + family modern) · `hunt-antibot` (WAF/challenge) ·

@@ -11,7 +11,9 @@ konteks penuh/interupsi (handoff).
    - Hipotesis mati hanya setelah **≥2 tes independen**; catat 1 baris `DEADENDS.md`.
    - Finding wajib PoC (request+response nyata).
    - Append tiap aksi ke `HUNT_LOG.md` (timestamp | cmd | hasil 1 baris).
-   - Jangan pindah target/permukaan selama `NEXT.md` masih punya item actionable.
+   - **Gilir permukaan, jangan terowongan.** Ikuti urutan antrean (2 pendalaman : 1 permukaan lain).
+     Satu lead tanpa kemajuan setelah ±10 probe berbeda sumbu → `PARKED` + syarat lanjut, kerjakan
+     item lain, lalu kembali. Jangan pindah **target**, dan jangan tutup lead hanya karena digilir.
    - **Checkpoint tiap ±25 probe:** update `NEXT.md`/`HUNT_LOG.md`, audit ulang
      (`probe_audit.py . --all --next 15`), isi ulang antrean, **lanjut**. Checkpoint ≠ berhenti.
    - Antrean tidak boleh lapar: `NEXT.md` wajib ≥3 probe yang bisa jalan tanpa user; item
@@ -21,7 +23,8 @@ konteks penuh/interupsi (handoff).
    - `hunt_gate.py .` → `GATE: PASS token=<…>` + `AUDIT.json`: 0 `HOST-SWEEP`/
      `HOST-UNSWEPT`/`HOST-UNTOUCHED`, 0 `COVERAGE-GAP`, 0 `QUEUE-STARVED`, 0 `OPEN`
      (termasuk HYP/ANOM), 0 `DEPTH`, 0 `WALL`, 0 `FEATURE-GAP`, 0 `UNDERSTAND`,
-     0 `PRIMITIVE`/`ESCALATE`; residual `AUTH-BLOCKED` ber-bukti.
+     0 `PRIMITIVE`/`ESCALATE`, 0 `CHECK` (base recon, route, JS, port, origin, bukti host, alasan
+     penutupan, primitif `OPEN`, temuan `CANDIDATE`), 0 `PARKED`; residual `AUTH-BLOCKED` ber-bukti.
    - `hosts.tsv` mutakhir (re-sweep setelah ≥10 host baru); tiap host LIVE unik punya status
      tertutup + playbook tech dijalankan.
    - Tiap host `surface.txt` ≥1 vuln class; 0 param ID/objek belum dites; 0 JS belum
@@ -87,7 +90,8 @@ konteks penuh/interupsi (handoff).
    digali; `RECON-NOTES.md` berisi **Untested Tier-1 shapes** + **Classes with a pending
    remainder**; residual accepted di `RESIDUALS.md` (`ACCEPTED-BY-USER:` +
    `ACCEPTED: PROBES.md:<line>`). Akhiri turn dengan probe terakhir yang dijalankan.
-8. **Runner.** `hunt_runner.py` berhenti sebagai **PAUSED** saat batas safety/stale/gagal;
+8. **Runner & hook.** Stop hook (`adapters/`) menahan sesi auto selama gate belum PASS; pesannya
+   berisi item berikutnya, langsung kerjakan. `hunt_runner.py` berhenti sebagai **PAUSED** saat batas safety/stale/gagal;
    PAUSED bukan `GATE-PASS`. Setelah compaction, aksi pertama = `hunt_gate.py`.
 
 **Yang dicatat di ledger.** `NEXT.md`, `HUNT_LOG.md`, `PROBES.md`, `FEATURES.md`,

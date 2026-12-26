@@ -60,7 +60,7 @@ Hasil = **level klaim**, bukan "kill":
 | Level | Arti |
 |---|---|
 | `REPORTABLE` | lolos 5 pertanyaan + Q1–Q8, rung **R4** → lanjut verifikasi independen |
-| `CANDIDATE` | ada anak tangga terbuka yang bisa naik → kembali ke eskalasi |
+| `CANDIDATE` | ada anak tangga terbuka yang bisa naik → kembali ke eskalasi, bukan titik berhenti |
 | `INGREDIENT` | tidak bisa dilaporkan sendiri (fitur/by-design/self-only) → tetap di `PRIMITIVES.md` untuk chain berikutnya |
 | `NA` | tidak ada batas dilanggar & tidak ada tangga/chain tersisa |
 | `STOP-HARD` | satu-satunya pemotongan langsung: out-of-scope, dilarang policy, butuh aksi destruktif, atau menyentuh data riil melebihi bukti minimal |

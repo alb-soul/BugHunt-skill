@@ -51,7 +51,7 @@ FILE_EXT = re.compile(r"\.(md|txt|py|js|json|html?|png|jpe?g|gif|svg|css|map|xml
 TITLE_RE = re.compile(rb"<title[^>]*>(.*?)</title>", re.I | re.S)
 COLUMNS = (
     "host", "scope", "scope_paths", "disposition", "ip", "scheme", "status", "length", "title", "server",
-    "tech", "block", "location", "baseline", "cluster", "cluster_size", "priority", "tier", "swept_at",
+    "tech", "block", "location", "baseline", "cluster", "cluster_size", "priority", "tier", "swept_at", "edge",
 )
 MAX_BODY = 65536
 
@@ -109,6 +109,22 @@ BLOCK = [
     ("perimeterx", r"perimeterx|_px[0-9]"),
     ("basic-auth", r"www-authenticate: basic"),
     ("ntlm", r"www-authenticate: (ntlm|negotiate)"),
+]
+# CDN/WAF di depan host → wajib cek IP origin (origin_probe.py). Dibaca dari header saja.
+EDGE = [
+    ("cloudflare", r"^cf-ray:|^server: cloudflare"),
+    ("cloudfront", r"^x-amz-cf-id:|^via:.*cloudfront|^server: cloudfront"),
+    ("akamai", r"akamaighost|^x-akamai|^akamai-|akamainetstorage"),
+    ("fastly", r"^x-served-by: cache-|^x-fastly"),
+    ("imperva", r"^x-iinfo:|incap_ses|visid_incap"),
+    ("azure-frontdoor", r"^x-azure-ref:"),
+    ("sucuri", r"^x-sucuri|^server: sucuri"),
+    ("bunny", r"^server: bunnycdn"),
+]
+# hosts.tsv lama belum punya kolom `edge`: tebak dari server/block yang tersimpan.
+EDGE_LEGACY = [
+    ("cloudflare", r"cloudflare"), ("cloudfront", r"cloudfront"), ("akamai", r"akamai"),
+    ("imperva", r"imperva"), ("sucuri", r"sucuri"), ("bunny", r"bunnycdn"),
 ]
 # Kata kunci nama host → bobot prioritas (bukan bukti, hanya urutan kerja).
 NAME_WEIGHTS = [
@@ -219,6 +235,21 @@ def detect(blob: str, table) -> list[str]:
     return [entry[0] for entry in table if re.search(entry[1], blob)]
 
 
+def detect_edge(headers: str) -> str:
+    """Nama CDN/WAF dari header respons mentah (`k: v` per baris); kosong bila tidak terlihat."""
+    low = (headers or "").lower()
+    return next((name for name, rx in EDGE if re.search(rx, low, re.M)), "")
+
+
+def edge_of(row: dict) -> str:
+    """CDN/WAF sebuah baris hosts.tsv. `-` = sudah dicek dan tidak ada."""
+    value = (row.get("edge") or "").strip()
+    if value:
+        return "" if value == "-" else value
+    text = f"{row.get('server', '')} {row.get('block', '')}".lower()
+    return next((name for name, rx in EDGE_LEGACY if re.search(rx, text)), "")
+
+
 def priority(host: str, status: int, tech: list[str], block: list[str]) -> int:
     score = 10
     label = host.split(":")[0]
@@ -320,10 +351,12 @@ def sweep_one(
         base is not None
         and first["status"] == 200
         and base["status"] == 200
+        and baseline_path != used_path
         and first["hash"] == base["hash"]
     ):
-        disposition = "SOFT-404"
-        block = block + ["soft-404"]
+        # Catch-all = pola normal SPA (semua path → index.html), bukan host mati.
+        # Tetap LIVE: API di baliknya dicari dari JS bundle. Label dipakai sebagai baseline.
+        block = block + ["spa-catch-all" if "<script" in first["blob"] else "catch-all"]
 
     row.update(
         disposition=disposition,
@@ -334,6 +367,7 @@ def sweep_one(
         tech=",".join(tech),
         block=",".join(block),
         location=first["location"].replace("\t", " ")[:120],
+        edge=detect_edge(first["headers"]) or "-",
         priority=str(priority(host, first["status"], tech, block)),
         scope_paths=",".join(sorted({e.get("path") or "/" for e in (endpoints or [])})) or used_path,
     )
@@ -444,7 +478,8 @@ def main() -> int:
 
     out_path = os.path.join(target, "hosts.tsv")
     prev = load_previous(out_path)
-    todo = [h for h, _ in in_scope if args.rescan or h not in prev]
+    # SOFT-404 = klasifikasi versi lama yang membuang SPA; sapu ulang otomatis.
+    todo = [h for h, _ in in_scope if args.rescan or h not in prev or prev[h].get("disposition") == "SOFT-404"]
     if args.limit:
         todo = todo[: args.limit]
     ua, headers = hunt_net.resolve_identity(target, args.ua)

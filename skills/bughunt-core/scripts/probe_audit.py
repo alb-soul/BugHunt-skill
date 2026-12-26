@@ -43,6 +43,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hunt_checks  # noqa: E402
+
 # Status yang berarti "belum selesai dan masih bisa dikerjakan".
 OPEN_TOKENS = (
     "NOT TESTED",
@@ -52,6 +55,7 @@ OPEN_TOKENS = (
     "TODO",
     "PENDING",
     "PARTIAL",
+    "PARKED",  # digilir: ditunda + syarat ulang; tetap terbuka, tetapi di ujung antrean
 )
 # Residual: butuh kredensial/izin yang tidak tersedia. Bukan "selesai",
 # tetapi juga bukan alasan memutar loop tanpa henti.
@@ -415,7 +419,6 @@ def _sweep_closed(row: dict | None) -> bool:
         "NO-HTTP",
         "OUT-OF-SCOPE",
         "DEAD-UPSTREAM",
-        "SOFT-404",
         "BLOCKED-PRIVATE",
     )
 
@@ -516,6 +519,9 @@ def scan_hosts(target: str) -> list[dict]:
     for key in keys:
         if key not in hosts:
             out.append({"file": "hosts.tsv", "line": 0, "kind": "HOST-UNSWEPT", "priority": 90, "text": f"HOST-UNSWEPT: {key}"})
+        elif hosts[key].get("disposition") == "SOFT-404":
+            out.append({"file": "hosts.tsv", "line": 0, "kind": "HOST-UNSWEPT", "priority": 90,
+                        "text": f"HOST-UNSWEPT (label SOFT-404 lama, bisa SPA — jalankan host_sweep.py lagi): {key}"})
     for host, row in hosts.items():
         if row.get("disposition") != "LIVE" or row.get("tier") not in ("P1", "P2", "P3"):
             continue
@@ -1235,6 +1241,67 @@ def feature_queue(target: str) -> list[dict]:
     return out
 
 
+# Item yang membuka permukaan baru: satu perintah menutup banyak item, jadi didahulukan.
+SETUP_KINDS = ("SURFACE-EMPTY", "BASE-UNREAD", "HOST-SWEEP", "HOST-UNSWEPT", "ROUTE-OPEN", "JS-OPEN", "JS-INVENTORY",
+               "PORT-UNCHECKED", "ORIGIN-UNCHECKED")
+BREADTH_KINDS = ("HOST-UNTOUCHED", "LEAD", "JS-LEAD", "MANUAL", "PORT-OPEN", "ORIGIN-MATCH", "BASE-REVIEW", "HOST-PROOF", "COVERAGE")
+SETUP_MAX = 4
+PER_HOST = 3
+
+
+def _item_host(it: dict) -> str:
+    m = HOST_SEARCH.search(re.sub(r"[\w.-]+\.(?:md|txt|tsv|json|py|js)\b", " ", it.get("text", "")))
+    return m.group(1).lower() if m else ""
+
+
+def _spread(items: list[dict]) -> list[dict]:
+    """Selang-seling antar host, urutan dalam satu host tetap."""
+    lanes: dict[str, list[dict]] = {}
+    for it in items:
+        lanes.setdefault(_item_host(it), []).append(it)
+    out: list[dict] = []
+    while lanes:
+        for h in list(lanes):
+            out.append(lanes[h].pop(0))
+            if not lanes[h]:
+                del lanes[h]
+    return out
+
+
+def build_queue(focus: list[dict], wide: list[dict], n: int) -> list[dict]:
+    """Antrean bergilir: 2 item pendalaman lalu 1 item permukaan lain, maks. PER_HOST item per host.
+
+    Tanpa ini satu host dengan 20 hipotesis memenuhi antrean dan 30 host lain tidak pernah muncul.
+    """
+    setup, breadth = [], []
+    for it in wide:
+        (setup if it["kind"] in SETUP_KINDS else breadth).append(it)
+    setup.sort(key=lambda x: -x.get("priority", 0))
+    parked = [it for it in focus if "PARKED" in it.get("text", "")]
+    focus = [it for it in focus if "PARKED" not in it.get("text", "")]
+    breadth = _spread(sorted(breadth, key=lambda x: -x.get("priority", 0)))
+    out, late = setup[:SETUP_MAX], setup[SETUP_MAX:]
+    used: dict[str, int] = {}
+    fi = bi = slot = 0
+    while (fi < len(focus) or bi < len(breadth)) and len(out) < n:
+        wide_turn = slot % 3 == 2
+        slot += 1
+        if (wide_turn and bi < len(breadth)) or fi >= len(focus):
+            out.append(breadth[bi])
+            bi += 1
+            continue
+        it = focus[fi]
+        fi += 1
+        host = _item_host(it)
+        if host and used.get(host, 0) >= PER_HOST:
+            late.append(it)
+            slot -= 1
+            continue
+        used[host] = used.get(host, 0) + 1
+        out.append(it)
+    return (out + late + focus[fi:] + parked)[:n]
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Audit ledger hunt (deterministik).")
     p.add_argument("target", nargs="?", default=".")
@@ -1249,11 +1316,12 @@ def main() -> int:
     p.add_argument("--min-hyp", type=int, default=3, help="minimum HYP berasal-observasi per host P1/P2")
     p.add_argument("--primitives", action="store_true", help="gate PRIMITIVE/ESCALATE: HIT/ANOM → P-xx + tangga eskalasi berstatus")
     p.add_argument("--features", action="store_true", help="gate FEATURE-GAP + kartu HAPPY/BATAS (FEATURES.md)")
-    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts --understand --primitives --features")
+    p.add_argument("--checks", action="store_true", help="gate hal yang hilang: base recon, route/JS, port, origin, temuan (hunt_checks.py)")
+    p.add_argument("--all", action="store_true", help="= --coverage --depth --hosts --understand --primitives --features --checks")
     p.add_argument("--next", type=int, default=0, metavar="N", help="cetak N item antrean kerja berikutnya (urut prioritas)")
     args = p.parse_args()
     if args.all:
-        args.coverage = args.depth = args.hosts = args.understand = args.primitives = args.features = True
+        args.coverage = args.depth = args.hosts = args.understand = args.primitives = args.features = args.checks = True
 
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
@@ -1297,18 +1365,20 @@ def main() -> int:
     escalate_items = scan_escalation(target) if args.primitives else []
     feature_items = (scan_feature_gap(target) + scan_feature_cards(target)) if args.features else []
     fqueue = feature_queue(target) if args.features else []
+    check_items = hunt_checks.scan_all(target, strip_fences, classify_line, load_evidence(target)) if args.checks else []
     novelty = novelty_signal(target)
     origin = hit_origin(target)
     gaps = (
         len(open_items) + len(depth_items) + len(coverage_items) + len(host_items)
         + len(understand_items) + len(primitive_items) + len(escalate_items)
-        + len(wall_items) + len(feature_items)
+        + len(wall_items) + len(feature_items) + len(check_items)
     )
     starved = scan_queue_starved(next_items, gaps)
 
     work = (
         open_items or depth_items or coverage_items or host_items or understand_items
-        or primitive_items or escalate_items or wall_items or feature_items or starved or runnable_next
+        or primitive_items or escalate_items or wall_items or feature_items or check_items
+        or starved or runnable_next
     )
     verdict = "blocked" if work else ("residual" if blocked_items else "clean")
     if args.strict and blocked_items:
@@ -1316,21 +1386,22 @@ def main() -> int:
 
     queue: list[dict] = []
     if args.next:
-        queue += wall_items
-        queue += feature_items
-        queue += fqueue
-        queue += [dict(it, kind="QUEUE") for it in starved]
-        queue += [dict(it, kind="PROBE-OPEN") for it in open_items]
-        queue += [dict(it, kind="PROBE-NEXT") for it in runnable_next]
-        queue += [it for it in host_items if it["kind"] in ("HOST-SWEEP", "HOST-UNSWEPT")]
-        queue += understand_items
-        queue += primitive_items
-        queue += escalate_items
-        queue += [it for it in host_items if it["kind"] == "HOST-UNTOUCHED" and it["priority"] >= 35]
-        queue += [dict(it, kind="DEPTH", text=f"{it['reason']}: {it['text']}") for it in depth_items]
-        queue += [dict(it, kind="COVERAGE") for it in coverage_items]
-        queue += [it for it in host_items if it["kind"] == "HOST-UNTOUCHED" and it["priority"] < 35]
-        queue = queue[: args.next]
+        by_kind = lambda *k: [it for it in check_items if it["kind"] in k]  # noqa: E731
+        focus = by_kind("FINDING-OPEN") + wall_items + feature_items + fqueue
+        focus += [dict(it, kind="QUEUE") for it in starved]
+        focus += [dict(it, kind="PROBE-OPEN") for it in open_items]
+        focus += [dict(it, kind="PROBE-NEXT") for it in runnable_next]
+        focus += understand_items + primitive_items + escalate_items
+        focus += by_kind("PRIMITIVE-OPEN", "FINDING-REASON")
+        focus += [dict(it, kind="DEPTH", text=f"{it['reason']}: {it['text']}") for it in depth_items]
+        focus += by_kind("NO-REASON")
+        wide = host_items + by_kind(*SETUP_KINDS, *BREADTH_KINDS)
+        wide += [dict(it, kind="COVERAGE", priority=20) for it in coverage_items]
+        queue = build_queue(focus, wide, args.next)
+
+    check_kinds: dict[str, int] = {}
+    for it in check_items:
+        check_kinds[it["kind"]] = check_kinds.get(it["kind"], 0) + 1
 
     result = {
         "verdict": verdict,
@@ -1349,6 +1420,8 @@ def main() -> int:
         "deprecations": deprecations,
         "feature_count": len(feature_items),
         "feature_queue_count": len(fqueue),
+        "check_count": len(check_items),
+        "check_kinds": check_kinds,
         "next_count": len(next_items),
         "next_runnable": len(runnable_next),
         "open_items": open_items[: args.max_items],
@@ -1361,6 +1434,7 @@ def main() -> int:
         "depth_items": depth_items[: args.max_items],
         "wall_items": wall_items[: args.max_items],
         "feature_items": feature_items[: args.max_items],
+        "check_items": check_items[: args.max_items],
         "next_items": next_items[: args.max_items],
         "queue": queue,
     }
@@ -1374,7 +1448,7 @@ def main() -> int:
             f"COVERAGE-GAP: {len(coverage_items)} | HOST: {len(host_items)} | UNDERSTAND: {len(understand_items)} | "
             f"PRIMITIVE: {len(primitive_items)} | ESCALATE: {len(escalate_items)} | "
             f"DEPTH: {len(depth_items)} | WALL: {len(wall_items)} | FEATURE: {len(feature_items)} | "
-            f"NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
+            f"CHECK: {len(check_items)} | NEXT: {len(next_items)}" + (" | QUEUE-STARVED" if starved else "")
         )
         total_hit = sum(origin.values())
         if total_hit:
@@ -1387,6 +1461,12 @@ def main() -> int:
             f"NOVELTY: {novelty['declared']}/{novelty['total']} baris={novelty['rows']}"
             + ("" if novelty["ok"] else "  (sinyal: open-set pass belum 20/20 — bukan syarat PASS)")
         )
+        if check_kinds:
+            print("CHECK (yang belum dikerjakan): " + " · ".join(f"{k} {v}" for k, v in check_kinds.items()))
+        for it in check_items[: args.max_items]:
+            print(f"  {it['text']}")
+        if len(check_items) > args.max_items:
+            print(f"  ... {len(check_items) - args.max_items} item CHECK lainnya")
         for it in starved:
             print(f"  {it['text']}")
         for it in understand_items[: args.max_items]:

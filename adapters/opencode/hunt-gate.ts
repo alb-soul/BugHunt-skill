@@ -82,7 +82,7 @@ function render(report: GateReport): string {
   const c = report.counts || {}
   const lines = [
     `hunt-gate: OPEN=${c.open ?? 0} WALL=${c.wall ?? c.batas ?? 0} FEATURE=${c.feature ?? 0} ` +
-      `DEPTH=${c.depth ?? 0} COVERAGE=${c.coverage ?? 0} HOST=${c.host ?? 0} ` +
+      `DEPTH=${c.depth ?? 0} COVERAGE=${c.coverage ?? 0} HOST=${c.host ?? 0} CHECK=${c.check ?? 0} ` +
       `AUTH-BLOCKED=${c.blocked ?? 0} (residual).`,
   ]
   for (const f of (report.failures || []).slice(0, 8)) lines.push(`- ${f}`)

@@ -28,7 +28,9 @@ jobs:
         run: python3 scripts/lint_skills.py
 
       - name: Leak guard identifier klien (hashed denylist, fail-closed)
-        run: python3 scripts/scan_identifiers.py
+        run: |
+          python3 scripts/scan_identifiers.py
+          python3 scripts/tests/test_scan_identifiers.py
 
       - name: Eval harness sanity (offline)
         run: python3 eval/test_harness.py
@@ -36,7 +38,7 @@ jobs:
       - name: Unit tests (skills)
         run: python3 -m unittest discover -s skills/bughunt-core/scripts -p "test_*.py" -v
 
-      - name: Unit tests (repo-level: runner + evidence recorder)
+      - name: "Unit tests (repo-level: runner + evidence recorder)"
         run: python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
 
       - name: Unit tests (skills saja, simulasi instalasi)
@@ -46,9 +48,9 @@ jobs:
           python3 -m unittest discover -s "$RUNNER_TEMP/install/skills/bughunt-core/scripts" -p "test_*.py"
 
       - name: Python syntax
-        run: python3 -m compileall -q scripts skills/bughunt-core/scripts skills/offensive-osint/scripts mcp/hackerone eval
+        run: python3 -m compileall -q scripts adapters skills/bughunt-core/scripts skills/offensive-osint/scripts mcp/hackerone eval
 
-      - name: Alat adopsi (offline): surface_map + hunt_diff + scope_import --data
+      - name: "Alat adopsi (offline): surface_map + hunt_diff + scope_import --data"
         run: |
           python3 skills/bughunt-core/scripts/hunt_init.py "$RUNNER_TEMP/adopt" example.com >/dev/null
           printf '%s\n' '{"program":"t","policy_url":"https://example.com/p","authorization_note":"ci","in_scope":["app.example.com"],"out_of_scope":[]}' > "$RUNNER_TEMP/adopt/scope.json"
@@ -96,8 +98,8 @@ jobs:
         run: |
           python3 skills/bughunt-core/scripts/hunt_init.py "$RUNNER_TEMP/scaffold" example.com >/dev/null
           python3 skills/bughunt-core/scripts/probe_audit.py "$RUNNER_TEMP/scaffold" --coverage --depth --min-mut 40 > "$RUNNER_TEMP/audit.txt" || true
-          grep -q "OPEN: 14" "$RUNNER_TEMP/audit.txt"
-          grep -q "DEPTH: 1" "$RUNNER_TEMP/audit.txt"
+          grep -q "OPEN: 13" "$RUNNER_TEMP/audit.txt"
+          grep -q "WALL: 1" "$RUNNER_TEMP/audit.txt"
           grep -q "COVERAGE-GAP: 0" "$RUNNER_TEMP/audit.txt"
           grep -q "NEXT: 0" "$RUNNER_TEMP/audit.txt"
 

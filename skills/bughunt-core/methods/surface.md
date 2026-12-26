@@ -6,8 +6,12 @@ host/endpoint baru. Menutup "recon sekali lalu berhenti".
 **Langkah.**
 
 1. **Ingest base recon user** (jangan recon ulang dari nol):
-   baca semua file di direktori base → klasifikasi (host/url/endpoint/param/js/secrets/
-   nuclei/cname) → bangun `surface.txt`. Data lama jangan dihapus; host mati ditandai
+   `recon_routes.py ingest . [--from <dir base>]` membaca **semua** file (root + folder per
+   host), mengelompokkan URL per pola ke `ROUTES.tsv`, dan menandai file non-URL (secrets/gf/
+   nuclei) sebagai `BASE-REVIEW` = wajib dibaca. Lalu `recon_routes.py probe .` (ulang sampai
+   0 `OPEN`) dan `recon_routes.py js .`. Klaim "base recon sudah dicek" = 0 `BASE-*` dan
+   0 `ROUTE-OPEN`, bukan sampel beberapa file. `LEAD` = respons bernilai, belum diuji → hunt.
+   Data lama jangan dihapus; host mati ditandai
    `000/NO-DNS`. Bangun **delta** (endpoint baru via katana/gau/JS/robots, subdomain CT,
    port, re-fetch JS berubah) + provenance (sumber + tanggal). Recon ulang penuh hanya
    bila base >30 hari atau user minta.
@@ -33,10 +37,15 @@ host/endpoint baru. Menutup "recon sekali lalu berhenti".
    `surface.txt`. Safety: `OPTIONS`/`HEAD` dulu; jangan `DELETE`/`PUT`/`PATCH` ke route yang
    belum dipahami; write mengikuti write-guard kernel (milik sendiri, atau data baru yang
    tidak menimpa milik pihak lain) + penanda `poc-`.
+4a. **Port & layanan.** `port_check.py .` memeriksa ±46 port umum per IP (rate rendah, IP
+   edge CDN dilewati) → `ports.tsv`; port web baru masuk `surface.txt` sebagai host baru.
+   Host `NO-HTTP` belum mati sebelum port-nya dicek. Layanan terbuka (redis/es/mongo/docker/
+   k8s/panel) → 1 probe baca-saja: butuh auth atau tidak? Dilewati hanya bila program melarang
+   (`PORT_SCAN_ALLOWED: tidak` + kutipan).
 5. **Host sweep.** `host_sweep.py . --from <tiap file host> --from <file lain> --merge`
    (scope diterapkan; out-of-scope tidak ditulis). Hasil `hosts.tsv`: disposisi
    `LIVE/NO-DNS/NO-HTTP/OUT-OF-SCOPE`, status, title, server, `tech` (→ playbook), `block`,
-   baseline acak, `cluster`, skor `priority`, `tier` P1/P2/P3/C. Host fingerprint identik
+   baseline acak, `edge` (CDN/WAF → `origin_probe.py`, `restricted-bypass.md`), `cluster`, skor `priority`, `tier` P1/P2/P3/C. Host fingerprint identik
    dikelompokkan; anggota `*` = representatif wajib dihunt, tier C tercakup — pecah cluster
    bila probe menunjukkan respons berbeda. Urut kerja P1→P2→P3 (skor = urutan, bukan alasan
    melewatkan P3). Host ber-`tech` → jalankan set minimal `resources/tech-playbooks.md`
@@ -75,7 +84,8 @@ host/endpoint baru. Menutup "recon sekali lalu berhenti".
 
 **Gate yang memeriksa.** `host_sweep.py` (disposisi + tier), `probe_audit.py --all`:
 `HOST-SWEEP`/`HOST-UNSWEPT`/`HOST-UNTOUCHED` (host LIVE unik tanpa status tertutup),
-`COVERAGE-GAP`, `UNDERSTAND` (MODEL/HYP), `QUEUE-STARVED`.
+`COVERAGE-GAP`, `UNDERSTAND` (MODEL/HYP), `QUEUE-STARVED`, `BASE-*`, `ROUTE-OPEN`, `LEAD`, `PORT-*`.
+Host yang membalas 200 untuk path acak (`spa-catch-all`) tetap LIVE: aplikasinya ada di JS + API-nya.
 
 **Rujukan skill.** `explore-first.md` · `resources/tech-playbooks.md` ·
 `resources/environment.md` · `web2-recon` · `hunt-spa-api` · `hunt-shadow-api` ·

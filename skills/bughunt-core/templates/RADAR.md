@@ -7,7 +7,7 @@
 - [ ] unkeyed header (X-Forwarded-Host / X-Host / X-Original-URL / X-Rewrite-URL / X-Forwarded-Scheme)
 - [ ] cache deception (/account.css / ;.css / %00.css pada endpoint ber-auth)
 - [ ] parameter cloaking (&a=1&a=2), Vary misconfig, Age/CF-Cache-Status analysis
-- [ ] CDN/WAF origin bypass → cek origin IP
+- [ ] IP origin tiap host ber-CDN/WAF (teknik akses): kandidat dari riwayat DNS/cert → `origin_probe.py`
 
 ## B. Misconfig & exposure
 - [ ] debug endpoint (actuator/debug/console/graphiql/phpinfo)
@@ -61,7 +61,7 @@
 ## F. Network / infra (fase lanjut)
 - [ ] subdomain takeover (CNAME claimable)
 - [ ] dangling DNS
-- [ ] service non-web terekspos (redis/es/mongo/k8s/docker)
+- [ ] service non-web / panel di port lain (redis/es/mongo/k8s/docker) → `port_check.py`
 - [ ] CI/CD (workflow injection, secret di artifact/log)
 - [ ] IaC leak (tfstate, docker-compose, k8s manifest)
 

@@ -112,11 +112,15 @@ mekanisme hook/plugin dan user tidak keberatan.
 | `adapters/opencode/hunt-gate.ts` | `<opencode>/plugins/hunt-gate.ts` | plugin OpenCode: prompt sesi idle selama gate belum PASS |
 | `adapters/opencode/hunt-evidence.ts` | `<opencode>/plugins/hunt-evidence.ts` | rekam shell/webfetch ke `evidence.jsonl` |
 | `adapters/commandcode/hunt-gate.mjs` | `<commandcode>/hooks/hunt-gate.mjs` + gabungkan `hooks.generated.json` ke settings | Stop hook: block sampai gate PASS |
-| `adapters/claude/hunt-evidence.py` + `adapters/claude/hunt-evidence.settings.json` | project `.claude/hunt-evidence.py` + hook `PostToolUse` | rekam Bash/WebFetch ke `evidence.jsonl` |
+| `adapters/claude/hunt-gate.py` + `hunt-gate.settings.json` | `~/.claude/hooks/hunt-gate.py` + **gabungkan** hook `Stop` ke `~/.claude/settings.json` | menahan sesi hunt auto sampai gate PASS; diam di sesi lain |
+| `adapters/claude/hunt-evidence.py` + `hunt-evidence.settings.json` | `~/.claude/hooks/hunt-evidence.py` + hook `PostToolUse` | rekam Bash/PowerShell/WebFetch ke `evidence.jsonl` |
 
 - **Harness tanpa adapter yang teruji:** jangan memaksakan. Lewati langkah ini
   dan catat di laporan: "tanpa adapter — gate dijalankan manual oleh agent/CI".
 - Jangan menyalin adapter ke `<skills-dir>/`.
+- Claude Code di Windows: pakai `"command": "<path python.exe>"`, `"args": ["<path hook>"]`.
+- Claude Code melepas sesi setelah 8 kali ditahan berturut-turut tanpa memanggil tool; naikkan lewat
+  env `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` bila perlu. Matikan sementara: `BUGHUNT_STOP_GATE=0`.
 - Adapter yang bergantung pada lokasi `hunt_gate.py` mengharapkan
   `<skills-dir>/bughunt-core/scripts/` berada di bawah folder agent; verifikasi
   dengan sekali menjalankan gate pada direktori hunt atau `--help`.

@@ -11,7 +11,8 @@ Pemakaian:
 
 `--upgrade` untuk ledger lama: hanya membuat file/folder v2 yang BELUM ada
 (PRIMITIVES.md, FEATURES.md, FEATURE-CARD.md, RESIDUALS.md, findings/, file wajib
-gate lain) dari template; file yang sudah ada tidak disentuh sama sekali.
+gate lain) dari template; ledger yang sudah ada tidak disentuh. Satu-satunya yang diganti:
+kalimat "Silence = tidak diizinkan" buatan skrip versi lama di pointer AGENTS.md/.hermes.md.
 """
 
 from __future__ import annotations
@@ -52,10 +53,16 @@ sebelum probe pertama.
 - **Bahasa**: Indonesia.
 - **Scope**: `scope.json` di direktori ini — wajib diisi dari halaman policy; target
   pada scaffold TIDAK otomatis menjadi in-scope. Cek sebelum host/endpoint baru.
-- **Policy**: `PROGRAM-RULES.md` — isi semua keputusan ya/tidak. Silence = tidak
-  diizinkan. Full-auto hanya jalan bila `AUTOMATION_ALLOWED: ya`.
+- **Policy**: `PROGRAM-RULES.md` — isi semua keputusan ya/tidak. Policy yang diam BUKAN
+  larangan: teknik (WAF bypass, origin IP, manipulasi Host/XFH, encoding) dan pengujian kelas bug
+  boleh. Hanya aksi berisiko (DoS, credential attack, social engineering, red team) butuh izin
+  eksplisit. Full-auto hanya jalan bila `AUTOMATION_ALLOWED: ya`.
 - **Host**: `python3 <skills>/bughunt-core/scripts/host_sweep.py . --from <file host> --merge` → `hosts.tsv`;
   host ber-`tech` → `resources/tech-playbooks.md` dulu.
+- **Base recon**: `recon_routes.py ingest .` → `probe .` → `js .` (semua file base + route + JS punya status),
+  `port_check.py .` (port), `origin_probe.py . --all --from <file ip>` (IP origin di balik CDN/WAF).
+- **Temuan**: CANDIDATE bukan titik akhir — buktikan sampai TRIAGED, atau turunkan + `closed_reason:`.
+- **Rotasi**: ikuti antrean `--next`; surface yang mandek → `PARKED` + syarat ulang, lanjut surface lain.
 - **State**: `NEXT.md` (antrean probe), `PROBES.md` (ledger), `FEATURES.md` (kontrol ter-render),
   `RADAR.md`, `DEADENDS.md`, `hosts.tsv`.
 - **Preflight**: `python3 <skills>/bughunt-core/scripts/hunt_policy.py . --require-automation`.
@@ -71,6 +78,24 @@ Jangan menutup sesi dengan ringkasan selama masih ada baris `OPEN`, item `DEPTH`
 laporkan, bukan klaim closed. Setiap respons berakhir dengan probe yang sudah
 dijalankan + hasil.
 """
+
+
+OLD_POLICY = """isi semua keputusan ya/tidak. Silence = tidak
+  diizinkan. Full-auto"""
+NEW_POLICY = """isi semua keputusan ya/tidak. Policy yang diam BUKAN
+  larangan: teknik (WAF bypass, origin IP, Host/XFH, encoding) dan pengujian kelas bug boleh; hanya
+  aksi berisiko (DoS, credential attack, social engineering, red team) butuh izin eksplisit. Full-auto"""
+
+
+def fix_old_pointer(path: str) -> bool:
+    """Ganti hanya kalimat lama buatan skrip ini yang keliru ("Silence = tidak diizinkan")."""
+    with open(path, encoding="utf-8", newline="") as fh:
+        text = fh.read()
+    if "BugHunt-skill" not in text or OLD_POLICY not in text:
+        return False
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text.replace(OLD_POLICY, NEW_POLICY))
+    return True
 
 
 def write_if_absent(path: str, content: str, force: bool = False) -> bool:
@@ -157,7 +182,10 @@ def main() -> int:
         path = os.path.join(target_dir, name)
         if os.path.exists(path):
             if upgrade:
-                skipped.append(name)  # jangan sentuh instruksi yang sudah ada
+                if fix_old_pointer(path):
+                    created.append(f"{name} (kalimat policy lama diperbaiki)")
+                else:
+                    skipped.append(name)  # jangan sentuh instruksi lain yang sudah ada
                 continue
             text = open(path, encoding="utf-8").read()
             if "BugHunt-skill" not in text:
@@ -178,8 +206,9 @@ def main() -> int:
     print("  1. Isi scope.json + PROGRAM-RULES.md dari halaman policy (jangan menebak policy).")
     print(f"  2. Preflight: python3 {os.path.join(HERE, 'hunt_policy.py')} {target_dir} --require-automation")
     print(f"  3. Sweep host: python3 {os.path.join(HERE, 'host_sweep.py')} {target_dir} --from <file-host> --merge")
-    print(f"  4. Antrean: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --all --next 15 --min-mut 40")
-    print(f"  5. Gate selesai: python3 {os.path.join(HERE, 'hunt_gate.py')} {target_dir}")
+    print(f"  4. Base recon: python3 {os.path.join(HERE, 'recon_routes.py')} ingest {target_dir} (lalu probe, js) + port_check.py")
+    print(f"  5. Antrean: python3 {os.path.join(HERE, 'probe_audit.py')} {target_dir} --all --next 15")
+    print(f"  6. Gate selesai: python3 {os.path.join(HERE, 'hunt_gate.py')} {target_dir}")
     return 0
 
 
